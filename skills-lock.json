@@ -1,0 +1,390 @@
+{
+  "version": 2,
+  "skills": {
+    "agent-browser": {
+      "source": "vercel-labs/agent-browser",
+      "commit": "53384771fbafc261ba67608ac806dd5aa70b84f0",
+      "sourceType": "github",
+      "skillPath": "skills/agent-browser/SKILL.md",
+      "computedHash": "a0dfac7503f69bcf529b2660fc79964064c4f179eb65695904ddc45fc0d99d20"
+    },
+    "api-and-interface-design": {
+      "source": "addyosmani/agent-skills",
+      "commit": "39b723ceebf81474d0557c1fecd01eddab585563",
+      "sourceType": "github",
+      "skillPath": "skills/api-and-interface-design/SKILL.md",
+      "computedHash": "f8cb4ee59fe787bf94bfe40086ca4652d3cb738e16805d10acca2da3b80a001e"
+    },
+    "backend-arch-check": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "backend/backend-arch-check/SKILL.md",
+      "computedHash": "0ead950a5f9edad2b8ea3707fc5d89b64e1b59484fafde6a40bb6d62583fbdec"
+    },
+    "backend-tests": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "backend/backend-tests/SKILL.md",
+      "computedHash": "20192cf3d23196e26c79f401f2e8d74151ac0f653bf8d85e4a6431102e617e6f"
+    },
+    "bitrix-cms-basics": {
+      "source": "bxmaximum/bitrix-framework-skills",
+      "commit": "0c65452399e1c5901c1f316685f70029ee54b877",
+      "sourceType": "github",
+      "skillPath": "skills/bitrix-cms-basics/SKILL.md",
+      "computedHash": "f8038f13aeea04ab46f2fc6cb9fa0d7aac710c7bbaec89529ef574b146681905"
+    },
+    "bitrix-components": {
+      "source": "bxmaximum/bitrix-framework-skills",
+      "commit": "0c65452399e1c5901c1f316685f70029ee54b877",
+      "sourceType": "github",
+      "skillPath": "skills/bitrix-components/SKILL.md",
+      "computedHash": "3f5a9b2280f1f2a916047455894ff9cd4abd39195dc0bd2219e8abde687f9c1e"
+    },
+    "bitrix-controllers": {
+      "source": "bxmaximum/bitrix-framework-skills",
+      "commit": "0c65452399e1c5901c1f316685f70029ee54b877",
+      "sourceType": "github",
+      "skillPath": "skills/bitrix-controllers/SKILL.md",
+      "computedHash": "b8706b7f42fdc251c948c342318201c549c897a934ffebca0c2e99992f5ca057"
+    },
+    "bitrix-framework": {
+      "source": "bxmaximum/bitrix-framework-skills",
+      "commit": "0c65452399e1c5901c1f316685f70029ee54b877",
+      "sourceType": "github",
+      "skillPath": "skills/bitrix-framework/SKILL.md",
+      "computedHash": "6f3243ae5340069c6a39d3f8023ad3c17e3acb4bfe0c3a6287b0979d5fe6dc2b"
+    },
+    "bitrix-modules": {
+      "source": "bxmaximum/bitrix-framework-skills",
+      "commit": "0c65452399e1c5901c1f316685f70029ee54b877",
+      "sourceType": "github",
+      "skillPath": "skills/bitrix-modules/SKILL.md",
+      "computedHash": "08533994f9578c5129c9ece95584c976b6528591afac245a9035f379b0c6edde"
+    },
+    "bitrix-performance": {
+      "source": "bxmaximum/bitrix-framework-skills",
+      "commit": "0c65452399e1c5901c1f316685f70029ee54b877",
+      "sourceType": "github",
+      "skillPath": "skills/bitrix-performance/SKILL.md",
+      "computedHash": "997f0c620e6cf2608cc5d3ffe0965b9954a9bf7ef2a1eb79e86088ebe2b8a340"
+    },
+    "bitrix-rest": {
+      "source": "bxmaximum/bitrix-framework-skills",
+      "commit": "0c65452399e1c5901c1f316685f70029ee54b877",
+      "sourceType": "github",
+      "skillPath": "skills/bitrix-rest/SKILL.md",
+      "computedHash": "4b1b4a3eff939feb849f565faa1b0adaee14bd26e60857741392f2e0699f9dcc"
+    },
+    "bitrix-routing": {
+      "source": "bxmaximum/bitrix-framework-skills",
+      "commit": "0c65452399e1c5901c1f316685f70029ee54b877",
+      "sourceType": "github",
+      "skillPath": "skills/bitrix-routing/SKILL.md",
+      "computedHash": "8890c79d6424784016d4327d75041a54403fe275c2b667ef9b265718894d75c7"
+    },
+    "brainstorming": {
+      "source": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "sourceType": "github",
+      "skillPath": "skills/brainstorming/SKILL.md",
+      "computedHash": "a7424777b7f81e3eb9b4556d29fe233553736d8255780d3e1feea190fef61fef"
+    },
+    "brd-creator": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "analytics/brd-creator/SKILL.md",
+      "computedHash": "707b85349907537f0476149052fd5d8463c1f12a9a2595afb85636a5ad0a5a53"
+    },
+    "browser-testing-with-devtools": {
+      "source": "addyosmani/agent-skills",
+      "commit": "39b723ceebf81474d0557c1fecd01eddab585563",
+      "sourceType": "github",
+      "skillPath": "skills/browser-testing-with-devtools/SKILL.md",
+      "computedHash": "4e76269b455e079e76f29e11fdd80c61a7dd6ef0ab12e26432ea1b782c0a245e"
+    },
+    "code-review-and-quality": {
+      "source": "addyosmani/agent-skills",
+      "commit": "39b723ceebf81474d0557c1fecd01eddab585563",
+      "sourceType": "github",
+      "skillPath": "skills/code-review-and-quality/SKILL.md",
+      "computedHash": "55dfc44b9cce8f74673005d566a1af57e9c95694f1c89b964a9d12b7ae76930c"
+    },
+    "code-simplification": {
+      "source": "addyosmani/agent-skills",
+      "commit": "39b723ceebf81474d0557c1fecd01eddab585563",
+      "sourceType": "github",
+      "skillPath": "skills/code-simplification/SKILL.md",
+      "computedHash": "48e59225ea45232623e47d35d4ac6028fb2f37a9fbbc0563313d67bab448f664"
+    },
+    "codebase-design": {
+      "source": "mattpocock/skills",
+      "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8"
+    },
+    "context-engineering": {
+      "source": "addyosmani/agent-skills",
+      "commit": "39b723ceebf81474d0557c1fecd01eddab585563",
+      "sourceType": "github",
+      "skillPath": "skills/context-engineering/SKILL.md",
+      "computedHash": "0b9e3d177ec4e42d9b39c76ef8ee751f88cce40e3879c785a1a8c6eeabc6119d"
+    },
+    "database-designer": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "analytics/database-designer/SKILL.md",
+      "computedHash": "1289222978ffca0f013620009b3a43bcd91c096eae00c96224a31e7d8a5ca275"
+    },
+    "ddd-service-architect": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "analytics/ddd-service-architect/SKILL.md",
+      "computedHash": "aca575291741f6ad4b90da09c729a7e4954a83ea2f7f7838ea85e00f8e5be418"
+    },
+    "deslop": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "shared/deslop/SKILL.md",
+      "computedHash": "9f511c772e582f7c49863b896ddacfad4c173b15402826b47f6967470d0f1319"
+    },
+    "doctrine-migrations": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "backend/doctrine-migrations/SKILL.md",
+      "computedHash": "aa71601feb9ba5b618bf11977da9a079f8b4823399ba62965fc72dfc3dbc7d5f"
+    },
+    "doctrine-queries": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "backend/doctrine-queries/SKILL.md",
+      "computedHash": "803817d311c5cfdb151ee497659a8fc1a3594098fd453c344f3bcbf0c4ea9e0b"
+    },
+    "frontend-design": {
+      "source": "anthropics/skills",
+      "ref": "main",
+      "commit": "1780c5e5a552fd4d1c9d6a7b0cab26b0c2bef064",
+      "sourceType": "github",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c"
+    },
+    "frontend-testing": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "frontend/frontend-testing/SKILL.md",
+      "computedHash": "ae1dbc14a7ab8b32fc5447afd66087c584ed586c034ae86c47337dfe54cff73c"
+    },
+    "grill-me": {
+      "source": "mattpocock/skills",
+      "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9"
+    },
+    "html-to-react": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "frontend/html-to-react/SKILL.md",
+      "computedHash": "9eacefd6d94111ab13d3875feb42b1ee3ecefbdbf445d7558de35fa4b62a886f"
+    },
+    "modern-web-guidance": {
+      "source": "GoogleChrome/modern-web-guidance",
+      "commit": "4dd968349e54ca45a05dd5c818fb035c9054b022",
+      "sourceType": "github",
+      "skillPath": "skills/modern-web-guidance/SKILL.md",
+      "computedHash": "9e69ce00dc314b64f6664031b70295ea46c7de93ac682c624808df6e48e08b66"
+    },
+    "next-bundle-optimizer": {
+      "source": "vercel/next.js",
+      "ref": "canary",
+      "commit": "0a520df5f6d33909d7f8dcfae380d7fbfb436b42",
+      "sourceType": "github",
+      "skillPath": "skills/next-bundle-optimizer/SKILL.md",
+      "computedHash": "2a2d38e9ba5476f6eef7a86cc1531801b454fdcd5ee8b96745973e01b5d25397"
+    },
+    "next-cache-components-adoption": {
+      "source": "vercel/next.js",
+      "ref": "canary",
+      "commit": "0a520df5f6d33909d7f8dcfae380d7fbfb436b42",
+      "sourceType": "github",
+      "skillPath": "skills/next-cache-components-adoption/SKILL.md",
+      "computedHash": "2bf109a8693bb67ba45e05a531021bda876fafe048e764ffffe1bb1c460ec286"
+    },
+    "next-cache-components-optimizer": {
+      "source": "vercel/next.js",
+      "ref": "canary",
+      "commit": "0a520df5f6d33909d7f8dcfae380d7fbfb436b42",
+      "sourceType": "github",
+      "skillPath": "skills/next-cache-components-optimizer/SKILL.md",
+      "computedHash": "88f1a9480dbb67bca44060e50fc45559d1bd70c2e7e766a44d015568634a9868"
+    },
+    "next-dev-loop": {
+      "source": "vercel/next.js",
+      "ref": "canary",
+      "commit": "0a520df5f6d33909d7f8dcfae380d7fbfb436b42",
+      "sourceType": "github",
+      "skillPath": "skills/next-dev-loop/SKILL.md",
+      "computedHash": "abe7b5e77b26f95ab21304b10ce1003a41e4e75b601505d76c8a0294e33a450d"
+    },
+    "next-partial-prefetching-adoption": {
+      "source": "vercel/next.js",
+      "ref": "canary",
+      "commit": "0a520df5f6d33909d7f8dcfae380d7fbfb436b42",
+      "sourceType": "github",
+      "skillPath": "skills/next-partial-prefetching-adoption/SKILL.md",
+      "computedHash": "a9ac6534a71de4bc7a43b84fbaa42e1ddeb091fe8db71c9c97038d949df22e0f"
+    },
+    "next-partial-prefetching-optimizer": {
+      "source": "vercel/next.js",
+      "ref": "canary",
+      "commit": "0a520df5f6d33909d7f8dcfae380d7fbfb436b42",
+      "sourceType": "github",
+      "skillPath": "skills/next-partial-prefetching-optimizer/SKILL.md",
+      "computedHash": "6f8bc71150496e962da7bd0615640e8c866e50a913d0c801294dc46e38f5fae1"
+    },
+    "openapi": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "shared/openapi/SKILL.md",
+      "computedHash": "41c9f2d8bc8cec423913db525350cc51815bbd6e345a72d7620e6271bf2ea946"
+    },
+    "performance-optimization": {
+      "source": "addyosmani/agent-skills",
+      "commit": "39b723ceebf81474d0557c1fecd01eddab585563",
+      "sourceType": "github",
+      "skillPath": "skills/performance-optimization/SKILL.md",
+      "computedHash": "cfa0c39804554198a33e3beb2b0f920a1b468bb2e066822e1d08f4abeda3db33"
+    },
+    "receiving-code-review": {
+      "source": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "sourceType": "github",
+      "skillPath": "skills/receiving-code-review/SKILL.md",
+      "computedHash": "528d336858d6f7d22cfcb887a249409ce682cb7d37a939cb15a82f2576a35876"
+    },
+    "requesting-code-review": {
+      "source": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "sourceType": "github",
+      "skillPath": "skills/requesting-code-review/SKILL.md",
+      "computedHash": "32bcc25e8c3315d0150f646ee0067c9d4bfbc7719c34012db9c202e17cce8a14"
+    },
+    "symfony-security-review": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "backend/symfony-security-review/SKILL.md",
+      "computedHash": "7771e283ecbd9a147c733ec76f651f5348ba297b7624672c05b9b75d980b8a60"
+    },
+    "tech-design-review": {
+      "source": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "sourceUrl": "git@gitlab.w6p.ru:webpractik/skills.git",
+      "commit": "2f41d076c9ea5c981dcb03ad0ab6c3910db92be6",
+      "sourceType": "git",
+      "skillPath": "shared/tech-design-review/SKILL.md",
+      "computedHash": "2958a85d30650b182cd27ae2a370ecb9bd4e2ad1307d2428c381d928361e14a4"
+    },
+    "test-driven-development": {
+      "source": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "sourceType": "github",
+      "skillPath": "skills/test-driven-development/SKILL.md",
+      "computedHash": "2782702b2cf69ace085ed30d067b6f8bfd2d777ad51770fc5bdae9cb5c1b5c04"
+    },
+    "typescript-magician": {
+      "source": "mcollina/skills",
+      "commit": "c75d70dbfbe991d8cec42aeda0b64ff14fbb9ac7",
+      "sourceType": "github",
+      "skillPath": "skills/typescript-magician/SKILL.md",
+      "computedHash": "61c5ae79e5591227fa87a34e7866d3ba9080414ca0f518054e7803b5914790b9"
+    },
+    "using-agent-skills": {
+      "source": "addyosmani/agent-skills",
+      "commit": "39b723ceebf81474d0557c1fecd01eddab585563",
+      "sourceType": "github",
+      "skillPath": "skills/using-agent-skills/SKILL.md",
+      "computedHash": "64ee1ea9d458df9cd5cdbf40dd0961a0322d9be6b85e45f9de8abae65b4fe7b1"
+    },
+    "vercel-composition-patterns": {
+      "source": "vercel-labs/agent-skills",
+      "commit": "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62",
+      "sourceType": "github",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "computedHash": "f711ed8b16162eaa712abbcdbbae6c926f86c57e60127735fecc3ad0dd85b3fa"
+    },
+    "vercel-react-best-practices": {
+      "source": "vercel-labs/agent-skills",
+      "commit": "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62",
+      "sourceType": "github",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299"
+    },
+    "vercel-react-view-transitions": {
+      "source": "vercel-labs/agent-skills",
+      "commit": "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62",
+      "sourceType": "github",
+      "skillPath": "skills/react-view-transitions/SKILL.md",
+      "computedHash": "d5bdffc1f132ae0d6d9260c260ae206d48cd83cb148e3e3b75fc1a3b94b249fa"
+    },
+    "verification-before-completion": {
+      "source": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "sourceType": "github",
+      "skillPath": "skills/verification-before-completion/SKILL.md",
+      "computedHash": "09b0e3a4689c1c38a3b8fc6ef57a1d4165aa33c0013d546dbde9dd348941a319"
+    },
+    "web-design-guidelines": {
+      "source": "vercel-labs/agent-skills",
+      "commit": "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62",
+      "sourceType": "github",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "computedHash": "4f68ae07187fb0d1fb78c88b503d089da4cf5a9d9625d1f2e425b1590bf96d92"
+    },
+    "webapp-testing": {
+      "source": "anthropics/skills",
+      "ref": "main",
+      "commit": "1780c5e5a552fd4d1c9d6a7b0cab26b0c2bef064",
+      "sourceType": "github",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d"
+    },
+    "writing-guidelines": {
+      "source": "vercel-labs/agent-skills",
+      "commit": "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62",
+      "sourceType": "github",
+      "skillPath": "skills/writing-guidelines/SKILL.md",
+      "computedHash": "fe1390adbe2f7ba68d5fb85d3b14a1d55e71ce04cff5c175245c550d1c3a6f7e"
+    },
+    "writing-plans": {
+      "source": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "sourceType": "github",
+      "skillPath": "skills/writing-plans/SKILL.md",
+      "computedHash": "ef082ddb5354d736059397133b3682e8a0c85c57906affe47c9da354cbb7c91e"
+    }
+  }
+}
