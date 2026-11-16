@@ -1,0 +1,17 @@
+{
+  "name": "event-hub",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check"
+  },
+  "devDependencies": {
+    "@fission-ai/openspec": "^2.0.0",
+    "agent-browser": "^0.43.0",
+    "oxfmt": "^0.79.0"
+  }
+}
