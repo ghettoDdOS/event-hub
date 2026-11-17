@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Shared\Logging;
+
+use Monolog\Attribute\AsMonologProcessor;
+use Monolog\LogRecord;
+use Symfony\Component\HttpFoundation\RequestStack;
+
+#[AsMonologProcessor(priority: -1024)]
+final readonly class RedactionProcessor
+{
+    public function __construct(private RequestStack $requests)
+    {
+    }
+
+    public function __invoke(LogRecord $record): LogRecord
+    {
+        // Allow structured operational fields, never arbitrary bodies, URLs or exceptions.
+        $context = [];
+        foreach (['requestId', 'code', 'probe'] as $key) {
+            $value = $record->context[$key] ?? null;
+            if (is_string($value) && 1 === preg_match('/^[A-Za-z0-9._-]{1,128}$/D', $value)) {
+                $context[$key] = $value;
+            }
+        }
+        if (is_int($record->context['status'] ?? null)) {
+            $context['status'] = $record->context['status'];
+        }
+        if ($request = $this->requests->getMainRequest()) {
+            $context['requestId'] = $request->attributes->getString('requestId');
+        }
+        $message = in_array($record->message, ['api_request_failed', 'technical_probe_handled'], true)
+            ? $record->message
+            : 'application_event';
+
+        return $record->with(message: $message, context: $context, extra: []);
+    }
+}

@@ -1,0 +1,14 @@
+framework:
+  messenger:
+    stop_worker_on_signals: [SIGTERM, SIGINT]
+    transports:
+      technical:
+        dsn: "%env(MESSENGER_TRANSPORT_DSN)%"
+        options:
+          connect_timeout: 3
+          read_timeout: 3
+          write_timeout: 3
+          confirm_timeout: 3
+        retry_strategy: { max_retries: 0 }
+    routing:
+      App\Integration\Messaging\TechnicalProbe: technical

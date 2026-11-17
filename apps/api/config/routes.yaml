@@ -1,0 +1,8 @@
+controllers:
+  resource: ../src/Module/
+  type: attribute
+
+when@test:
+  fixtures:
+    resource: ../tests/Support/FixtureController.php
+    type: attribute

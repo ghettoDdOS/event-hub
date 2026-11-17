@@ -1,0 +1,96 @@
+name: eventhub-product
+
+x-api: &api
+  image: ${API_IMAGE:-eventhub-product-api:local}
+  build:
+    context: ./apps/api
+    target: production
+  env_file: ./apps/api/.env.example
+  environment:
+    APP_ENV: prod
+    APP_DEBUG: "0"
+    APP_RUNTIME_OPTIONS: '{"disable_dotenv":true}'
+    APP_SECRET: ${APP_SECRET:?Set APP_SECRET in product env}
+    DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in product env}
+    TEST_DATABASE_URL: ${TEST_DATABASE_URL:-postgresql://eventhub:local-example@postgres:5432/eventhub_test?serverVersion=17&charset=utf8&connect_timeout=3}
+    MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:?Set MESSENGER_TRANSPORT_DSN in product env}
+    MAILER_DSN: ${MAILER_DSN:-smtp://smtp:1025}
+    SESSION_LIFETIME: ${SESSION_LIFETIME:-3600}
+    SESSION_CLEANUP_BATCH_SIZE: ${SESSION_CLEANUP_BATCH_SIZE:-1000}
+    SESSION_COOKIE_DOMAIN: ${SESSION_COOKIE_DOMAIN:?Set eventhub cookie domain}
+    SESSION_COOKIE_SECURE: "1"
+    WEB_ORIGIN: ${WEB_ORIGIN:?Set exact HTTPS web origin}
+    CMS_API_URL: ${CMS_API_URL:?Set CMS origin}
+    GATEWAY_API_URL: ${GATEWAY_API_URL:-http://payment-gateway:8080}
+    PARTNER_API_URL: ${PARTNER_API_URL:-http://partner-api:8080}
+  networks: [product, dependencies]
+  depends_on:
+    postgres: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+  restart: unless-stopped
+  stop_grace_period: 45s
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: eventhub
+      POSTGRES_USER: eventhub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set product PostgreSQL password}
+    volumes:
+      - api-postgres:/var/lib/postgresql/data
+    networks: [product]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U eventhub -d eventhub"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: eventhub
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set product RabbitMQ password}
+    volumes:
+      - api-rabbitmq:/var/lib/rabbitmq
+    networks: [product]
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, ping]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  api:
+    <<: *api
+
+  worker:
+    <<: *api
+    command:
+      [
+        php,
+        bin/console,
+        messenger:consume,
+        technical,
+        --time-limit=3600,
+        --memory-limit=128M,
+        --no-interaction,
+      ]
+
+  api-http:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./apps/api/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [product, edge]
+    depends_on: [api]
+
+volumes:
+  api-postgres:
+  api-rabbitmq:
+
+networks:
+  product:
+    internal: true
+  edge:
+  dependencies:
+    external: true
+    name: ${DEPENDENCY_NETWORK:?Set dependency project network}

@@ -1,0 +1,14 @@
+{
+  "name": "@eventhub/api",
+  "private": true,
+  "scripts": {
+    "format": "bash bin/runtime.sh composer format",
+    "format:check": "bash bin/runtime.sh composer format:check",
+    "lint": "bash bin/runtime.sh composer analyse",
+    "test": "bash bin/runtime.sh composer test",
+    "test:http": "bash bin/runtime.sh composer test:http",
+    "test:integration": "bash bin/runtime.sh composer test:integration",
+    "test:isolated": "bash bin/test-isolated.sh",
+    "test:unit": "bash bin/runtime.sh composer test:unit"
+  }
+}
