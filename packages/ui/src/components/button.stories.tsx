@@ -1,7 +1,7 @@
 import { Button } from "@eventhub/ui/button";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 const meta = {
   title: "UI/Button",
@@ -21,6 +21,46 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Outline: Story = { args: { variant: "outline" } };
+
+export const StateClassName: Story = {
+  render: () => {
+    const [disabled, setDisabled] = useState(false);
+    return (
+      <div className="flex gap-4">
+        <Button onClick={() => setDisabled(!disabled)}>Toggle disabled</Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={disabled}
+          className={(state) =>
+            state.disabled ? "consumer-disabled h-12" : "consumer-enabled h-10"
+          }
+        >
+          Stateful class
+        </Button>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole("button", { name: "Stateful class" });
+    await expect(button).toHaveClass("consumer-enabled", "bg-secondary", "px-2.5");
+    await expect(button).not.toHaveClass("h-7");
+    await expect(button).not.toHaveClass("consumer-disabled");
+    await waitFor(() => expect(getComputedStyle(button).height).toBe("40px"));
+    await userEvent.click(canvas.getByRole("button", { name: "Toggle disabled" }));
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveClass("consumer-disabled", "bg-secondary", "px-2.5");
+    await expect(button).not.toHaveClass("h-7");
+    await expect(button).not.toHaveClass("consumer-enabled");
+    await waitFor(() => expect(getComputedStyle(button).height).toBe("48px"));
+    await userEvent.click(canvas.getByRole("button", { name: "Toggle disabled" }));
+    await expect(button).toBeEnabled();
+    await expect(button).toHaveClass("consumer-enabled");
+    await expect(button).not.toHaveClass("consumer-disabled");
+    await waitFor(() => expect(getComputedStyle(button).height).toBe("40px"));
+  },
+};
 
 export const KeyboardActivation: Story = {
   render: () => {

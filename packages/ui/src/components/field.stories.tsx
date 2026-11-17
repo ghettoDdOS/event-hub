@@ -1,4 +1,11 @@
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@eventhub/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldSeparator,
+} from "@eventhub/ui/field";
 import { Input } from "@eventhub/ui/input";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
@@ -24,6 +31,28 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+export const SeparatorDimensions: Story = {
+  render: () => (
+    <FieldGroup style={{ width: 240 }}>
+      <FieldSeparator data-testid="without-content" />
+      <FieldSeparator data-testid="with-content">Or continue</FieldSeparator>
+    </FieldGroup>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const testId of ["without-content", "with-content"]) {
+      const fieldSeparator = canvas.getByTestId(testId);
+      const line = within(fieldSeparator).getByRole("separator");
+      await expect(line.getBoundingClientRect().height).toBe(1);
+      await expect(line.getBoundingClientRect().width).toBe(240);
+      await expect(line.getBoundingClientRect().top).toBe(
+        fieldSeparator.getBoundingClientRect().top +
+          fieldSeparator.getBoundingClientRect().height / 2,
+      );
+    }
+    await expect(canvas.getByText("Or continue")).toBeVisible();
+  },
+};
 export const Invalid: Story = {
   render: () => (
     <FieldGroup className="max-w-sm">

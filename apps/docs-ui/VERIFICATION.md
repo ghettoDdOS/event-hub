@@ -179,3 +179,62 @@ README, этот отчёт и текущие task-checkbox поставляют
 их общие quality-проверки здесь не заявляются, команды выше выполнены вручную.
 Push, merge и перенос Web не выполнялись. Дальнейшая сборка
 `integration/boilerplate` принадлежит координатору.
+
+## Исправление двух P2 review checkpoint, 2026-11-17
+
+Проверено в `feat/scaffold-ui-kit` поверх `9406346`; до правок worktree чистый.
+Оба замечания подтверждены исходниками установленного Base UI 1.9.0:
+Separator выставляет `data-orientation`, а Button принимает строку либо
+`className(state)` с `state.disabled`. Сверены versioned docs через Context7,
+shadcn docs и официальный API Separator; registry-код не переустанавливался.
+
+Исправления ограничены двумя компонентами: размеры Separator выбираются по
+значению `data-orientation`; Button передаёт callback примитиву, объединяя
+его результат после variant/size через `cn`. Строка и отсутствие consumer
+классов сохраняют прежний контракт. Публичные exports и props не менялись.
+
+Regression tests добавлены до production-правок, без моков:
+
+- SSR `button.test.ts`: enabled/disabled callback, consumer override размера,
+  сохранение variant/size/base, строковый className, undefined prop/result.
+  До исправления два callback-теста падали на отсутствии consumer классов:
+  package suite 2 failed / 4 passed.
+- Chromium: горизонтальный Separator 240×1 px, вертикальный 1×80 px со
+  stretch; FieldSeparator с текстом и без него, линия 240×1 px по центру;
+  Button меняет классы и высоту 40 → 48 → 40 px при смене disabled.
+  До исправления четыре новые stories падали: Separator имел нулевую
+  толщину, FieldSeparator — 10 вместо 1 px, consumer class Button отсутствовал.
+  Остальные 11 stories проходили.
+
+Первый прогон после fix выявил две ошибки новых тестовых fixtures:
+мгновенное измерение Button попадало в CSS transition, а aria-label на
+generic div FieldSeparator нарушал axe `aria-prohibited-attr`. Добавлен
+`waitFor` конечной высоты и test id для области поиска. Production CSS,
+анимации и axe-правила не отключались; sleeps/retries/skip не добавлялись.
+Форматтер исправил перенос в новой Field story.
+
+Свежие итоговые проверки из корня worktree:
+
+| Проверка         | Команда / результат                                                                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package SSR/unit | `bun run --cwd packages/ui test:unit`: 6/6 в двух файлах, exit 0                                                                                                        |
+| Root unit        | `bun run test:unit`: 19/19 в трёх файлах, exit 0                                                                                                                        |
+| Browser + axe    | `bun run --cwd apps/docs-ui test:browser`: 15/15 в пяти story-файлах, 3.58 s, Chromium, exit 0; без skipped и unhandled errors                                          |
+| Typecheck        | `bun run typecheck`: семь workspaces и root/infra, exit 0                                                                                                               |
+| Format           | `bun run fmt:check`: 168 файлов, exit 0                                                                                                                                 |
+| Scoped lint      | `bunx --bun oxlint@1.94.0 --deny-warnings packages/ui/src packages/ui/tests packages/ui/vitest.config.ts apps/docs-ui/.storybook apps/docs-ui/vitest.config.ts`: exit 0 |
+| Storybook build  | `bun run --cwd apps/docs-ui build`: exit 0, Vite 1.67 s; лог `/tmp/eventhub-ui-review-fix-build.log`                                                                    |
+| Whitespace       | `git diff --check`: exit 0                                                                                                                                              |
+
+Browser и build выполнены вне sandbox последовательно. Предупреждения
+`use client`, chunks >500 kB и Node `module.register()` остаются.
+Ручное ревью diff и поиск характерных приватных ключей, AWS/GitHub/API tokens
+и URL с credentials в изменённых исходниках совпадений не дали; это не аудит
+зависимостей. Build/cache-артефакты игнорируются.
+
+Корневые scripts/configs, manifests, `bun.lock`, Web, OpenSpec/tasks и соседние
+worktree не изменялись. Задачи 3.4, 4.1, 4.2 остаются открытыми: общий quality,
+Next.js production и итоговая интеграция проверяются координатором отдельно.
+SSR здесь — `renderToStaticMarkup` в Node, не Next/RSC hydration/E2E.
+Скриншотные тесты, screen reader аудит и полный Stryker не выполнялись.
+Push, merge и закрытие/архивирование OpenSpec не выполняются.
