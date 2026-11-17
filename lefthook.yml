@@ -1,0 +1,29 @@
+pre-commit:
+  parallel: false
+  commands:
+    format:
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,json,jsonc,json5,yaml,yml,md,markdown,mdx,css,scss,less,pcss,postcss,html,vue,graphql,graphqls,gql,toml}"
+      run: bun run fmt -- -- {staged_files}
+      stage_fixed: true
+      priority: 1
+    lint:
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
+      exclude: "oxlint.config.ts"
+      run: bun run lint -- -- {staged_files}
+      priority: 2
+    lint-config:
+      glob: "oxlint.config.ts"
+      run: bun run lint
+      priority: 2
+    contracts:
+      glob: "packages/contracts/**"
+      run: bun run --cwd packages/contracts lint
+      priority: 3
+commit-msg:
+  commands:
+    conventional:
+      run: bun run commitlint --edit "{1}"
+pre-push:
+  commands:
+    check:
+      run: bun run check:push
