@@ -216,3 +216,91 @@ hooks в рабочем репозитории не устанавливалис
 Общая интеграция root scripts/configs/bun.lock ожидает отдельной передачи
 исключительного права записи на единой базе `integration/boilerplate`.
 OpenSpec change не закрывается и не архивируется.
+
+## Общая База: PHP И Codegen Checkpoint
+
+17 ноября 2026 года. Продолжение на `e34b4fcff4fc0ef858ce113e933b1eaa2ed62e9e`
+после перезапуска терминалов. Все результаты ниже получены заново; старые
+терминальные сессии и результаты до interruption не использованы как свежие.
+Общая база шести веток описана в [integration report](boilerplate-integration-verification.md).
+
+Подключены реальные root PHP format/check, PHPStan, PHP unit/integration,
+client freshness, API product config/HTTP smoke и Web build/fixture E2E.
+Pre-push вызывает read-only набор, полный check добавляет тяжёлые suites.
+PHP formatter запускается в локальных PHP образах без сети, с app-local vendor
+и Finder config; check монтирует исходники/vendor read-only. Проверка синтаксиса
+идёт до исправления: CS Fixer fix сам по себе может вернуть 0 для invalid PHP.
+Для full discovery передаётся `.`, для staged файлов используется intersection.
+Vendor/core/Fixtures и symlink за пределы приложения не форматируются.
+
+### Свежие Результаты
+
+| Проверка                                                                                                                                 | Результат                                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Целевые infra tests: php-hooks, php-command, check-command, quality-tooling, vitest-discovery, typecheck-command, packaging, environment | **43/43 PASS**, 8 файлов                                                                                                                                                       |
+| Настоящие PHP hook fixtures                                                                                                              | API/CMS autoformat при Git commit с установленными hooks; partial staging с кавычкой/пробелом/$; invalid syntax сохраняет обе версии; full check обнаруживает drift без записи |
+| Runtime/dispatch fixtures                                                                                                                | Отказ без Docker/dev XML/CMS env; чужой mount отклоняется; свой mount вызывает обе app-local команды; отсутствующий mandatory script не пропускается; private env не выводится |
+| Mutation CMS mount guard                                                                                                                 | При инверсии guard два сценария FAIL; guard восстановлен, целевой набор снова PASS                                                                                             |
+| `bun run test:unit`                                                                                                                      | **91/91 PASS**, 8 файлов                                                                                                                                                       |
+| `bun run test:browser`                                                                                                                   | **16/16 PASS**, 6 файлов, последовательный повтор                                                                                                                              |
+| `bun run test:php:unit`                                                                                                                  | API **4/4**, 16 assertions; CMS **1/1**, 4 assertions, реальные PHP runtimes                                                                                                   |
+| `bun run --cwd apps/api lint`                                                                                                            | PHPStan max PASS на подготовленном dev XML                                                                                                                                     |
+| `bun run generate:check`                                                                                                                 | PASS, **23** generated-файла актуальны                                                                                                                                         |
+| `bun run typecheck` с Web env из примера                                                                                                 | PASS, все workspace и tooling/infra TypeScript                                                                                                                                 |
+| `bun run fmt:check`, `bun run lint`, `bun run lint:contracts`                                                                            | PASS; все 3 API, прежние 17 Redocly ignores                                                                                                                                    |
+| `bun run test:product:smoke`                                                                                                             | Config и production API HTTP smoke PASS; FPM/nginx/worker, отдельный disposable project, его ресурсы убраны owner runner                                                       |
+| `bun run test:e2e` с Web env                                                                                                             | Build PASS; fixture Playwright desktop/mobile **10/10 PASS**                                                                                                                   |
+| `bun install --frozen-lockfile --ignore-scripts`                                                                                         | PASS, 480 installs / 732 packages, no changes; hooks не переустанавливались                                                                                                    |
+
+Первый browser запуск в параллельной группе завершился ошибкой
+`page.goto: Target page, context or browser has been closed` после одного теста.
+Последовательный повтор штатной команды прошёл полностью; причина первого
+закрытия не установлена, это не скрытый PASS. Первый typecheck без Web env
+отказал по `NEXT_PUBLIC_API_URL`; повтор с документированными env прошёл.
+Расширение PHP fixtures сначала обнаружило недостаточный вывод assertions:
+Git пишет hook logs в stderr, поэтому тест проверяет stdout и stderr вместе.
+Fixture теперь устанавливает hooks только в собственном временном репозитории.
+
+Implementation сохранён в `dc8fa64`: `feat(tooling): подключить PHP и codegen к общим проверкам`.
+При этом первом коммите действующий Lefthook неожиданно вывел `sync hooks`:
+ручная команда установки не запускалась, но штатный auto-sync не был отключён.
+После проверки документации Lefthook 2.2.2 через ctx7 добавлен
+`no_auto_install: true`. Дополнительный regression требует явный opt-out и
+проверяет содержимое/mtime установленных hook files после изменения config
+и следующих коммитов в одноразовом репозитории. Отсутствующий opt-out дал RED.
+Это не обход hooks: pre-commit и commit-msg продолжают выполняться.
+Исправление сохранено отдельно в `aba4f40`. На этом настоящем коммите
+pre-commit/commit-msg прошли; содержимое и mtime общих `pre-commit`,
+`commit-msg`, `pre-push` до/после совпали, auto-sync больше не запускался.
+
+Настоящий `bun run check:push`: oxfmt PASS, PHP format-check PASS
+(API **37**, CMS **25** файлов), oxlint PASS, затем **exit 1** на `lint:php`:
+`CMS: задайте CMS_ENV_FILE своего подготовленного runtime`.
+Побайтовые SHA-256 всех tracked/untracked неигнорируемых исходников и
+содержимое index до/после совпали. В этом worktree нет подготовленного CMS
+core/runtime; чужие env/контейнеры не заимствованы и bootstrap/license не запускались.
+Fixture dispatch не является доказательством реального CMS PHPStan.
+
+Объединённый `bun.lock` принят из Git-базы координатора, не пересобирался.
+SHA-256 остался `fc8243ba919f3f0089029a1259371a1c05eba66fdd5eba7a9372b5aa697b8428`.
+Оба Composer lock также неизменны; app code, Compose и соседние worktree не менялись.
+Проверка diff и типовых credential/private-key patterns не выявила секретов
+или временных artifacts в checkpoint. Тяжёлый foundation host-webhook не повторялся.
+
+### Оставшиеся Требования
+
+OpenSpec **9/13**: закрыты дополнительно **2.2** (реальные PHP hooks) и **3.2**
+(общий lock из интеграции, подтверждён frozen install без изменения).
+Открыты **1.3**, **2.5**, **3.1**, **3.3**: foundation integration blocker,
+реальный CMS PHPStan/integration/runtime и общий runtime-dependent check.
+Полный check целиком не запускался и зелёным не объявляется.
+
+Backend HTTPS full runner ещё не передан через Git. Его root wiring и общая
+Web/API/CMS HTTPS acceptance **не выполнены**. Подключённые API-only HTTP smoke
+и Web fixture E2E это требование не подменяют; заглушки acceptance нет.
+История с 13 импортированными long-body commits не переписывалась, правила
+commitlint не ослаблялись. Новые checkpoint commits выполняются с действующими
+pre-commit/commit-msg hooks. Push, merge, master и архивирование не выполняются.
+Финальные `fmt:check`, oxlint, workspace/tooling typecheck, strict OpenSpec
+validation и `git diff --check` прошли; проверялся только новый диапазон
+checkpoint commits, не объявлялся успешным lint импортированной истории.
