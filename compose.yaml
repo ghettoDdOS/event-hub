@@ -1,0 +1,120 @@
+name: eventhub-dependencies
+
+x-http-health: &http-health
+  test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+  interval: 2s
+  timeout: 3s
+  retries: 20
+
+services:
+  payment-gateway:
+    build:
+      context: .
+      dockerfile: apps/payment-gateway/Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      STATE_FILE: /data/gateway.json
+      GATEWAY_SHOP_ID: ${GATEWAY_SHOP_ID:-eventhub-shop}
+      GATEWAY_SECRET: ${GATEWAY_SECRET:-test_secret_change_me}
+      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-http://localhost:8081}
+      GATEWAY_WEBHOOK_URL: ${GATEWAY_WEBHOOK_URL:-http://host.docker.internal:8000/webhooks/gateway}
+      GATEWAY_PAYMENT_TTL_MINUTES: ${GATEWAY_PAYMENT_TTL_MINUTES:-60}
+      GATEWAY_LATENCY_MAX_MS: ${GATEWAY_LATENCY_MAX_MS:-300}
+      GATEWAY_ERROR_RATE: ${GATEWAY_ERROR_RATE:-0.01}
+      GATEWAY_TIMEOUT_RATE: ${GATEWAY_TIMEOUT_RATE:-0.01}
+      GATEWAY_TIMEOUT_COMMIT_RATE: ${GATEWAY_TIMEOUT_COMMIT_RATE:-0.5}
+      GATEWAY_HANG_SECONDS: ${GATEWAY_HANG_SECONDS:-120}
+      GATEWAY_WEBHOOK_DELAY_MAX_SECONDS: ${GATEWAY_WEBHOOK_DELAY_MAX_SECONDS:-3}
+      GATEWAY_WEBHOOK_LATE_RATE: ${GATEWAY_WEBHOOK_LATE_RATE:-0.1}
+      GATEWAY_WEBHOOK_LATE_MAX_SECONDS: ${GATEWAY_WEBHOOK_LATE_MAX_SECONDS:-600}
+      GATEWAY_WEBHOOK_DUPLICATE_RATE: ${GATEWAY_WEBHOOK_DUPLICATE_RATE:-0.1}
+      GATEWAY_WEBHOOK_MAX_ATTEMPTS: ${GATEWAY_WEBHOOK_MAX_ATTEMPTS:-8}
+    volumes:
+      - gateway-data:/data
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    healthcheck: *http-health
+
+  partner-api:
+    build:
+      context: .
+      dockerfile: apps/partner-api/Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      STATE_FILE: /data/partner.json
+      PARTNER_API_KEY: ${PARTNER_API_KEY:-partner_test_key}
+      PARTNER_FAST_LATENCY_MAX_MS: ${PARTNER_FAST_LATENCY_MAX_MS:-300}
+      PARTNER_SLOW_RATE: ${PARTNER_SLOW_RATE:-0.3}
+      PARTNER_SLOW_MAX_SECONDS: ${PARTNER_SLOW_MAX_SECONDS:-30}
+      PARTNER_ERROR_RATE: ${PARTNER_ERROR_RATE:-0.05}
+      PARTNER_TIMEOUT_RATE: ${PARTNER_TIMEOUT_RATE:-0.1}
+      PARTNER_TIMEOUT_COMMIT_RATE: ${PARTNER_TIMEOUT_COMMIT_RATE:-0.5}
+      PARTNER_HANG_SECONDS: ${PARTNER_HANG_SECONDS:-120}
+      PARTNER_DUPLICATE_RATE: ${PARTNER_DUPLICATE_RATE:-0.3}
+    volumes:
+      - partner-data:/data
+    healthcheck: *http-health
+
+  mailpit:
+    image: axllent/mailpit:v1.32.0
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+      MP_MAX_MESSAGES: "20000"
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mailpit-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8025/api/v1/info"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    restart: unless-stopped
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes:
+      - ./infra/docker/toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro
+    depends_on:
+      mailpit:
+        condition: service_healthy
+    networks:
+      default:
+        aliases: [smtp]
+    healthcheck:
+      test: ["CMD", "/toxiproxy-cli", "-h", "http://127.0.0.1:8474", "list"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  mail-chaos:
+    build:
+      context: .
+      dockerfile: apps/mail-chaos/Dockerfile
+    restart: unless-stopped
+    environment:
+      TOXIPROXY_URL: ${TOXIPROXY_URL:-http://toxiproxy:8474}
+      MAIL_PROXY_NAME: ${MAIL_PROXY_NAME:-smtp}
+      MAIL_PROXY_LISTEN: ${MAIL_PROXY_LISTEN:-0.0.0.0:1025}
+      MAIL_PROXY_UPSTREAM: ${MAIL_PROXY_UPSTREAM:-mailpit:1025}
+      MAIL_SLOW_RATE: ${MAIL_SLOW_RATE:-0.1}
+      MAIL_SLOW_LATENCY_MS: ${MAIL_SLOW_LATENCY_MS:-3500}
+      MAIL_SLOW_JITTER_MS: ${MAIL_SLOW_JITTER_MS:-1000}
+      MAIL_OUTAGE_RATE: ${MAIL_OUTAGE_RATE:-0.1}
+      MAIL_OUTAGE_CHECK_SECONDS: ${MAIL_OUTAGE_CHECK_SECONDS:-600}
+      MAIL_OUTAGE_SECONDS: ${MAIL_OUTAGE_SECONDS:-180}
+    depends_on:
+      toxiproxy:
+        condition: service_healthy
+
+volumes:
+  gateway-data:
+  partner-data:
+  mailpit-data:
+
+networks:
+  default:

@@ -1,0 +1,22 @@
+x-restricted: &restricted
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+services:
+  payment-gateway:
+    <<: *restricted
+    ports: ["127.0.0.1:${GATEWAY_PORT:-8081}:8080"]
+  partner-api:
+    <<: *restricted
+    ports: ["127.0.0.1:${PARTNER_PORT:-8082}:8080"]
+  mailpit:
+    <<: *restricted
+    ports: ["127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"]
+  toxiproxy:
+    <<: *restricted
+    ports:
+      - "127.0.0.1:${SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${TOXIPROXY_API_PORT:-8474}:8474"
+  mail-chaos:
+    <<: *restricted

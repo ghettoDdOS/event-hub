@@ -1,0 +1,11 @@
+services:
+  payment-gateway:
+    ports: ["127.0.0.1:${GATEWAY_PORT:-8081}:8080"]
+  partner-api:
+    ports: ["127.0.0.1:${PARTNER_PORT:-8082}:8080"]
+  mailpit:
+    ports: ["127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"]
+  toxiproxy:
+    ports:
+      - "127.0.0.1:${SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${TOXIPROXY_API_PORT:-8474}:8474"
