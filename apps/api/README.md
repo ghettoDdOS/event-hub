@@ -16,19 +16,32 @@ Wire-описания не дублируются в этом README; generated 
 
 ```sh
 bash apps/api/bin/test-product-config.sh
+bash apps/api/bin/test-product-preflight.sh
 bash apps/api/bin/test-isolated.sh
 bash apps/api/bin/test-product-smoke.sh
 bash apps/api/bin/test-product-https.sh
 ```
 
-Первый скрипт проверяет явно выбранные dev/prod модели. Второй создаёт уникальные
+`test-product-config.sh` проверяет явно выбранные dev/prod модели.
+`test-isolated.sh` создаёт уникальные
 product/dependency projects, отдельную PostgreSQL `eventhub_test`, применяет,
 откатывает и повторно применяет миграцию, запускает Pest, dev/prod cache,
 PHPStan, CS Fixer и отрицательные tooling fixtures. SMTP outage переключается
-только в собственном Toxiproxy этого прогона. Третий собирает production image
+только в собственном Toxiproxy этого прогона. `test-product-smoke.sh` собирает production image
 без dev-пакетов, поднимает настоящие FPM/nginx/worker, проверяет HTTP и сохранение
 двух продуктовых томов после обычного down. Каждый скрипт удаляет только свои
 одноразовые контейнеры, сети и тома; никакие общие reset не вызываются.
+
+`test-product-preflight.sh` отдельно проверяет достижимый CMS restore guard в
+`scripts/product.sh up`: valid set, missing ready, missing settings, install-started.
+Нужны GNU timeout и уже собранный локальный PHP/FPM image
+`eventhub-scaffold-backend-php:8.5.12` (либо `PREFLIGHT_PHP_IMAGE`).
+CLI double подменяет только наличие четырёх томов и останавливает запуск перед
+dependencies; PHP guard исполняет настоящий Compose с унаследованным CMS entrypoint.
+Его контейнер не имеет сети, получает только пустые временные read-only mounts,
+не скачивает image и не монтирует настоящие CMS данные. EXIT cleanup удаляет
+только собственный уникальный project и временные файлы. Это проверка preflight,
+не установка CMS и не подтверждение готовности настоящего restore set.
 
 HTTPS smoke дополнительно требует OpenSSL, Node с native TS stripping, Bun-зависимости
 из frozen lockfile и установленный Playwright Chromium. Он собирает настоящий Web

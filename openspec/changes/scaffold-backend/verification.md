@@ -339,3 +339,49 @@ FastCGI timeout/tries и HTTP-context add_header inheritance). В acceptance
 `apps/web`, `apps/cms`, root tooling/hooks/lockfile и чужие worktree не менялись.
 Операций над CMS/коллег volumes/env/runtime и firewall не выполнялось.
 Push/merge/master/archive и обещание полного zero-downtime в checkpoint не входят.
+
+## Исправление CMS Preflight Entrypoint
+
+Дата: 2026-11-17. Независимый pre-merge review выявил P1 в `scripts/product.sh up`.
+При существующих четырёх CMS volumes позиционные `php -r` заменяли только command,
+но сохраняли унаследованный `php-fpm -F ...` entrypoint. PHP guard не исполнялся.
+Прежний missing-volumes test завершался раньше и не покрывал эту ветку.
+Поэтому прежнее описание проверки ready/settings/install-started не являлось
+доказательством её работоспособности; настоящий full CMS up не был принят.
+
+Минимальное исправление: `run --rm -T --no-deps --entrypoint php cms-php -r ...`.
+Сам guard, CMS Compose, bootstrap и данные не менялись. Семантика entrypoint/command
+сверена через Context7 `/docker/compose`, включая официальные `compose_run.md`,
+`pkg/compose/run.go` и `cmd/compose/run.go`.
+
+Новый `bash apps/api/bin/test-product-preflight.sh` запускает настоящий product
+wrapper. CLI routing double допускает все четыре volume inspections, отдаёт
+настоящую resolved product config, а preflight передаёт настоящему Compose.
+Одноразовая модель сохраняет entrypoint/user из resolved CMS service, использует
+локальный PHP/FPM image `eventhub-scaffold-backend-php:8.5.12`, `network_mode: none`
+и только временные read-only bind mounts. Никаких настоящих CMS volumes/env,
+vendor bootstrap, установки или принятия лицензии нет. После успешного guard
+double останавливает wrapper на входе в dependency stage с отдельным exit 73;
+никакие зависимости/build/up не исполняются. Неожиданные вызовы отклоняются.
+
+Проверки:
+
+- RED до исправления: все четыре сценария отклонены с exit 64 и usage PHP-FPM,
+  а не выполненным PHP guard. Valid set не достиг dependency stage; остальные
+  не получили ожидаемые exit 2 и сообщение guard. Начальный запуск самого test
+  runner выявил неподдерживаемый `run --no-build`; флаг удалён до засчитанного RED.
+- GREEN после исправления: valid set достиг остановленного dependency stage;
+  missing ready, missing settings и install-started получили exit 2 от настоящего
+  PHP guard до dependencies. Весь targeted regression: exit 0, 4/4.
+- Свежий `bash apps/api/bin/test-product-config.sh`: exit 0, dev/prod API/full,
+  host/origin/cookie negative cases, missing-volume guard и dependency-only config.
+- `bash -n` для product wrapper, обоих новых shell fixtures и config test: exit 0.
+  `git diff --check`: exit 0.
+- Review fix/test: проверены command/entrypoint boundary, fail-closed routing,
+  отсутствие сетевого доступа/настоящих CMS mounts и project-scoped cleanup.
+  Новые JS tests/config, зависимости, root tooling и lockfile не добавлялись.
+
+Pest/PHPStan/CS Fixer и тяжёлая foundation suite в этом shell-only исправлении
+не повторялись; прежние результаты не выдаются за свежие. Настоящий CMS restore,
+full dev/prod up и сквозные 5.1/5.2/5.4 остаются открытыми. Общую integration базу
+не merge/sync; Web/CMS consumer и соседние worktree не менялись.

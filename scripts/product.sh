@@ -55,7 +55,7 @@ case "$action" in
           exit 2
         }
       done
-      "${dc[@]}" run --rm -T --no-deps cms-php php -r '
+      "${dc[@]}" run --rm -T --no-deps --entrypoint php cms-php -r '
         if (!is_file("/var/lib/eventhub-cms/ready")
           || is_file("/var/lib/eventhub-cms/install-started")
           || !is_file("/var/www/html/bitrix/.settings.php")) {
