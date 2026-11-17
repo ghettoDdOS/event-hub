@@ -1,0 +1,67 @@
+services:
+  api:
+    deploy:
+      replicas: 2
+  api-http:
+    ports: !reset []
+  web:
+    image: ${WEB_IMAGE:-eventhub-product-web:local}
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: production
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set public HTTPS API origin}
+        API_INTERNAL_URL: http://api-http:8080
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set public HTTPS API origin}
+      API_INTERNAL_URL: http://api-http:8080
+    networks: [edge]
+    restart: unless-stopped
+  cms-db:
+    extends:
+      file: apps/cms/compose.yaml
+      service: cms-db
+    networks: [cms]
+  cms-php:
+    extends:
+      file: apps/cms/compose.yaml
+      service: cms-php
+    networks: [cms]
+  cms-web:
+    extends:
+      file: apps/cms/compose.yaml
+      service: cms-web
+    ports: !reset []
+    networks: [cms, edge]
+  edge:
+    image: nginx:1.27-alpine
+    environment:
+      WEB_HOST: ${WEB_HOST:?Set eventhub host}
+      API_HOST: ${API_HOST:?Set api.eventhub host}
+      CMS_HOST: ${CMS_HOST:?Set cms host}
+      NGINX_ENVSUBST_FILTER: ^(WEB_HOST|API_HOST|CMS_HOST)$
+    ports:
+      - "${HTTPS_BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:8443"
+    volumes:
+      - ./apps/api/docker/product-edge.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - type: bind
+        source: ${TLS_CERT_FILE:?Set TLS certificate file}
+        target: /etc/nginx/tls/tls.crt
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${TLS_KEY_FILE:?Set TLS private key file}
+        target: /etc/nginx/tls/tls.key
+        read_only: true
+        bind: { create_host_path: false }
+    networks: [edge]
+    restart: unless-stopped
+volumes:
+  cms-database:
+  cms-core:
+  cms-upload:
+  cms-state:
+networks:
+  cms:
+    internal: true

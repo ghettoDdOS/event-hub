@@ -1,0 +1,6 @@
+services:
+  web:
+    build: { target: development }
+    volumes:
+      - ./apps/web:/workspace/apps/web
+      - ./packages:/workspace/packages
