@@ -2,8 +2,27 @@
   "Shell": {
     "title": "Technical page | EventHub",
     "heading": "EventHub technical page",
-    "description": "An application shell with Russian and English localization.",
+    "description": "Connection status",
     "language": "Language",
     "skip": "Skip to content"
+  },
+  "Check": {
+    "title": "API availability",
+    "requestId": "Request ID",
+    "format": "A-Z, a-z, 0-9, . _ -",
+    "submit": "Check API",
+    "pending": "Checking...",
+    "success": "API is ready.",
+    "invalidId": "Enter 1-128 letters, digits, dots, underscores or hyphens.",
+    "rejected": "The API rejected this request. Check the value and try again.",
+    "unavailable": "The API is unavailable. Try again.",
+    "invalidResponse": "The API returned an unexpected response. Try again.",
+    "cancelled": "The request was cancelled."
+  },
+  "Context": {
+    "title": "Server context",
+    "guest": "No existing session.",
+    "available": "CSRF context is available.",
+    "unavailable": "Session context is unavailable."
   }
 }

@@ -8,17 +8,17 @@
 
 ## 2. UI и локализация
 
-- [ ] 2.1 Подключить реальные exports/стили `packages/ui` в техническую страницу; проверить Next.js build и видимые стили без копирования компонентов.
+- [x] 2.1 Подключить реальные exports/стили `packages/ui` в техническую страницу; проверить Next.js build и видимые стили без копирования компонентов.
 - [x] 2.2 Настроить next-intl RU/EN с обязательными префиксами и default RU без browser language auto-redirect; проверить прямые URL, redirect с query, неподдерживаемый locale и язык HTML через production E2E.
 - [x] 2.3 Добавить переключение языка с сохранением пути/query и начальные словари; проверить пользовательский переход и reload на обоих языках.
-- [ ] 2.4 Проверить мобильный и desktop layout, доступные имена/фокус/клавиатуру без screenshot baseline; зафиксировать наблюдаемые результаты browser-проверок.
+- [x] 2.4 Проверить мобильный и desktop layout, доступные имена/фокус/клавиатуру без screenshot baseline; зафиксировать наблюдаемые результаты browser-проверок.
 
 ## 3. Формы и API
 
-- [ ] 3.1 Добавить техническую форму на TanStack Form + Zod с явным parsed payload при transforms; покрыть unit/browser-тестами ошибки ввода, pending и сохранение значения после отказа.
-- [ ] 3.2 Подключить generated client и mapping Problem Details на ошибки полей/формы; проверить успех, validation error и временный отказ через fixture-upstream без новых production business endpoints.
-- [ ] 3.3 Реализовать отдельные browser/server factories клиента с публичным/внутренним адресом и allowlist сессионной cookie; проверить unit-тестом отсутствие глобального per-user состояния и передачи посторонних headers.
-- [ ] 3.4 Настроить server-only получение контекста без общего кеша; подтвердить production E2E двух параллельных пользователей и гостя с тестовым API fixture.
+- [x] 3.1 Добавить техническую форму на TanStack Form + Zod с явным parsed payload при transforms; покрыть unit/browser-тестами ошибки ввода, pending и сохранение значения после отказа.
+- [x] 3.2 Подключить generated client и mapping Problem Details на ошибки полей/формы; проверить успех, validation error и временный отказ через fixture-upstream без новых production business endpoints.
+- [x] 3.3 Реализовать отдельные browser/server factories клиента с публичным/внутренним адресом и allowlist сессионной cookie; проверить unit-тестом отсутствие глобального per-user состояния и передачи посторонних headers.
+- [x] 3.4 Настроить server-only получение контекста без общего кеша; подтвердить production E2E двух параллельных пользователей и гостя с тестовым API fixture.
 - [ ] 3.5 Предусмотреть опциональный Sentry browser/server SDK без обязательного DSN; проверить build/start и тесты с выключенной интеграцией.
 
 ## 4. Runtime-интеграция

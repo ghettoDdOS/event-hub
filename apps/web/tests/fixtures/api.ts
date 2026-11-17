@@ -1,0 +1,62 @@
+import { createServer } from "node:http";
+
+const requests: {
+  cookie: string | null;
+  authorization: string | null;
+  forwarded: string | string[] | null;
+  requestId: string;
+}[] = [];
+const unavailable = new Set<string | null>();
+let sequence = 0;
+const server = createServer((request, response) => {
+  const url = new URL(request.url ?? "/", "http://fixture.test");
+  response.setHeader("Content-Type", "application/json");
+  response.setHeader("Cache-Control", "no-store");
+  if (url.pathname === "/_fixture/ready") {
+    response.end("{}");
+    return;
+  }
+  if (url.pathname === "/_fixture/requests") {
+    const cookie = url.searchParams.get("cookie");
+    response.end(JSON.stringify(requests.filter((item) => item.cookie === cookie)));
+    return;
+  }
+  if (url.pathname === "/_fixture/unavailable" && request.method === "POST") {
+    unavailable.add(url.searchParams.get("cookie"));
+    response.end("{}");
+    return;
+  }
+  if (url.pathname !== "/api/csrf" || request.method !== "GET") {
+    response.writeHead(404).end("{}");
+    return;
+  }
+  const cookie = request.headers.cookie ?? null;
+  const requestId = `fixture-${++sequence}`;
+  requests.push({
+    cookie,
+    authorization: request.headers.authorization ?? null,
+    forwarded: request.headers["x-forwarded-for"] ?? null,
+    requestId,
+  });
+  response.setHeader("X-Request-ID", requestId);
+  if (unavailable.has(cookie)) {
+    response.writeHead(503, { "Content-Type": "application/problem+json" });
+    response.end(
+      JSON.stringify({
+        type: "about:blank",
+        title: "private fixture diagnostic",
+        status: 503,
+        code: "UNAVAILABLE",
+        requestId,
+      }),
+    );
+    return;
+  }
+  response.setHeader("Set-Cookie", "eventhub_session=must-not-proxy; HttpOnly; Path=/");
+  response.end(JSON.stringify({ token: `private-token-${requestId}-${cookie}` }));
+});
+
+server.listen(Number(process.env.WEB_E2E_API_PORT ?? 3227), "127.0.0.1");
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.on(signal, () => server.close(() => process.exit(0)));
+}

@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "@eventhub/ui/styles.css";
 
 body {
   margin: 0;
