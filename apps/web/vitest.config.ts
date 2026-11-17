@@ -17,8 +17,17 @@ export default defineConfig({
       },
       {
         root,
+        define: {
+          "process.env.NEXT_PUBLIC_API_URL": JSON.stringify("https://api.fixture.test"),
+        },
         optimizeDeps: {
-          include: ["next-intl/routing", "react", "react-dom/client", "react/jsx-dev-runtime"],
+          include: [
+            "next-intl/routing",
+            "react",
+            "react-dom",
+            "react-dom/client",
+            "react/jsx-dev-runtime",
+          ],
         },
         test: {
           name: "web:browser",
