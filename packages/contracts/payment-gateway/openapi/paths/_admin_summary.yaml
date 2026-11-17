@@ -1,0 +1,47 @@
+get:
+  operationId: getGatewaySummary
+  summary: Inspect charges grouped by payment metadata
+  tags: [Admin]
+  security: []
+  description: A charge counts only for succeeded payments whose refunded amount is smaller than the payment amount.
+  parameters:
+    - in: query
+      name: group_by
+      schema:
+        type: string
+        default: order_id
+      description: Metadata property name; absent or empty uses order_id.
+  responses:
+    "200":
+      description: Counts and groups with more than one outstanding charge.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              [
+                payments_total,
+                payments_by_status,
+                refunds_total,
+                group_by,
+                groups_total,
+                multiple_charges,
+              ]
+            properties:
+              payments_total:
+                type: integer
+              payments_by_status:
+                type: object
+                additionalProperties:
+                  type: integer
+              refunds_total:
+                type: integer
+              group_by:
+                type: string
+              groups_total:
+                type: integer
+              multiple_charges:
+                type: array
+                items:
+                  type: object
+                  description: Dynamic group key plus charged and payments; an arbitrary group_by may collide with those property names.

@@ -1,0 +1,23 @@
+get:
+  operationId: listGatewayDeliveries
+  summary: Inspect recent webhook delivery attempts
+  tags: [Admin]
+  security: []
+  parameters:
+    - in: query
+      name: limit
+      description: |
+        Converted with Number(value), falsy results use 100, capped above at 2000,
+        then passed to Array.slice(-limit). Zero, negative and fractional inputs
+        are not rejected; this is not pagination.
+      schema:
+        type: string
+  responses:
+    "200":
+      description: Recent attempts in insertion order; at most 2000 retained.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../components/schemas/Delivery.yaml

@@ -1,0 +1,49 @@
+type: object
+additionalProperties: false
+properties:
+  latency_max_ms:
+    type: number
+    minimum: 0
+    default: 300
+  error_rate:
+    type: number
+    minimum: 0
+    maximum: 1
+    default: 0.01
+  timeout_rate:
+    type: number
+    minimum: 0
+    maximum: 1
+    default: 0.01
+  timeout_commit_rate:
+    type: number
+    minimum: 0
+    maximum: 1
+    default: 0.5
+  hang_seconds:
+    type: number
+    minimum: 0
+    default: 120
+  webhook_delay_max_seconds:
+    type: number
+    minimum: 0
+    default: 3
+  webhook_late_rate:
+    type: number
+    minimum: 0
+    maximum: 1
+    default: 0.1
+  webhook_late_max_seconds:
+    type: number
+    minimum: 0
+    default: 600
+  webhook_duplicate_rate:
+    type: number
+    minimum: 0
+    maximum: 1
+    default: 0.1
+  webhook_max_attempts:
+    type: number
+    minimum: 0
+    default: 8
+description: PATCH-like PUT; omitted keys are unchanged. Defaults can be overridden by environment variables. All keys are returned on reads.

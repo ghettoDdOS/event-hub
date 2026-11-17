@@ -1,0 +1,21 @@
+type: object
+required: [order_id, event_id, attendee]
+properties:
+  order_id:
+    type: string
+    minLength: 1
+    maxLength: 100
+    x-max-utf16-code-units: 100
+    description: |
+      Handler limit is 100 UTF-16 code units; maxLength counts code points and
+      is only a relaxed upper bound. The extension documents the exact limit,
+      not a standard validator constraint. 50 supplementary characters pass,
+      51 fail.
+  event_id:
+    type: string
+    minLength: 1
+    maxLength: 100
+    x-max-utf16-code-units: 100
+    description: Same UTF-16 limit and relaxed standard maxLength as order_id.
+  attendee:
+    $ref: Attendee.yaml

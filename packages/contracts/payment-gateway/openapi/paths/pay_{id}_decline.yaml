@@ -1,0 +1,25 @@
+parameters:
+  - $ref: ../components/parameters/Id.yaml
+post:
+  operationId: declinePaymentPage
+  summary: Submit the payer refusal form
+  tags: [Browser]
+  security: []
+  description: Body is consumed but not parsed. Only pending payments change to canceled.
+  responses:
+    "200":
+      description: HTML result when return_url is not set.
+      content:
+        text/html:
+          schema:
+            type: string
+    "303":
+      description: Empty response redirecting to return_url when configured.
+      headers:
+        Location:
+          required: true
+          schema:
+            type: string
+    "404":
+      $ref: ../components/responses/Error.yaml
+      description: not_found JSON error.

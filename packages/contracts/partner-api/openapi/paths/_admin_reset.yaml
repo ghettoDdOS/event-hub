@@ -1,0 +1,18 @@
+post:
+  operationId: resetPartnerState
+  summary: Delete all tickets
+  tags: [Admin]
+  security: []
+  description: Immediately saves an empty ticket store without resetting chaos.
+  responses:
+    "200":
+      description: State reset.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status:
+                type: string
+                const: reset

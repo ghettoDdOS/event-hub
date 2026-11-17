@@ -1,0 +1,18 @@
+get:
+  operationId: getPartnerState
+  summary: Inspect the persisted partner state
+  tags: [Admin]
+  security: []
+  responses:
+    "200":
+      description: Ticket map keyed by ticket_id.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [tickets]
+            properties:
+              tickets:
+                type: object
+                additionalProperties:
+                  $ref: ../components/schemas/Ticket.yaml

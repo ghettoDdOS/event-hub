@@ -1,0 +1,29 @@
+parameters:
+  - $ref: ../components/parameters/Id.yaml
+post:
+  operationId: cancelTicket
+  summary: Cancel a ticket
+  tags: [Tickets]
+  description: |
+    Body is consumed but not parsed. Repeated cancellation returns the canceled
+    ticket unchanged, but every call is still subject to injected failures.
+    timeout_commit changes state before disconnecting; timeout does not.
+  responses:
+    "200":
+      description: Canceled ticket, including canceled_at.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Ticket.yaml
+    "401":
+      $ref: ../components/responses/Error.yaml
+      description: unauthorized.
+    "404":
+      $ref: ../components/responses/Error.yaml
+      description: not_found.
+    "500":
+      $ref: ../components/responses/Error.yaml
+      description: partner_error or internal_error.
+    "502":
+      $ref: ../components/responses/Error.yaml
+      description: partner_error.

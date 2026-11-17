@@ -1,0 +1,38 @@
+post:
+  operationId: createPayment
+  summary: Create a pending test payment
+  tags: [Payments]
+  description: |
+    Chaos can return 500/503 or close the connection without any HTTP response.
+    timeout_commit stores the payment before disconnecting; timeout does not.
+    Expiry is checked on access and every five seconds.
+  parameters:
+    - $ref: ../components/parameters/IdempotencyKey.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CreatePayment.yaml
+  responses:
+    "200":
+      description: Pending payment creation snapshot; replay does not refresh its state.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Payment.yaml
+    "400":
+      $ref: ../components/responses/Error.yaml
+      description: invalid_json, invalid_request or idempotency_key_required.
+    "401":
+      $ref: ../components/responses/Error.yaml
+      description: unauthorized.
+    "409":
+      $ref: ../components/responses/Error.yaml
+      description: idempotency_key_reused.
+    "500":
+      $ref: ../components/responses/Error.yaml
+      description: gateway_unavailable or internal_error.
+    "503":
+      $ref: ../components/responses/Error.yaml
+      description: gateway_unavailable.

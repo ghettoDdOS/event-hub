@@ -1,0 +1,112 @@
+openapi: 3.2.0
+info:
+  title: EventHub Test Payment Gateway
+  version: 1.0.0
+  description: |
+    Existing test double, not the EventHub API. No real money is transferred.
+    Merchant cancellation does not exist; /v1/test operations are test controls.
+    Pending payments expire after GATEWAY_PAYMENT_TTL_MINUTES (default 60).
+    Changes are saved after approximately 500 ms and on graceful shutdown;
+    abrupt termination does not guarantee persistence.
+servers:
+  - url: http://localhost:8081
+    description: Default host address; configurable in Compose.
+tags:
+  - name: Payments
+    description: Merchant payment operations.
+  - name: Refunds
+    description: Partial and full refunds.
+  - name: Browser
+    description: Public test payment page and form actions.
+  - name: Test
+    description: Deterministic payment controls, not merchant cancellation.
+  - name: Admin
+    description: Unauthenticated diagnostics; keep on a private network or loopback.
+  - name: Notifications
+    description: Outbound signed event delivery.
+security:
+  - shop: []
+paths:
+  /v1/payments:
+    $ref: paths/v1_payments.yaml
+  /v1/payments/{id}:
+    $ref: paths/v1_payments_{id}.yaml
+  /v1/refunds:
+    $ref: paths/v1_refunds.yaml
+  /v1/refunds/{id}:
+    $ref: paths/v1_refunds_{id}.yaml
+  /v1/test/payments/{id}/succeed:
+    $ref: paths/v1_test_payments_{id}_succeed.yaml
+  /v1/test/payments/{id}/cancel:
+    $ref: paths/v1_test_payments_{id}_cancel.yaml
+  /pay/{id}:
+    $ref: paths/pay_{id}.yaml
+  /pay/{id}/confirm:
+    $ref: paths/pay_{id}_confirm.yaml
+  /pay/{id}/decline:
+    $ref: paths/pay_{id}_decline.yaml
+  /health:
+    $ref: paths/health.yaml
+  /_admin/state:
+    $ref: paths/_admin_state.yaml
+  /_admin/reset:
+    $ref: paths/_admin_reset.yaml
+  /_admin/chaos:
+    $ref: paths/_admin_chaos.yaml
+  /_admin/chaos/reset:
+    $ref: paths/_admin_chaos_reset.yaml
+  /_admin/deliveries:
+    $ref: paths/_admin_deliveries.yaml
+  /_admin/summary:
+    $ref: paths/_admin_summary.yaml
+webhooks:
+  notification:
+    post:
+      operationId: receiveGatewayNotification
+      summary: Receive a signed payment or refund event
+      tags: [Notifications]
+      security: []
+      description: |
+        Delivered to payment notification_url, falling back to GATEWAY_WEBHOOK_URL.
+        No configured URL means no delivery. X-Gateway-Signature is sha256= plus
+        the lowercase HMAC-SHA256 of the exact UTF-8 JSON bytes, keyed by GATEWAY_SECRET.
+        The header and body event IDs match. Duplicates and retries retain both ID and body.
+        Any 2xx within 10 seconds acknowledges delivery; otherwise retries use 5, 10,
+        20 seconds, doubling up to 300 seconds, default 8 attempts per delivery chain.
+        Chaos can delay or duplicate events. Scheduled outbox survives graceful restart.
+      parameters:
+        - in: header
+          name: X-Gateway-Event-Id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: header
+          name: X-Gateway-Signature
+          required: true
+          schema:
+            type: string
+            pattern: "^sha256=[a-f0-9]{64}$"
+        - in: header
+          name: User-Agent
+          required: true
+          schema:
+            type: string
+            const: EventHub-TestGateway/1.0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: components/schemas/Notification.yaml
+      responses:
+        2XX:
+          description: Recipient acknowledges the event.
+        default:
+          description: Non-2xx, connection error or timeout schedules another attempt until the limit.
+components:
+  securitySchemes:
+    shop:
+      type: http
+      scheme: basic
+      description: GATEWAY_SHOP_ID and GATEWAY_SECRET.

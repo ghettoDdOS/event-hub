@@ -1,0 +1,9 @@
+type: object
+required: [value, currency]
+properties:
+  value:
+    type: string
+    pattern: '^\d+\.\d{2}$'
+  currency:
+    type: string
+    const: RUB

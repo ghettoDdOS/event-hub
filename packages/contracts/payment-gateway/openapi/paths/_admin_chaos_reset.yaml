@@ -1,0 +1,13 @@
+post:
+  operationId: resetGatewayChaos
+  summary: Restore gateway fault settings from the environment
+  tags: [Admin]
+  security: []
+  description: Does not clear payments or other state.
+  responses:
+    "200":
+      description: All restored settings.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Chaos.yaml

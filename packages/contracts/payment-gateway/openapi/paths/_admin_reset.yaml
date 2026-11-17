@@ -1,0 +1,18 @@
+post:
+  operationId: resetGatewayState
+  summary: Delete payments, refunds, idempotency and deliveries
+  tags: [Admin]
+  security: []
+  description: Immediately saves an empty state, including outbox. Does not reset chaos.
+  responses:
+    "200":
+      description: State reset.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status:
+                type: string
+                const: reset

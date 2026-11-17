@@ -1,0 +1,23 @@
+parameters:
+  - $ref: ../components/parameters/Id.yaml
+post:
+  operationId: cancelTestPayment
+  summary: Simulate payer refusal
+  tags: [Test]
+  description: Test control, not merchant cancellation. Basic auth, no idempotency key, body or injected HTTP chaos.
+  responses:
+    "200":
+      description: Payment changed to canceled with canceled_by_payer.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Payment.yaml
+    "401":
+      $ref: ../components/responses/Error.yaml
+      description: unauthorized.
+    "404":
+      $ref: ../components/responses/Error.yaml
+      description: not_found.
+    "409":
+      $ref: ../components/responses/Error.yaml
+      description: invalid_status; payment is no longer pending, including expiry.

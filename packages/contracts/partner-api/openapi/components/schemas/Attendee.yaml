@@ -1,0 +1,11 @@
+type: object
+required: [name, email]
+properties:
+  name:
+    type: string
+    pattern: '\S'
+    description: Must remain nonempty after JavaScript trim().
+  email:
+    type: string
+    pattern: '^[^@\s]+@[^@\s]+$'
+    description: The source uses this pattern, not a full RFC email validator.

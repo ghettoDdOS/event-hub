@@ -1,0 +1,27 @@
+type: object
+required: [amount]
+properties:
+  amount:
+    $ref: Amount.yaml
+  description:
+    type: string
+    maxLength: 128
+    x-max-utf16-code-units: 128
+    description: |
+      Handler limit is 128 JavaScript UTF-16 code units. Standard maxLength
+      counts Unicode code points and is only a relaxed upper bound here;
+      x-max-utf16-code-units documents the exact limit, not a standard validator
+      constraint. For example 64 supplementary characters pass, 65 fail.
+  metadata:
+    type: object
+    maxProperties: 16
+    additionalProperties: true
+  return_url:
+    description: |
+      Optional browser return address. The implementation checks /^https?:\/\//
+      against String(value), not URI validity or JSON type. Use an absolute
+      HTTP(S) string; other JSON values can pass coercion and are not excluded here.
+  notification_url:
+    description: |
+      Optional notification destination; same coercing HTTP(S)-prefix check as
+      return_url. Falls back to GATEWAY_WEBHOOK_URL when absent/falsy.

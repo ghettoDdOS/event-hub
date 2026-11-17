@@ -1,0 +1,15 @@
+type: object
+required: [error, message]
+properties:
+  error:
+    type: string
+  message:
+    type: string
+  ticket_id:
+    type: string
+    description: Existing active ticket ID for already_issued.
+  allowed:
+    type: array
+    items:
+      type: string
+    description: Present for unknown_chaos_key.

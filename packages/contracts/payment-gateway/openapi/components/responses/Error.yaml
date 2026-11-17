@@ -1,0 +1,5 @@
+description: JSON error with machine code and explanatory message.
+content:
+  application/json:
+    schema:
+      $ref: ../schemas/Error.yaml

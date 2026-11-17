@@ -1,0 +1,6 @@
+name: id
+in: path
+required: true
+description: Ticket identifier; unknown values return not_found.
+schema:
+  type: string

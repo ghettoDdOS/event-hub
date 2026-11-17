@@ -1,0 +1,46 @@
+openapi: 3.2.0
+info:
+  title: EventHub Test Partner API
+  version: 1.0.0
+  description: |
+    Existing ticket-issuing test double, not the EventHub API.
+    Slow replies, HTTP errors and disconnects are deliberately injectable.
+    A missing reply does not prove absence of a ticket or cancellation.
+    Reconcile by order and ticket ID. State saves after approximately 500 ms
+    and on graceful shutdown; abrupt termination can lose recent changes.
+servers:
+  - url: http://localhost:8082
+    description: Default host address; configurable in Compose.
+tags:
+  - name: Tickets
+    description: Issue, find and cancel workshop tickets.
+  - name: Admin
+    description: Unauthenticated diagnostics; keep on a private network or loopback.
+security:
+  - partnerKey: []
+paths:
+  /api/v1/tickets:
+    $ref: paths/api_v1_tickets.yaml
+  /api/v1/tickets/{id}:
+    $ref: paths/api_v1_tickets_{id}.yaml
+  /api/v1/tickets/{id}/cancel:
+    $ref: paths/api_v1_tickets_{id}_cancel.yaml
+  /health:
+    $ref: paths/health.yaml
+  /_admin/state:
+    $ref: paths/_admin_state.yaml
+  /_admin/reset:
+    $ref: paths/_admin_reset.yaml
+  /_admin/chaos:
+    $ref: paths/_admin_chaos.yaml
+  /_admin/chaos/reset:
+    $ref: paths/_admin_chaos_reset.yaml
+  /_admin/summary:
+    $ref: paths/_admin_summary.yaml
+components:
+  securitySchemes:
+    partnerKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: PARTNER_API_KEY.

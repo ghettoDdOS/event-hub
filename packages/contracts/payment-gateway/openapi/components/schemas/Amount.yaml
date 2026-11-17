@@ -1,0 +1,10 @@
+type: object
+required: [value, currency]
+properties:
+  value:
+    type: string
+    pattern: '^(?!0+(?:\.0{1,2})?$)\d{1,9}(?:\.\d{1,2})?$'
+    examples: ["100.00"]
+  currency:
+    type: string
+    const: RUB

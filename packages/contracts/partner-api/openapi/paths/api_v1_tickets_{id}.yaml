@@ -1,0 +1,26 @@
+parameters:
+  - $ref: ../components/parameters/Id.yaml
+get:
+  operationId: getTicket
+  summary: Read a ticket by ID
+  tags: [Tickets]
+  description: Subject to injected delay, partner_error and disconnects without a response.
+  responses:
+    "200":
+      description: Current ticket.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Ticket.yaml
+    "401":
+      $ref: ../components/responses/Error.yaml
+      description: unauthorized.
+    "404":
+      $ref: ../components/responses/Error.yaml
+      description: not_found.
+    "500":
+      $ref: ../components/responses/Error.yaml
+      description: partner_error or internal_error.
+    "502":
+      $ref: ../components/responses/Error.yaml
+      description: partner_error.

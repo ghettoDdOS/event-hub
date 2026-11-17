@@ -1,0 +1,51 @@
+# Source has no declared API license; localhost is the real default endpoint.
+payment-gateway/openapi/openapi.yaml:
+  info-license:
+    - "#/info"
+  no-server-example.com:
+    - "#/servers/0/url"
+partner-api/openapi/openapi.yaml:
+  info-license:
+    - "#/info"
+  no-server-example.com:
+    - "#/servers/0/url"
+# Source handlers have no client-error branch; no fictional 4xx is added.
+payment-gateway/openapi/paths/health.yaml:
+  operation-4xx-response:
+    - "#/get/responses"
+payment-gateway/openapi/paths/_admin_state.yaml:
+  operation-4xx-response:
+    - "#/get/responses"
+payment-gateway/openapi/paths/_admin_reset.yaml:
+  operation-4xx-response:
+    - "#/post/responses"
+payment-gateway/openapi/paths/_admin_chaos.yaml:
+  operation-4xx-response:
+    - "#/get/responses"
+payment-gateway/openapi/paths/_admin_chaos_reset.yaml:
+  operation-4xx-response:
+    - "#/post/responses"
+payment-gateway/openapi/paths/_admin_deliveries.yaml:
+  operation-4xx-response:
+    - "#/get/responses"
+payment-gateway/openapi/paths/_admin_summary.yaml:
+  operation-4xx-response:
+    - "#/get/responses"
+partner-api/openapi/paths/health.yaml:
+  operation-4xx-response:
+    - "#/get/responses"
+partner-api/openapi/paths/_admin_state.yaml:
+  operation-4xx-response:
+    - "#/get/responses"
+partner-api/openapi/paths/_admin_reset.yaml:
+  operation-4xx-response:
+    - "#/post/responses"
+partner-api/openapi/paths/_admin_chaos.yaml:
+  operation-4xx-response:
+    - "#/get/responses"
+partner-api/openapi/paths/_admin_chaos_reset.yaml:
+  operation-4xx-response:
+    - "#/post/responses"
+partner-api/openapi/paths/_admin_summary.yaml:
+  operation-4xx-response:
+    - "#/get/responses"

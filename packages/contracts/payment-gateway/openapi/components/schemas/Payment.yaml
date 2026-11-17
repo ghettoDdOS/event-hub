@@ -1,0 +1,66 @@
+type: object
+required:
+  [
+    id,
+    status,
+    paid,
+    amount,
+    refunded_amount,
+    description,
+    metadata,
+    confirmation,
+    created_at,
+    expires_at,
+    test,
+  ]
+properties:
+  id:
+    type: string
+    format: uuid
+  status:
+    type: string
+    enum: [pending, succeeded, canceled]
+  paid:
+    type: boolean
+    description: True exactly when status is succeeded.
+  amount:
+    $ref: Money.yaml
+  refunded_amount:
+    $ref: Money.yaml
+  description:
+    type: [string, "null"]
+  metadata:
+    type: object
+    maxProperties: 16
+  confirmation:
+    type: object
+    required: [type, confirmation_url]
+    properties:
+      type:
+        type: string
+        const: redirect
+      confirmation_url:
+        type: string
+        description: GATEWAY_PUBLIC_URL followed by /pay/{id}; intended for the browser.
+  created_at:
+    type: string
+    format: date-time
+  expires_at:
+    type: string
+    format: date-time
+  captured_at:
+    type: string
+    format: date-time
+  cancellation_details:
+    type: object
+    required: [party, reason]
+    properties:
+      party:
+        type: string
+        enum: [gateway, payer]
+      reason:
+        type: string
+        enum: [expired_on_confirmation, canceled_by_payer]
+  test:
+    type: boolean
+    const: true

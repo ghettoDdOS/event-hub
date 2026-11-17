@@ -1,0 +1,10 @@
+apis:
+  payment-gateway@v1:
+    root: payment-gateway/openapi/openapi.yaml
+  partner-api@v1:
+    root: partner-api/openapi/openapi.yaml
+extends:
+  - recommended-strict
+rules:
+  spec-strict-refs: error
+  no-unused-components: error

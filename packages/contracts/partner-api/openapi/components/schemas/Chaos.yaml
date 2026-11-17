@@ -1,0 +1,41 @@
+type: object
+additionalProperties: false
+description: PATCH-like PUT; omitted values remain unchanged. Defaults may be overridden by environment variables. Reads return every key.
+properties:
+  fast_latency_max_ms:
+    type: number
+    minimum: 0
+    default: 300
+  slow_rate:
+    type: number
+    minimum: 0
+    maximum: 1
+    default: 0.3
+  slow_max_seconds:
+    type: number
+    minimum: 0
+    default: 30
+  error_rate:
+    type: number
+    minimum: 0
+    maximum: 1
+    default: 0.05
+  timeout_rate:
+    type: number
+    minimum: 0
+    maximum: 1
+    default: 0.1
+  timeout_commit_rate:
+    type: number
+    minimum: 0
+    maximum: 1
+    default: 0.5
+  hang_seconds:
+    type: number
+    minimum: 0
+    default: 120
+  duplicate_rate:
+    type: number
+    minimum: 0
+    maximum: 1
+    default: 0.3

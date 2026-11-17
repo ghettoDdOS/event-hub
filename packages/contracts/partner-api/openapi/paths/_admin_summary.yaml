@@ -1,0 +1,42 @@
+get:
+  operationId: getPartnerSummary
+  summary: Inspect ticket counts and duplicate issues
+  tags: [Admin]
+  security: []
+  responses:
+    "200":
+      description: Counts and orders with multiple issued tickets.
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              [
+                tickets_total,
+                tickets_issued,
+                tickets_canceled,
+                orders_with_active_tickets,
+                orders_with_duplicate_tickets,
+              ]
+            properties:
+              tickets_total:
+                type: integer
+              tickets_issued:
+                type: integer
+              tickets_canceled:
+                type: integer
+              orders_with_active_tickets:
+                type: integer
+              orders_with_duplicate_tickets:
+                type: array
+                items:
+                  type: object
+                  required: [order_id, ticket_ids]
+                  properties:
+                    order_id:
+                      type: string
+                    ticket_ids:
+                      type: array
+                      minItems: 2
+                      items:
+                        type: string

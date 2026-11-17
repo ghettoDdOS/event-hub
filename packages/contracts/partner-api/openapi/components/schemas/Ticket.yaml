@@ -1,0 +1,21 @@
+type: object
+required: [ticket_id, order_id, event_id, attendee, status, issued_at, canceled_at]
+properties:
+  ticket_id:
+    type: string
+    pattern: "^T-[A-F0-9]{8}$"
+  order_id:
+    type: string
+  event_id:
+    type: string
+  attendee:
+    $ref: Attendee.yaml
+  status:
+    type: string
+    enum: [issued, canceled]
+  issued_at:
+    type: string
+    format: date-time
+  canceled_at:
+    type: [string, "null"]
+    format: date-time

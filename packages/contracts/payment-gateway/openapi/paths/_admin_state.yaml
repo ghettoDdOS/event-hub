@@ -1,0 +1,40 @@
+get:
+  operationId: getGatewayState
+  summary: Inspect the raw persisted gateway state
+  tags: [Admin]
+  security: []
+  description: |
+    Internal debugging snapshot, not merchant representations: payments and
+    refunds contain integer kopecks and internal notification/return URLs;
+    idempotency contains saved response snapshots, deliveries contains attempt
+    logs, outbox contains scheduled jobs with original event and due_at milliseconds.
+    Keep this unauthenticated interface private.
+  responses:
+    "200":
+      description: Current store.data snapshot.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [payments, refunds, idempotency, deliveries, outbox]
+            properties:
+              payments:
+                type: object
+                additionalProperties:
+                  type: object
+              refunds:
+                type: object
+                additionalProperties:
+                  type: object
+              idempotency:
+                type: object
+                additionalProperties:
+                  type: object
+              deliveries:
+                type: array
+                items:
+                  $ref: ../components/schemas/Delivery.yaml
+              outbox:
+                type: object
+                additionalProperties:
+                  type: object

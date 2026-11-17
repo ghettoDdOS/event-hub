@@ -1,0 +1,84 @@
+post:
+  operationId: issueTicket
+  summary: Issue a workshop ticket
+  tags: [Tickets]
+  description: |
+    Not idempotent. If an active ticket exists and duplicate_rate=0, returns
+    409 with its ticket_id; duplicate_rate=1 deliberately issues another ticket.
+    Intermediate rates randomly choose. No active ticket means a new issue.
+    timeout_commit can issue or choose the 409 result before disconnecting;
+    timeout has no issue effect. Delays and 500/502 are also injectable.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CreateTicket.yaml
+  responses:
+    "201":
+      description: New issued ticket.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Ticket.yaml
+    "400":
+      $ref: ../components/responses/Error.yaml
+      description: invalid_json or invalid_request.
+    "401":
+      $ref: ../components/responses/Error.yaml
+      description: unauthorized.
+    "409":
+      description: already_issued, including the existing ticket_id.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: ../components/schemas/Error.yaml
+              - type: object
+                required: [ticket_id]
+                properties:
+                  error:
+                    const: already_issued
+    "500":
+      $ref: ../components/responses/Error.yaml
+      description: partner_error or internal_error.
+    "502":
+      $ref: ../components/responses/Error.yaml
+      description: partner_error.
+get:
+  operationId: findTicketsByOrder
+  summary: Find all tickets for an order
+  tags: [Tickets]
+  description: Includes canceled tickets. Delays, partner_error and disconnects without a response are injectable.
+  parameters:
+    - in: query
+      name: order_id
+      required: true
+      schema:
+        type: string
+        minLength: 1
+  responses:
+    "200":
+      description: All matching tickets, possibly empty, without pagination.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [items]
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../components/schemas/Ticket.yaml
+    "400":
+      $ref: ../components/responses/Error.yaml
+      description: invalid_request, missing or empty order_id.
+    "401":
+      $ref: ../components/responses/Error.yaml
+      description: unauthorized.
+    "500":
+      $ref: ../components/responses/Error.yaml
+      description: partner_error or internal_error.
+    "502":
+      $ref: ../components/responses/Error.yaml
+      description: partner_error.

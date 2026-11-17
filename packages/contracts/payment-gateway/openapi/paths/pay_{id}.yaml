@@ -1,0 +1,21 @@
+parameters:
+  - $ref: ../components/parameters/Id.yaml
+get:
+  operationId: getPaymentPage
+  summary: Open the public test payment page
+  tags: [Browser]
+  security: []
+  description: Shows forms only for pending payments; also checks expiry.
+  responses:
+    "200":
+      description: HTML payment form or current terminal state.
+      content:
+        text/html:
+          schema:
+            type: string
+    "404":
+      description: Unknown payment HTML page, not a JSON error.
+      content:
+        text/html:
+          schema:
+            type: string

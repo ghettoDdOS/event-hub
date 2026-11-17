@@ -1,0 +1,26 @@
+parameters:
+  - $ref: ../components/parameters/Id.yaml
+get:
+  operationId: getRefund
+  summary: Read a refund
+  tags: [Refunds]
+  description: Subject to delay, gateway_unavailable and disconnects without a response.
+  responses:
+    "200":
+      description: Refund found.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Refund.yaml
+    "401":
+      $ref: ../components/responses/Error.yaml
+      description: unauthorized.
+    "404":
+      $ref: ../components/responses/Error.yaml
+      description: not_found.
+    "500":
+      $ref: ../components/responses/Error.yaml
+      description: gateway_unavailable or internal_error.
+    "503":
+      $ref: ../components/responses/Error.yaml
+      description: gateway_unavailable.

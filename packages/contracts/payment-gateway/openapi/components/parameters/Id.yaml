@@ -1,0 +1,6 @@
+name: id
+in: path
+required: true
+description: Payment or refund identifier; unknown values return not_found.
+schema:
+  type: string

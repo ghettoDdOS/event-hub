@@ -1,0 +1,13 @@
+type: object
+required: [error, message]
+properties:
+  error:
+    type: string
+    description: Machine code; concrete codes are listed on each response.
+  message:
+    type: string
+  allowed:
+    type: array
+    items:
+      type: string
+    description: Present for unknown_chaos_key.

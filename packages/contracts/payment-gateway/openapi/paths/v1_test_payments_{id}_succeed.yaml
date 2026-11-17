@@ -1,0 +1,23 @@
+parameters:
+  - $ref: ../components/parameters/Id.yaml
+post:
+  operationId: succeedTestPayment
+  summary: Simulate a successful payment
+  tags: [Test]
+  description: Basic auth, no idempotency key and no request body. No injected HTTP chaos.
+  responses:
+    "200":
+      description: Payment changed to succeeded.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Payment.yaml
+    "401":
+      $ref: ../components/responses/Error.yaml
+      description: unauthorized.
+    "404":
+      $ref: ../components/responses/Error.yaml
+      description: not_found.
+    "409":
+      $ref: ../components/responses/Error.yaml
+      description: invalid_status; payment is no longer pending, including expiry.

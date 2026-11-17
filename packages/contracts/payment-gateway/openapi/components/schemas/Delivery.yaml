@@ -1,0 +1,34 @@
+type: object
+required: [at, event_id, event, object_id, url, attempt, copy, status, error, ok, ms]
+properties:
+  at:
+    type: string
+    format: date-time
+  event_id:
+    type: string
+    format: uuid
+  event:
+    type: string
+    enum: [payment.succeeded, payment.canceled, refund.succeeded]
+  object_id:
+    type: string
+  url:
+    description: Configured recipient, preserved as supplied.
+  attempt:
+    type: integer
+    minimum: 1
+  copy:
+    type: string
+    enum: [original, duplicate]
+  status:
+    type: [integer, "null"]
+    description: HTTP response code, or null when no response arrived.
+  error:
+    type: [string, "null"]
+    description: timeout_10s or transport error when applicable.
+  ok:
+    type: boolean
+    description: True for 2xx response codes.
+  ms:
+    type: integer
+    minimum: 0

@@ -1,0 +1,35 @@
+oneOf:
+  - type: object
+    required: [id, type, event, created_at, object]
+    properties:
+      id:
+        type: string
+        format: uuid
+      type:
+        type: string
+        const: notification
+      event:
+        type: string
+        enum: [payment.succeeded, payment.canceled]
+      created_at:
+        type: string
+        format: date-time
+      object:
+        $ref: Payment.yaml
+  - type: object
+    required: [id, type, event, created_at, object]
+    properties:
+      id:
+        type: string
+        format: uuid
+      type:
+        type: string
+        const: notification
+      event:
+        type: string
+        const: refund.succeeded
+      created_at:
+        type: string
+        format: date-time
+      object:
+        $ref: Refund.yaml

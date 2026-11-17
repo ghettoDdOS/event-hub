@@ -1,0 +1,13 @@
+post:
+  operationId: resetPartnerChaos
+  summary: Restore partner fault settings from the environment
+  tags: [Admin]
+  security: []
+  description: Does not delete tickets.
+  responses:
+    "200":
+      description: All restored settings.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Chaos.yaml

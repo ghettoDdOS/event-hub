@@ -1,0 +1,17 @@
+get:
+  operationId: getGatewayHealth
+  summary: Check the gateway process
+  tags: [Admin]
+  security: []
+  responses:
+    "200":
+      description: Process is answering.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status:
+                type: string
+                const: ok

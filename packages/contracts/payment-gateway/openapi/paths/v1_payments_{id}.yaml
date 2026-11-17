@@ -1,0 +1,26 @@
+parameters:
+  - $ref: ../components/parameters/Id.yaml
+get:
+  operationId: getPayment
+  summary: Read current payment state
+  tags: [Payments]
+  description: Checks expiry. Chaos may disconnect without response, delay, or return gateway_unavailable.
+  responses:
+    "200":
+      description: Current payment.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Payment.yaml
+    "401":
+      $ref: ../components/responses/Error.yaml
+      description: unauthorized.
+    "404":
+      $ref: ../components/responses/Error.yaml
+      description: not_found.
+    "500":
+      $ref: ../components/responses/Error.yaml
+      description: gateway_unavailable or internal_error.
+    "503":
+      $ref: ../components/responses/Error.yaml
+      description: gateway_unavailable.

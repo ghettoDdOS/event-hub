@@ -1,0 +1,13 @@
+name: Idempotency-Key
+in: header
+required: true
+description: |
+  Separate payments/refunds scopes. The same key and exact raw body replay the
+  saved creation response, even after state changes. Different bytes return 409,
+  including equivalent JSON with different whitespace or property order.
+  Concurrent identical requests produce one effect. After timeout, reconcile
+  and retry with the same key and bytes.
+schema:
+  type: string
+  minLength: 1
+  maxLength: 64

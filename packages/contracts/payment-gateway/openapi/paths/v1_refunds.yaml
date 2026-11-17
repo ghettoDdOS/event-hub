@@ -1,0 +1,41 @@
+post:
+  operationId: createRefund
+  summary: Refund part or all of a succeeded payment
+  tags: [Refunds]
+  description: |
+    Only succeeded payments are refundable. Concurrent refunds cannot exceed
+    the remaining amount. Chaos may return 500/503 or disconnect; timeout_commit
+    performs the refund before disconnecting. Reconcile before retrying.
+  parameters:
+    - $ref: ../components/parameters/IdempotencyKey.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/CreateRefund.yaml
+  responses:
+    "200":
+      description: Succeeded refund.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Refund.yaml
+    "400":
+      $ref: ../components/responses/Error.yaml
+      description: invalid_json, invalid_request or idempotency_key_required.
+    "401":
+      $ref: ../components/responses/Error.yaml
+      description: unauthorized.
+    "404":
+      $ref: ../components/responses/Error.yaml
+      description: not_found payment.
+    "409":
+      $ref: ../components/responses/Error.yaml
+      description: idempotency_key_reused, invalid_status or refund_exceeds_payment.
+    "500":
+      $ref: ../components/responses/Error.yaml
+      description: gateway_unavailable or internal_error.
+    "503":
+      $ref: ../components/responses/Error.yaml
+      description: gateway_unavailable.

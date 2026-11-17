@@ -1,0 +1,33 @@
+get:
+  operationId: getGatewayChaos
+  summary: Read effective gateway fault settings
+  tags: [Admin]
+  security: []
+  responses:
+    "200":
+      description: All current settings.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Chaos.yaml
+put:
+  operationId: updateGatewayChaos
+  summary: Change selected gateway fault settings
+  tags: [Admin]
+  security: []
+  description: Unspecified values are retained; an empty body is an empty patch.
+  requestBody:
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/Chaos.yaml
+  responses:
+    "200":
+      description: All current settings after update.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Chaos.yaml
+    "400":
+      $ref: ../components/responses/Error.yaml
+      description: invalid_json, unknown_chaos_key or invalid_chaos_value; unknown_chaos_key includes allowed.
