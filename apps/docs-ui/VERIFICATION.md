@@ -1,0 +1,181 @@
+# Проверка scaffold-ui-kit
+
+Проверено 2026-11-17 в worktree `feat/scaffold-ui-kit`, база
+`e19bfd7795f56ea92882b498fa54a7a87479a25d`. Основной checkout только читался.
+Planning artifacts перенесены побайтово; изменены только проверенные checkbox
+в tasks. Root scripts/hooks, foundation и apps/web не изменялись.
+
+Все команды ниже — из корня этого worktree, Bun 1.4.4, Node 26.13.1.
+
+| Проверка            | Команда / результат                                                                                                                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Совместимость addon | До UI выполнена interaction story со счётчиком: 1/1 в Chromium, Vitest/provider 5.1.0, Storybook 10.6.7, без downgrade                                                                                          |
+| Package unit        | `bun run --cwd packages/ui test:unit`: 1/1, около 0.14 s                                                                                                                                                        |
+| Root unit           | `bun run test:unit`: 14/14 в двух файлах, около 0.30 s                                                                                                                                                          |
+| Browser             | `bun run --cwd apps/docs-ui test:browser`: 11/11 в четырёх story-файлах, около 3 s, Chromium, retry 0, без skipped                                                                                              |
+| Typecheck           | `bun run --cwd packages/ui typecheck`, `bun run --cwd apps/docs-ui typecheck`: exit 0                                                                                                                           |
+| Format              | `node_modules/.bin/oxfmt --check packages/ui apps/docs-ui`: exit 0                                                                                                                                              |
+| Lint                | `bunx --bun oxlint@1.94.0 --deny-warnings packages/ui/src packages/ui/tests packages/ui/vitest.config.ts apps/docs-ui/.storybook apps/docs-ui/vitest.config.ts`: exit 0; общий quality lint ещё не интегрирован |
+| Build               | `bun run --cwd apps/docs-ui build`: exit 0, `storybook-static`                                                                                                                                                  |
+| Dev                 | `bun run --cwd apps/docs-ui dev --port 6107 --host 127.0.0.1 --ci`: запущен на `http://127.0.0.1:6107`                                                                                                          |
+| Runtime             | В браузере Orca открыты Docs всех четырёх компонентов, проверены controls и реальное изменение Button default → outline, CSS background/radius/height                                                           |
+| React               | `createRequire` + realpath из UI и docs-ui разрешают одни и те же React 19.3.1 / ReactDOM 19.3.1                                                                                                                |
+| Registry            | `bunx --bun shadcn@latest info --cwd packages/ui --json`: `base: base`, `style: base-nova`, корректные resolvedPaths, шесть установленных компонентов                                                           |
+
+Требования и сценарии:
+
+- Button: Enter/Space меняют счётчик; disabled-кнопка недоступна для Tab,
+  действие не выполняется. Временная мутация `disabled={false}` вызвала
+  падение Disabled; после восстановления весь browser-suite прошёл.
+- Input: доступное имя и ввод; Field: label focus, описание + ошибка через
+  `aria-describedby`, `aria-invalid`, видимая ошибка и исправление ввода.
+- Dialog: доступный заголовок, Enter/Space, вход фокуса, Tab/Shift+Tab внутри
+  модального окна, Escape, Cancel и возврат фокуса. Отдельная открытая история
+  позволяет axe проверить portal, а не только закрытый trigger.
+- `cn`: тест сначала падал без tailwind-merge на конфликтующих padding/hover
+  utilities, после реализации прошёл. Скриншотных assertions нет.
+
+Сначала были исправлены ошибки окружения (отсутствующий Chromium и workspace
+resolution зависимостей probe) и преждевременные assertions во время
+focus/animation переходов Dialog. Фиксированные задержки, retries и skip
+не применялись. Итоговый browser-suite повторно прошёл после восстановления
+мутации и после настройки controls.
+
+Ограничения проверки:
+
+- Axe в открытом Dialog: 0 violations, 24 passes, один inconclusive
+  `aria-hidden-focus` для `#storybook-root` и двух focus guards Base UI.
+  Keyboard/focus suite подтверждает удержание/возврат фокуса; правило не
+  отключено. Screen reader аудит не проводился.
+- Storybook build предупреждает о `use client` directives при сборке
+  клиентского каталога и чанках >500 kB. Исходные directives сохранены для
+  потребителя; Next.js production-проверка ими не заменяется.
+- Node 26 выдаёт deprecation `module.register()` из tooling; в manager
+  Storybook есть предупреждение о будущем ariaLabel в Storybook 11.
+- Полные foundation/Compose/integration suites не запускались: они вне зоны
+  этого change. Stryker score не заявляется; выполнена точечная мутационная
+  проверка disabled и red/green unit-проверка cn.
+
+Для владельца quality подготовлены оба package.json и локальный bun.lock.
+При объединении lockfile следует пересоздать по объединённым manifests,
+сохранив общий Vitest/provider 5.1.0. В lock появились также транзитивные Radix
+зависимости manager Storybook; исходный UI импортирует только Base UI.
+
+Интеграционная граница: подключить `packages/ui/vitest.config.ts` и
+`apps/docs-ui/vitest.config.ts` отдельными проектами общих quality-команд.
+Unit-тест UI уже подхватывает исходный root unit glob; при подключении локального
+конфига исключить его каталог из fallback glob. Stories исполняются только
+addon-vitest, отдельного browser-suite копии нет.
+Проверить общие format/lint/typecheck/unit/browser команды после объединения.
+Проверка Next.js production source exports/стилей/интерактивности ждёт web.
+Задачи 3.4, 4.1 и итоговая передача/общая проверка 4.2 остаются unchecked.
+
+## Повторная проверка после fork, 2026-11-17
+
+Прочитаны актуальные `vitest.config.ts` и `docs/development.md` из соседнего
+worktree `setup-quality-tooling`, без изменений в нём. Обнаружены два дефекта
+локальных конфигов перед интеграцией:
+
+- `ui-unit` и `ui-stories` не соответствовали фильтрам `*:unit` и `*:storybook`.
+  Прямой запуск с этими фильтрами завершался `No projects matched`.
+- Unit-конфиг без явного `root` при прямом запуске из корня возвращал
+  `No test files found`. При проверке quality-конфигом UI-тест пропускался:
+  выполнялись только 13 foundation unit-тестов.
+
+Имена исправлены на `ui:unit` / `docs-ui:storybook`, в обоих конфигах `root`
+определён через `fileURLToPath(new URL(".", import.meta.url))`.
+Manifests, зависимости и lockfile в этом продолжении не менялись.
+
+Для проверки интеграции создан временный конфиг
+`/tmp/eventhub-ui-quality.vitest.config.mts`: он импортирует конфиг соседнего
+quality-worktree, добавляет два UI-проекта и исключает их каталоги из fallback
+projects по тому же соглашению discovery. Это проверка совместимости, а не
+фактическое объединение веток или замена корневого конфига.
+
+Результаты из корня текущего worktree:
+
+| Проверка                 | Команда / результат                                                                                                                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package unit             | `bun run --cwd packages/ui test:unit`: 1/1, exit 0                                                                                                                                                                    |
+| Прямой root-вызов пакета | `bunx --no-install vitest run --config packages/ui/vitest.config.ts --project '*:unit'`: 1/1, exit 0                                                                                                                  |
+| Исходный root unit       | `bun run test:unit`: 14/14 в двух файлах, exit 0                                                                                                                                                                      |
+| Quality unit probe       | `bunx --no-install vitest run --config /tmp/eventhub-ui-quality.vitest.config.mts --project unit --project '*:unit'`: 14/14 в двух файлах, 0.24 s; UI-тест не продублирован                                           |
+| Package browser          | `bun run --cwd apps/docs-ui test:browser`: 11/11 в четырёх файлах, 2.72 s, exit 0                                                                                                                                     |
+| Quality browser probe    | `bunx --no-install vitest run --config /tmp/eventhub-ui-quality.vitest.config.mts --project browser --project '*:browser' --project '*:storybook'`: 11/11 в четырёх файлах, 2.92 s, exit 0; истории не продублированы |
+| Typecheck                | `bun run typecheck`: все семь TS-workspaces и root/infra, exit 0                                                                                                                                                      |
+| Format                   | `bun run fmt:check`: 142 файла на момент запуска, exit 0                                                                                                                                                              |
+| Scoped lint              | `bunx --bun oxlint@1.94.0 --deny-warnings packages/ui/src packages/ui/tests packages/ui/vitest.config.ts apps/docs-ui/.storybook apps/docs-ui/vitest.config.ts`: exit 0                                               |
+| Статическая сборка       | `bun run --cwd apps/docs-ui build`: exit 0; предупреждения о директивах и размере чанков сохраняются                                                                                                                  |
+| OpenSpec                 | `bunx openspec validate scaffold-ui-kit --strict`: exit 0; apply progress 9/12                                                                                                                                        |
+
+При одновременном запуске package и quality browser-команд package-процесс
+завершился с `VITEST_BROWSER_CONNECTION_CLOSED` во время `field.stories.tsx`:
+10/11 tests, один unhandled error. Quality-процесс прошёл 11/11.
+После завершения обоих процессов те же команды последовательно прошли 11/11
+каждая. Возможная связь с конкурирующими Vite/browser-процессами не доказана;
+сбой не скрыт успешным повтором. Retries, skip и таймауты не менялись.
+
+В sandbox Storybook также завершался до тестов на `uv_interface_addresses`;
+browser/build проверены вне sandbox. Общая root-команда `test:browser` этого
+worktree пока не подключает Storybook, поэтому задача 3.4 остаётся открытой.
+Задачи 4.1 и 4.2 также не отмечены: требуются web-интеграция и проверка общего
+quality после объединения. Основной checkout, root scripts/hooks и `apps/web`
+не изменялись; коммитов, push, merge и запуска субагентов не было.
+
+## Проверка перед промежуточными коммитами, 2026-11-17
+
+Текущая общая база: `45e1660c98457a3b9091af9406b1b1cdd6dbdaa9`.
+Предыдущие разделы описывают историю проверок до синхронизации; этот раздел
+фиксирует свежую проверку реализации после fast-forward. Область поставки:
+`packages/ui`, `apps/docs-ui`, локальный `bun.lock` и UI `tasks.md`.
+
+Проведено ручное ревью исходников компонентов, interaction stories, exports,
+CSS и конфигов. Поиск характерных паттернов приватных ключей, AWS/GitHub/API
+токенов, паролей и URL с credentials в поставляемых файлах совпадений не дал.
+Это проверка исходников на очевидные секреты, не аудит уязвимостей зависимостей.
+В UI/Storybook source нет imports Next.js, Radix или React Aria, обращений
+к API и чтения env. `storybook-static`, caches, `node_modules` и build-артефакты
+игнорируются; в коммиты передаются только исходники, конфиги и документация.
+
+Свежие команды из корня worktree, Bun 1.4.4 / Vitest 5.1.0:
+
+| Проверка        | Команда / результат                                                                                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frozen install  | `bun install --frozen-lockfile --ignore-scripts`: exit 0, 302 installs / 451 packages, no changes                                                                       |
+| Package unit    | `bun run --cwd packages/ui test:unit`: 1/1, exit 0                                                                                                                      |
+| Unit из корня   | `bunx --no-install vitest run --config packages/ui/vitest.config.ts --project ui:unit`: 1/1, exit 0                                                                     |
+| Root unit       | `bun run test:unit`: 14/14 в двух файлах, exit 0                                                                                                                        |
+| Package browser | `bun run --cwd apps/docs-ui test:browser`: 11/11 в четырёх файлах, 3.21 s, Chromium, retry 0, без skipped и unhandled errors                                            |
+| Typecheck       | `bun run typecheck`: семь TS-workspaces и root/infra, exit 0                                                                                                            |
+| Format          | `bun run fmt:check`: 166 файлов на момент запуска, exit 0                                                                                                               |
+| Scoped lint     | `bunx --bun oxlint@1.94.0 --deny-warnings packages/ui/src packages/ui/tests packages/ui/vitest.config.ts apps/docs-ui/.storybook apps/docs-ui/vitest.config.ts`: exit 0 |
+| Storybook build | `bun run --cwd apps/docs-ui build`: exit 0, Vite build 2.09 s; лог `/tmp/eventhub-ui-precommit-build.log`                                                               |
+| OpenSpec        | `bunx --no-install openspec validate scaffold-ui-kit --strict`: exit 0                                                                                                  |
+| Whitespace      | `git diff --check`: exit 0                                                                                                                                              |
+
+Browser и build запускались вне sandbox последовательно, без конкурирующего
+второго browser-suite. Ранее наблюдавшийся обрыв browser connection в этом
+прогоне не повторился. Предупреждения сборки о `use client`, чанках >500 kB
+и Node `module.register()` сохраняются; они не скрывались.
+
+В `bun.lock` ожидаемо присутствуют транзитивные Radix-зависимости Storybook
+manager и внутренние assertion-зависимости Vitest 3.2.4. Штатный test runner
+и browser provider остаются 5.1.0, UI primitives используют Base UI 1.9.0.
+Lockfile не редактировался вручную; frozen install подтвердил соответствие
+текущим manifests. При интеграции шести веток его нужно пересоздать по
+объединённым manifests, а не выбирать одну локальную копию целиком.
+
+Задачи 3.4, 4.1 и 4.2 остаются открытыми: штатные root quality-команды ещё
+не объединены, Next.js production source exports/стили/интерактивность здесь
+не проверены. Integration/Compose/E2E, скриншотные тесты, полный Stryker
+и screen reader аудит в этом этапе не выполнялись. OpenSpec не закрывается
+и не архивируется. Root tooling, Web и соседние worktree не изменялись.
+
+Реализация зафиксирована локальным коммитом `572a4f2`
+(`feat(ui): добавить компоненты Base UI и каталог Storybook`).
+README, этот отчёт и текущие task-checkbox поставляются отдельным docs-коммитом.
+Общий `prepare-commit-msg` hook сообщил об отсутствии Lefthook-конфига в этой
+ветке и не препятствовал коммиту. Hooks не отключались и не перенастраивались;
+их общие quality-проверки здесь не заявляются, команды выше выполнены вручную.
+Push, merge и перенос Web не выполнялись. Дальнейшая сборка
+`integration/boilerplate` принадлежит координатору.
