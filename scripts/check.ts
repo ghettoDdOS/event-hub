@@ -27,8 +27,15 @@ const checks = [
   "test:php:unit",
   "test:browser",
 ];
-// API HTTP smoke and fixture Web E2E do not replace the pending shared HTTPS acceptance.
-if (full) checks.push("test:integration", "test:php:integration", "test:product:smoke", "test:e2e");
+// HTTPS smoke covers Web/API; restored CMS acceptance is a separate coordinated gate.
+if (full)
+  checks.push(
+    "test:integration",
+    "test:php:integration",
+    "test:product:smoke",
+    "test:product:https",
+    "test:e2e",
+  );
 for (const script of checks) {
   const result = spawnSync("bun", ["run", script], { stdio: "inherit" });
   if (result.error || result.status !== 0) {

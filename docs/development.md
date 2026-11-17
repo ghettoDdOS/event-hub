@@ -75,16 +75,26 @@ Foundation остаётся 27/29; его host-webhook/UFW не исправля
 Отказ обязательной проверки останавливает цепочку, а не пропускает приложение.
 
 `bun run check` сначала требует Docker/Compose, затем запускает набор pre-push
-и `test:integration`, `test:php:integration`, `test:product:smoke`, `test:e2e`.
+и `test:integration`, `test:php:integration`, `test:product:smoke`,
+`test:product:https`, `test:e2e`.
 Тяжёлые suites создают runtime/cache и одноразовые инфраструктурные ресурсы;
 они не должны изменять исходники или index. Известный foundation host-webhook
 может остановить полный integration-набор до следующих проверок.
 
 `test:product:config` проверяет поставленную API product Compose-модель;
-`test:product:smoke` добавляет настоящий API HTTP smoke владельца backend.
+`test:product:preflight` проверяет готовность restore set на четырёх изолированных
+PHP-сценариях без CMS. `test:product:smoke` добавляет этот preflight и настоящий
+API HTTP smoke владельца backend.
 `test:e2e` собирает Web и запускает его Playwright suite с fixture API.
-Это **не** общая Web/API/CMS HTTPS acceptance. Её root wiring остаётся открытым
-до передачи backend runner через Git; успешные smoke/E2E не закрывают это требование.
+`test:product:https` запускает переданный backend runner в одноразовых projects:
+настоящий production Web с generated клиентом формы, SSR CSRF-контекст двух
+независимых сессий и гостя, CORS/CSRF/cookie checks, две API replicas,
+failover и сохранность API после dependency reset/down/up. Это не проверка
+authenticated identity: публичный контракт её пока не содержит. По умолчанию нужен
+свободный TLS port 18443; другой задаётся через `ACCEPTANCE_HTTPS_PORT`.
+Runner не запускает и не устанавливает CMS. Проверка восстановленной CMS,
+её login/logout и persistence требует согласованного окна с владельцем.
+Успех smoke/fixture E2E **не** закрывает общую Web/API/CMS acceptance.
 
 Pre-commit последовательно вызывает те же `fmt`, `lint` и contracts lint.
 Изменения в `packages/contracts/**`, включая Redocly config, запускают полный

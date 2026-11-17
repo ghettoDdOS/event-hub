@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -28,6 +28,7 @@ function check(full = false, failing?: string) {
         "test:integration",
         "test:php:integration",
         "test:product:smoke",
+        "test:product:https",
         "test:e2e",
       ].map((name) => [
         name,
@@ -54,7 +55,7 @@ test("push checks include PHP analysis/unit and freshness without product side e
   expect(result.stdout.trim().split("\n")).toEqual(pushChecks.map((name) => `CHECK:${name}`));
 });
 
-test("full checks add isolated PHP, API HTTP smoke and fixture web E2E", () => {
+test("full checks add isolated PHP, real HTTPS smoke and fixture web E2E", () => {
   const result = check(true);
   expect(result.status, result.stdout + result.stderr).toBe(0);
   expect(result.stdout.trim().split("\n")).toEqual(
@@ -63,9 +64,28 @@ test("full checks add isolated PHP, API HTTP smoke and fixture web E2E", () => {
       "test:integration",
       "test:php:integration",
       "test:product:smoke",
+      "test:product:https",
       "test:e2e",
     ].map((name) => `CHECK:${name}`),
   );
+});
+
+test("root HTTPS command invokes the delivered backend runner", () => {
+  const manifest = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, "../../package.json"), "utf8"),
+  );
+  expect(manifest.scripts["test:product:https"]).toBe("bash apps/api/bin/test-product-https.sh");
+  expect(manifest.scripts["test:product:preflight"]).toBe(
+    "bash apps/api/bin/test-product-preflight.sh",
+  );
+  expect(manifest.scripts["test:product:smoke"]).toContain("bun run test:product:preflight &&");
+});
+
+test("failed HTTPS smoke stops the full check before fixture E2E", () => {
+  const result = check(true, "test:product:https");
+  expect(result.status).toBe(7);
+  expect(result.stdout).toContain("CHECK:test:product:https");
+  expect(result.stdout).not.toContain("CHECK:test:e2e");
 });
 
 test("failed freshness propagates its exit status and prevents subsequent suites", () => {

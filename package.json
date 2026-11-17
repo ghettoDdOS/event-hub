@@ -27,7 +27,9 @@
     "test:php:integration": "bun scripts/php.ts test:integration",
     "test:php:unit": "bun scripts/php.ts test:unit",
     "test:product:config": "bash apps/api/bin/test-product-config.sh",
-    "test:product:smoke": "bun run test:product:config && bash apps/api/bin/test-product-smoke.sh",
+    "test:product:https": "bash apps/api/bin/test-product-https.sh",
+    "test:product:preflight": "bash apps/api/bin/test-product-preflight.sh",
+    "test:product:smoke": "bun run test:product:config && bun run test:product:preflight && bash apps/api/bin/test-product-smoke.sh",
     "test:unit": "vitest run --project unit --project '*:unit*'",
     "typecheck": "bun scripts/typecheck.ts && bun run typecheck:tooling",
     "typecheck:tooling": "tsc --project tsconfig.json && tsc --project infra/tsconfig.json"
