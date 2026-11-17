@@ -149,3 +149,125 @@ Root/lock, vendor/core/private env не входят в изменение.
 браузерного входа или отсутствия EventHub cookie на CMS. Задачи 2.4, 4.3 и 4.4
 остаются открытыми, OpenSpec 11/14. После отдельного локального `fix(cms)`-коммита
 работа останавливается; merge/push/архивирование и общая интеграция не выполняются.
+
+## Согласованное Down/Up И Cold Restore
+
+Дата: 2026-11-17. Продолжение задачи 2.4 поверх общей базы `e34b4fc`,
+только в `feat/scaffold-bitrix-cms`. Четыре сохранённых новых файла после
+прерывания терминалов использованы без потери. Дополнительно добавлен
+`check-recovery-guards.sh`, обновлены app README и собственные tasks.
+Root/lock, соседние worktree и Docker-проекты не изменялись.
+
+### Ошибки И Восстановление После Прерывания
+
+- Попытка A (`cold-backup-20261117a`) завершилась exit 255: read-only snapshot
+  DB не мог пройти каталоги под default user PHP image. Оригинал был возвращён,
+  persistence сохранился. Исправлен только isolated helper: `--user 0:0`,
+  без chmod/chown исходных данных или ослабления private backup permissions.
+- Попытка B (`cold-backup-20261117b`) после перезапуска терминалов не имела
+  подтверждённого успешного финала. Повторный verifier подтвердил полный backup,
+  но это не доказательство restore. При возобновлении активного acceptance
+  не обнаружено; recovery B containers/volumes отсутствовали. У оригинала
+  DB/PHP работали, web был остановлен. Выполнен только обычный `up` оригинала;
+  persistence probe подтвердил прежний пароль и контрольные DB/upload/state.
+- При чтении helper найден пропущенный `docker run --interactive` для подачи
+  tar в stdin. Добавлен явный флаг; реальная распаковка и сравнение деревьев
+  далее прошли в попытках C и D.
+
+Неполный A и полный B не перезаписывались и не удалялись.
+Private env не копировался в Git или source backup; его права остались 0600.
+Ни один installer/bootstrap/reset в recovery не вызывался, нового согласия
+с лицензией и новой установки не было.
+
+### Подтверждённый Результат
+
+Два полных прогона C и D завершились exit 0. D повторён после усиления
+EXIT cleanup: при ошибке остановки клона оригинал не запускается рядом с ним.
+Финальная команда из корня checkout:
+
+```sh
+CMS_ENV_FILE=/tmp/eventhub-scaffold-bitrix-cms-research/runtime.env \
+CMS_PROJECT_NAME=eventhub-scaffold-bitrix-cms-runtime1 \
+bash apps/cms/tests/Support/check-recovery.sh \
+  /tmp/eventhub-cms-cold-backup-20261117d \
+  eventhub-scaffold-bitrix-cms-recovery-20261117d
+```
+
+Порядок и наблюдения:
+
+1. Ready и persistence до остановки: main 26.150.0, одна регистрация/Loader
+   `eventhub.content`, прежний admin password hash, контрольные БД/upload/state,
+   private settings 0600 и ожидаемые symlinks.
+2. Чистая остановка трёх исходных сервисов: exited 0, без OOM.
+   Offline read-only архивы DB/core/upload/state и полные JSON inventory
+   получены при отсутствии работающих пользователей этих томов.
+3. Полный set из девяти checksum entries проверен до `down` и повторно до
+   restore: SHA-256 всех четырёх архивов, inventory, metadata и gzip/tar integrity.
+   Каталог 0700, artifacts/SHA256SUMS 0600.
+4. Обычный `down` без `--volumes`, затем `up`: все четыре исходных тома на прежних
+   mount paths, ready/persistence прошли, пароль/контрольные данные сохранены.
+5. Оригинал остановлен. Созданы только четыре отсутствовавших target volume
+   собственного recovery namespace. Каждый архив извлечён в пустой том;
+   до первого старта БД все деревья совпали по file SHA-256, UID/GID, modes,
+   mtimes и symlink targets. DB symlinks запрещены.
+6. На восстановленном runtime прошли ready, verify-admin и persistence.
+   Реальный nginx/FPM `/bitrix/admin/`: HTTP 200/login form; native session
+   Set-Cookie Secure, HttpOnly, SameSite=Lax, path=/, без Domain.
+   Pest HTTP: 2 теста / 10 assertions, exit 0, session IDs не выводились.
+7. Восстановленный проект остановлен, его тома сохранены. Оригинал возвращён
+   и повторно прошёл ready/persistence. Финал host acceptance: exit 0.
+
+Рабочий handoff set:
+`/tmp/eventhub-cms-cold-backup-20261117d`.
+SHA-256 его `SHA256SUMS`:
+`079a5fea4f72db8cfc1a79e22de0a288681672e55cee22063bfcce906584ae7a`.
+Приватный acceptance log и inventories остаются рядом, не публикуются.
+Set содержит ядро, settings и hashes; это не source artifact для коммита.
+Полный путь/порядок и изолированные ресурсы описаны в
+[product-handoff.md](product-handoff.md).
+
+Backup physical, для проверенного Percona 8.4.11 image без encryption,
+внешних tablespaces/keyring/undo storage. Диагностический anonymous
+`/var/log/mysql` не входит в data set. Это не general-purpose backup engine:
+смена storage-модели, версии или архитектуры требует отдельной проверки.
+SIGKILL и reboot могут обойти EXIT trap; после них обязательна проверка
+состояния/locks до повторного запуска. Диск полного заполнения и аварийный отказ
+Docker daemon отдельно не инъецировались.
+Независимый read-only review не нашёл P1/P2; его замечание к формулировке
+HTTP login исправлено: проверяется GET формы и native cookie, не HTTP-вход/выход.
+Review не воспроизводил C/D самостоятельно и не читал приватный backup/env.
+Остаются неинъецированными partial clone startup, отказ его остановки и TERM
+посреди recovery, а также отрицательные сценарии nonempty target, inventory
+mismatch, DB symlink и lock contention. Ранний отказ existing target проверен
+отдельной host-командой, но не включён в synthetic guard suite.
+
+### Свежие Проверки Checkpoint
+
+- Полный CMS Pest: 8 тестов / 61 assertion, exit 0.
+- Standalone Unit wrapper без private env/БД/сети: 1 тест / 4 assertions, exit 0.
+- PHPStan level 6: no errors, exit 0.
+- CS Fixer check: 26 собственных PHP-файлов, без исправлений, exit 0.
+- PHP 8.4 lint `snapshot-volume.php`, shell syntax всех recovery helpers: exit 0.
+- `check-recovery-guards.sh`: synthetic complete set принят; missing archive,
+  corruption, invalid gzip с новым checksum, лишняя checksum entry, открытые
+  права каталога/manifest и чужие namespace/existing backup path отклонены.
+  Сначала тест manifest 0644 упал (ошибочное принятие); после явного требования
+  0600 прошёл. Менялись только synthetic fixture permissions, не private backup.
+- Попытка использовать существующий recovery D target отклонена до остановки
+  оригинала: ожидаемый exit 1, `Refusing pre-existing recovery containers`.
+- `check-artifacts.sh`: missing/altered artifact отклонены до Docker, exit 0.
+- `bun install --frozen-lockfile --ignore-scripts`: exit 0, no changes;
+  shared hooks не переустанавливались.
+- OpenSpec strict validation: exit 0; apply подтвердил 12/14, задача 2.4 закрыта.
+- Oxfmt целевых Markdown и `git diff --check`: exit 0; staged scope проверен,
+  private env/core/vendor/artifact отсутствуют. Recovery helpers зафиксированы
+  в `464cf36` (`test(cms)`). Hook не содержит PHP/shell-команд для этих расширений;
+  PHP/shell проверки выполнены явно выше, commit-msg прошёл без обхода hooks.
+
+Задачи 4.3/4.4 остаются открытыми: общие tooling-команды, настоящий product HTTPS,
+browser login/logout и cookie/auth isolation, product down/up/dependency reset
+не проверялись в этом checkpoint. Backend full product слои не переносились
+и не считались готовыми. Для первого product старта нужен согласованный handoff
+с остановкой оригинала владельцем и private передачей совместимых credentials.
+Итоговый контроль Git/format и локальные commit SHA сообщаются координатору;
+после них работа останавливается, без push/merge/master/archive.

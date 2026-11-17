@@ -8,8 +8,9 @@ checksum и результаты продолжения: [installation-gate.md](
 Чистая установка, повторный bootstrap и HTTP/FPM прошли на `runtime1`.
 Отдельный integration acceptance подтвердил безопасный отказ после реального
 SIGTERM между этапами установки без сброса БД и изменения installer state.
-Down/up, восстановление и полное HTTPS/cookie acceptance пока не проверены.
-По запросу координатора подготовлен промежуточный checkpoint перед интеграцией;
+Обычный down/up и согласованное cold restore четырёх томов проверены отдельно,
+с прежним паролем и контрольными данными. Product HTTPS/browser acceptance
+ещё открыт. Подготовлен промежуточный checkpoint перед интеграцией;
 подробные результаты: [verification.md](research/verification.md).
 
 ## Поставка
@@ -78,9 +79,9 @@ HTTPS через интеграторский proxy. Локальная форм
 
 ## Данные И Восстановление
 
-Обычный `down` не содержит `--volumes`. Планируемая проверка: записать контрольные
-данные, выполнить down/up, подтвердить их сохранность и тот же admin password hash.
-Она пока не выполнена на новом runtime.
+Обычный `down` не содержит `--volumes`. На собственном `runtime1` подтверждены
+down/up с сохранением всех четырёх томов, прежнего admin password hash,
+контрольной записи БД, upload/state и одной регистрации `eventhub.content`.
 
 Явный destructive reset только disposable окружения требует точного project name:
 
@@ -92,11 +93,45 @@ Reset удаляет все четыре тома выбранного CMS proje
 окружению или данным, которые необходимо сохранить.
 
 При partial install сохранить тома и приватные `install-state.json` /
-`install-last.html`, не публикуя их: там могут быть пароли. Восстановить согласованный
-backup БД, `cms-core`, `cms-upload`, `cms-state` при остановленных php/web, затем
-выполнить readiness и verify-admin. Не совмещать старую БД с settings другого
-окружения. Для disposable test допустим только отдельный явно вызванный reset.
-Процедура восстановления ещё требует практической проверки.
+`install-last.html`, не публикуя их: там могут быть пароли. Не совмещать старую БД
+с settings другого snapshot и не вызывать bootstrap/reset ради восстановления.
+
+Проверенный host-side acceptance для уже установленного собственного test runtime:
+
+```sh
+export CMS_PROJECT_NAME=eventhub-scaffold-bitrix-cms-runtime1
+bash tests/Support/check-recovery.sh \
+  /absolute/private/NEW_BACKUP_DIRECTORY \
+  eventhub-scaffold-bitrix-cms-recovery-UNIQUE_SUFFIX
+bash tests/Support/verify-recovery.sh /absolute/private/NEW_BACKUP_DIRECTORY
+```
+
+Заменить `UNIQUE_SUFFIX` строчными латинскими буквами/цифрами. Нужны существующие
+private env, persistence fixture (`probe-persistence.php`) и согласованное окно
+остановки. При отсутствии fixture тест отказывает до остановки; не перезаписывать
+её поверх имеющихся контрольных данных. Эти команды не предназначены для продукта.
+
+Acceptance чисто останавливает DB/PHP/web, создаёт offline архивы всех четырёх томов,
+инвентаризацию и checksums вне Git (каталог 0700, файлы 0600), проверяет полный set
+до down/restore. Затем проверяет обычный down/up и восстанавливает только новые
+пустые project-scoped тома. До первого запуска восстановленной БД сравниваются
+хеши содержимого, UID/GID, modes, mtimes и symlinks всех четырёх деревьев.
+После запуска проверяются readiness, прежний admin password/control data и
+HTTP-форма входа и Secure/HttpOnly/Lax/host-only заголовки native cookie.
+
+Во время проверки клона оригинал остановлен. На выходе клон останавливается,
+его тома остаются, исходный runtime запускается и повторно проверяется.
+Если остановка клона не удалась, оригинал автоматически не запускается рядом
+с ним: требуется проверить только эти два собственных проекта и protected log.
+SIGKILL/перезагрузка не гарантируют выполнение EXIT trap; после прерывания сначала
+проверить состояние проектов и locks, не запускать второй acceptance вслепую.
+Исходные тома никогда не очищаются и не перезаписываются.
+
+Это physical backup конкретного Percona image, не SQL dump и не upgrade.
+Snapshot DB с symlinks отклоняется; внешние tablespaces/encryption/keyring требуют
+отдельного анализа. SHA-256 проверяет целостность, но не автора set.
+Для product использовать согласованный порядок и ограничения из
+[product-handoff.md](research/product-handoff.md), а не тестовый wrapper.
 
 ## Качество
 
@@ -113,6 +148,7 @@ bash bin/cms.sh test:runtime
 bash bin/cms.sh lint
 bash bin/cms.sh format:check
 bash tests/Support/check-artifacts.sh
+bash tests/Support/check-recovery-guards.sh
 ```
 
 Проверка реального прерывания требует нового disposable project без существующих
@@ -156,6 +192,8 @@ Backend-владелец переносит/подключает деклара�
 при внутренней маршрутизации и передать HTTPS от доверенного product proxy.
 DB не публикуется и не подключается к dependency network.
 `CMS_ENV_FILE` wrapper не является общей product env политикой.
+Точные ограничения Compose, private restore set, сохранённые изолированные
+ресурсы и порядок передачи: [product-handoff.md](research/product-handoff.md).
 
 Внешний адрес: `cms.<my_domain>.<zone>`, соседний с `eventhub.<my_domain>.<zone>`,
 а не поддомен EventHub. Настроены отдельные CMS accounts, prefix `EVENTHUB_CMS`,
