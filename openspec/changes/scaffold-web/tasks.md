@@ -2,15 +2,15 @@
 
 ## 1. Runtime и структура
 
-- [ ] 1.1 Проверить совместимые Next.js 16/React/Node и frontend-зависимости, создать `apps/web` с локальным tsconfig и минимальными FSD `_app`/`_pages`/`shared`; подтвердить build/typecheck без пустых доменных слоёв.
-- [ ] 1.2 Настроить env-nextjs с раздельными server/public entry points; покрыть unit-тестами отсутствующие/невалидные значения и проверить невозможность client-import server-only настроек.
-- [ ] 1.3 Добавить app-local dev/prod контейнерные файлы и короткую инструкцию запуска на хосте; подтвердить build/start и передать Compose-настройки backend-интегратору.
+- [x] 1.1 Проверить совместимые Next.js 16/React/Node и frontend-зависимости, создать `apps/web` с локальным tsconfig и минимальными FSD `_app`/`_pages`/`shared`; подтвердить build/typecheck без пустых доменных слоёв.
+- [x] 1.2 Настроить env-nextjs с раздельными server/public entry points; покрыть unit-тестами отсутствующие/невалидные значения и проверить невозможность client-import server-only настроек.
+- [x] 1.3 Добавить app-local dev/prod контейнерные файлы и короткую инструкцию запуска на хосте; подтвердить build/start и передать Compose-настройки backend-интегратору.
 
 ## 2. UI и локализация
 
 - [ ] 2.1 Подключить реальные exports/стили `packages/ui` в техническую страницу; проверить Next.js build и видимые стили без копирования компонентов.
-- [ ] 2.2 Настроить next-intl RU/EN с обязательными префиксами и default RU без browser language auto-redirect; проверить прямые URL, redirect с query, неподдерживаемый locale и язык HTML через production E2E.
-- [ ] 2.3 Добавить переключение языка с сохранением пути/query и начальные словари; проверить пользовательский переход и reload на обоих языках.
+- [x] 2.2 Настроить next-intl RU/EN с обязательными префиксами и default RU без browser language auto-redirect; проверить прямые URL, redirect с query, неподдерживаемый locale и язык HTML через production E2E.
+- [x] 2.3 Добавить переключение языка с сохранением пути/query и начальные словари; проверить пользовательский переход и reload на обоих языках.
 - [ ] 2.4 Проверить мобильный и desktop layout, доступные имена/фокус/клавиатуру без screenshot baseline; зафиксировать наблюдаемые результаты browser-проверок.
 
 ## 3. Формы и API
