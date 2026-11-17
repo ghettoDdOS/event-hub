@@ -84,4 +84,4 @@ PROJECT="$deps" ENV_FILE=.env.example MODE=dev bash scripts/dependencies.sh rese
 "${curl_api[@]}" --fail --retry 20 --retry-delay 1 --retry-connrefused \
   -b "$test_root/cookies" "$NEXT_PUBLIC_API_URL/_test/session" | jq -e '.value == 2'
 printf 'API control data survived dependency reset and ordinary product down/up.\n'
-printf 'CMS restore/admin/persistence and delivered Web SSR remain separate acceptance gates.\n'
+printf 'SSR CSRF context is verified, not authenticated identity; CMS restore/admin/persistence remain separate gates.\n'
