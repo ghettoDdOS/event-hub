@@ -43,7 +43,7 @@ Symfony/Pest и отдельный runtime Битрикса.
 - [x] Проверены frozen install, format, lint, typecheck, Redocly,
       codegen freshness, unit и browser discovery; результаты записаны отдельно
       от известного foundation host-webhook failure.
-- [ ] Общая база передана владельцам. Web подключает UI/client, backend
+- [x] Общая база передана владельцам. Web подключает UI/client, backend
       собирает HTTPS/product runtime, tooling завершает реальные root checks,
       CMS продолжает bootstrap/recovery acceptance.
 

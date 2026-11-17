@@ -90,3 +90,12 @@ Hooks при integration-коммитах не отключались: pre-commi
 Известный foundation Docker-to-host webhook timeout не исправлен и тяжёлый
 suite не повторялся. Общие HTTPS/SSR/browser isolation не объявляются пройденными.
 Push, merge в master и архивирование OpenSpec не выполнялись.
+
+## Передача Владельцам
+
+Все шесть чистых feature-веток обновлены fast-forward до checkpoint `8989660`.
+Их собственные implementation-коммиты остались в истории, общие исходники
+и manifests теперь одинаковы. Runtime, private env и данные не сбрасывались.
+Следующая итерация распределена по владельцам выше, без ожидания публикации
+соседнего кода: Web и product Compose могут развиваться параллельно, tooling
+подключает уже существующие команды, CMS завершает app-local recovery.
