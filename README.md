@@ -1,1 +1,39 @@
-# Event-Hub
+# EventHub
+
+Текущий change переносит только внешние тестовые зависимости, не реализует продукт.
+
+## Стенд
+
+```bash
+bun install --frozen-lockfile
+make up
+make smoke
+bun run typecheck
+bun run test:unit
+make test-doubles
+make contracts-check
+make down
+```
+
+Нужны Docker/Compose, Make, Bash, curl, Node.js 22.12+ и Bun для workspace-зависимостей
+и проверки контрактов.
+Тесты запускаются через Vitest: `unit`, `integration` и Browser Mode
+с Playwright/Chromium для браузерных компонентов. Сейчас frontend отсутствует,
+поэтому browser-тестов ещё нет.
+Новый код оснастки, тесты и конфиг Vitest написаны на TypeScript;
+`bun run typecheck` отдельно проверяет их в strict-режиме.
+У приложений и пакетов с TypeScript свои `tsconfig.json` и команды `typecheck`,
+общие настройки находятся в `packages/typescript-config`.
+[Запуск, адреса, сбои и данные](docs/dependencies.md).
+[Фактическая проверка](docs/dependencies-verification.md).
+`make reset` явно удаляет тестовые данные; обычный `down` сохраняет их.
+
+## Планирование
+
+- [Предложение](openspec/changes/establish-eventhub-foundation/proposal.md)
+- [Согласованное ТЗ](openspec/changes/establish-eventhub-foundation/requirements.md)
+- [Архитектура](openspec/changes/establish-eventhub-foundation/design.md)
+- [Контракты исходного стенда](openspec/changes/establish-eventhub-foundation/external-services.md)
+- [Источники и решения](openspec/changes/establish-eventhub-foundation/decision-register.md)
+- [Задачи переноса](openspec/changes/establish-eventhub-foundation/tasks.md)
+- [Манифест происхождения](docs/sources/product-test/source-manifest.md)
