@@ -31,6 +31,8 @@ export default defineConfig({
         PORT: String(port),
         NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL ?? "https://api.eventhub.example.test",
         API_INTERNAL_URL: apiOrigin,
+        SENTRY_DSN: "",
+        NEXT_PUBLIC_SENTRY_DSN: "",
       },
     },
   ],

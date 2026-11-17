@@ -140,12 +140,51 @@ Set-Cookie, сериализуя только состояние available/unava
 контекста не означает authenticated identity. Текущий контракт не содержит
 операции чтения identity или мутации; Web не вызывает `/_test/session`.
 
+## Опциональный Sentry
+
+`@sentry/nextjs` 11.14.0 подключён вручную через Next instrumentation hooks.
+По умолчанию оба runtime выключены: отсутствующий, пустой или пробельный DSN
+не загружает SDK и не отправляет события. Аккаунт, отдельный сервис и auth token
+для build/start не нужны.
+
+- `NEXT_PUBLIC_SENTRY_DSN` включает browser SDK и фиксируется при build.
+  App-local Dockerfile принимает одноимённый необязательный build arg.
+- `SENTRY_DSN` включает только Node.js server SDK во время запуска.
+  Он не экспортируется в public env. Edge/proxy monitoring не подключён.
+
+Browser подключает только global errors/unhandled rejections и React
+`global-error`; server использует `onRequestError` для ошибок Next request/RSC.
+Асинхронная загрузка browser SDK не задерживает hydration: native ошибки до её
+завершения могут быть пропущены, а React capture ждёт готовности SDK.
+Ошибка загрузки optional browser chunk не создаёт unhandled rejection.
+
+Tracing, propagation headers, replay, session tracking и default integrations
+не включаются. Сбор user info, cookies, HTTP headers/body, query parameters и
+локальных переменных стека явно отключён через `dataCollection`. Error message
+и stack остаются данными ошибки: перед реальным opt-in нужна проверка политики
+их обработки. Build plugin/source-map upload/tunnel не подключены.
+
+Проверки этого checkpoint выполняются только с выключенной интеграцией:
+
+```sh
+export SENTRY_DSN=
+export NEXT_PUBLIC_SENTRY_DSN=
+bun run --cwd apps/web build
+bun run --cwd apps/web test:e2e
+```
+
+E2E принудительно очищает оба runtime DSN; public значение в сборке также должно
+быть пустым. Новый сценарий блокирует любые внешние browser requests и проверяет
+hydration/validation без SDK global. Enabled wiring проверено только с in-memory
+SDK double и строкой, не являющейся DSN; реальная доставка событий не проверялась.
+
 ## Следующий checkpoint
 
-Sentry SDK пока не подключён. Реальные HTTPS/CORS/CSRF, session storage двух API
-replicas, отсутствие cookie на CMS и production fixture404 остаются отдельной
-проверкой после Git integration с backend. Его isolated smoke не заменяет E2E
-этой версии Web. Backend-параметры: публичный
+Общая HTTPS Web/API acceptance уже PASS по отчёту координатора
+`docs/boilerplate-integration-verification.md`, раздел «Вторая интеграция».
+В Sentry checkpoint она не повторялась; foundation/Compose вне этой проверки.
+Оставшиеся checkboxes 4.1–4.3 сверяются отдельно с общей acceptance.
+Backend-параметры: публичный
 `https://api.eventhub.example.test` (с TLS port при нестандартном порте),
 внутренний `http://api-http:8080`, Cookie Domain `eventhub.example.test`.
 Финальный общий lockfile интегрирует tooling; здесь только собственные зависимости.
