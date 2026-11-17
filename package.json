@@ -17,9 +17,9 @@
     "lint": "oxlint --deny-warnings",
     "lint:contracts": "bun run --cwd packages/contracts lint",
     "test": "vitest run",
-    "test:browser": "vitest run --project browser --project '*:browser' --project '*:storybook'",
-    "test:integration": "vitest run --project integration --project '*:integration'",
-    "test:unit": "vitest run --project unit --project '*:unit'",
+    "test:browser": "vitest run --project browser --project '*:browser*' --project '*:storybook*'",
+    "test:integration": "vitest run --project integration --project '*:integration*'",
+    "test:unit": "vitest run --project unit --project '*:unit*'",
     "typecheck": "bun scripts/typecheck.ts && bun run typecheck:tooling",
     "typecheck:tooling": "tsc --project tsconfig.json && tsc --project infra/tsconfig.json"
   },
