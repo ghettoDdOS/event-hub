@@ -1,0 +1,16 @@
+get:
+  operationId: getLiveness
+  summary: Check process liveness
+  tags: [Operations]
+  security: []
+  description: Does not query dependencies or start a session.
+  responses:
+    "204":
+      description: Process is alive. Empty body; no session cookie is created.
+      headers:
+        X-Request-ID:
+          $ref: ../components/headers/RequestId.yaml
+    4XX:
+      $ref: ../components/responses/Problem.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

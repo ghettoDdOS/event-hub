@@ -1,0 +1,40 @@
+openapi: 3.1.1
+info:
+  title: EventHub Technical API
+  version: 0.1.0
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+  description: |
+    Contract for the initial technical API. No business or login operations.
+    Browser calls use credentialed CORS with an exact configured web origin,
+    Access-Control-Allow-Credentials true and Vary Origin; preflight needs no session.
+    HTTPS session cookies use HttpOnly, Secure, SameSite=Lax, Path=/ and Domain
+    eventhub.<my_domain>.<zone>. CMS origins are not implicitly trusted.
+    Future state-changing browser operations must check the trusted Origin and
+    session-bound synchronizer token in X-CSRF-Token; CORS does not replace CSRF.
+    Request IDs are safe opaque correlation values. Supplied IDs must be validated
+    by the server or replaced. Secrets and dependency diagnostics are never returned.
+servers:
+  - url: /
+    description: API origin is supplied explicitly by the deployment and client configuration.
+tags:
+  - name: Operations
+    description: Session-free liveness and bounded readiness.
+  - name: Session
+    description: Session-bound browser security context.
+security: []
+paths:
+  /health/live:
+    $ref: paths/health_live.yaml
+  /health/ready:
+    $ref: paths/health_ready.yaml
+  /api/csrf:
+    $ref: paths/api_csrf.yaml
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: eventhub_session
+      description: Optional existing session; a guest can obtain a new one from the CSRF operation.

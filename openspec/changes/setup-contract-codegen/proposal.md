@@ -6,7 +6,7 @@ Frontend и Symfony должны опираться на один проверя
 
 ## What Changes
 
-- Добавить минимальный технический OpenAPI-контракт EventHub и общую модель ошибок Problem Details RFC 9457.
+- Добавить минимальный технический OpenAPI 3.1.x контракт EventHub и общую модель ошибок Problem Details RFC 9457.
 - Подключить контракт к существующему Redocly без дублирующей Markdown-документации API.
 - Создать `packages/api-client`: Kubb v5, TypeScript types, Fetch client, Zod schemas.
 - Разделить генерируемые файлы и рукописный транспорт; поддержать явные browser/server настройки без глобальной пользовательской сессии.
@@ -25,4 +25,4 @@ Frontend и Symfony должны опираться на один проверя
 
 ## Impact
 
-`packages/contracts/eventhub/`, регистрация API в Redocly, `packages/api-client/`. Backend реализует согласованный технический контракт, web использует публичные exports клиента. Совместимость Kubb v5 с OpenAPI 3.2 является обязательной входной проверкой, а не допущением.
+`packages/contracts/eventhub/`, регистрация API в Redocly, `packages/api-client/`. Backend реализует согласованный технический контракт, web использует публичные exports клиента. По явному решению пользователя от 2026-11-17 новый EventHub контракт использует OpenAPI 3.1.x вместо 3.2; контракты дублёров остаются на 3.2. Совместимость Kubb v5 с выбранной точной версией OpenAPI 3.1.x является обязательной входной проверкой, а не допущением. Результаты предыдущей проверки 3.2 сохранены в `kubb-compatibility.md`.
