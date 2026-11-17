@@ -1,0 +1,13 @@
+services:
+  api:
+    read_only: true
+    tmpfs: [/tmp, '/app/var:uid=33,gid=33,mode=0750']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  worker:
+    read_only: true
+    tmpfs: [/tmp, '/app/var:uid=33,gid=33,mode=0750']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  api-http:
+    ports: ['127.0.0.1:${API_HTTP_PORT:-8083}:8080']
