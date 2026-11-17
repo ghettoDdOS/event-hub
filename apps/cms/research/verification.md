@@ -271,3 +271,117 @@ browser login/logout и cookie/auth isolation, product down/up/dependency reset
 с остановкой оригинала владельцем и private передачей совместимых credentials.
 Итоговый контроль Git/format и локальные commit SHA сообщаются координатору;
 после них работа останавливается, без push/merge/master/archive.
+
+## Подготовка На Общей Базе 18 Ноября 2026
+
+Checkout `feat/scaffold-bitrix-cms` обновлён координатором до
+`98f236e87bf23e5b5afd4c6baad475023c598212`. Последний раздел общей
+`docs/boilerplate-integration-verification.md` прочитан. Этот этап ограничен
+`apps/cms/**`; root/API/Compose/locks и чужие worktree не менялись.
+
+### Backup И Runtime Без Переключения
+
+Private cold set `/tmp/eventhub-cms-cold-backup-20261117d` повторно проверен:
+четыре архива, четыре inventory, metadata, точный checksum inventory,
+SHA-256 и tar/gzip integrity; каталог 0700, artifacts 0600. Trusted SHA-256
+его manifest совпал с опубликованным выше checkpoint. Metadata не исполнялась
+как shell, содержимое backup/env/секреты не выводились.
+
+Новый `verify-recovery-provenance.sh` закрепляет именно этот trusted manifest,
+требует ancestor `e34b4fc` и неизменный runtime-код local/bootstrap, lock,
+app-local Compose/nginx. Проверка на текущем checkout прошла. Это проверка
+известного локального set и совместимости, не универсальная цифровая подпись.
+
+У оригинала `eventhub-scaffold-bitrix-cms-runtime1` DB/PHP/web работают,
+PHP healthy, `/app` указывает именно на `apps/cms` этого worktree.
+Recovery C/D остаются остановленными. Ready и persistence probe после тестов
+подтвердили main 26.150.0, одну регистрацию модуля, прежний password hash,
+контрольные DB/upload/state, private settings и symlinks. Оригинал не
+останавливался; исходный env, volumes и пароль сохранены. Ни восстановленная
+CMS, ни installer/bootstrap/configure/reset не запускались.
+Set остаётся в `/tmp`: перенос в durable storage не разрешён и не выполнялся.
+
+### Минимальный Product Handoff
+
+Существующий `product-handoff.md` дополнен prerequisites и точным порядком:
+новый target namespace, private целевой env с прежними credentials,
+согласованное окно, остановка оригинала владельцем, offline restore,
+сравнение четырёх деревьев до DB start, product start, настоящий HTTPS
+browser login/logout, dependency reset и обычный product down/up, остановка
+target перед возвратом оригинала. Не требуется придумывать auth API/CSRF URL
+или копировать изменения backend. Лицензионное согласие не расширялось.
+
+`stage-product-restore.sh --check` на настоящем set завершился exit 0:
+target `eventhub-scaffold-bitrix-cms-product-acceptance-20261118a` свободен,
+pinned helper image доступен. Эта команда только читает, resources не создаёт.
+Будущий `--stage` требует точного подтверждения project и нового diagnostics
+вне Git/backup, отказывает при существующих target resources, создаёт только
+четыре новых тома, использует offline root helper и сверяет inventory.
+При ошибке сохраняет partial target/закрытую диагностику, ничего не удаляет.
+
+Новый успешный путь `--stage` в этом этапе **не выполнялся**; его guards и
+read-only preflight проверены, но исторический recovery C/D не заменяет
+фактический product restore. Нет доказательства product HTTPS, browser
+login/logout, cookie isolation или product persistence. Это gate 4.4.
+
+### Общие И Целевые Проверки
+
+CMS vendor уже был готов; API vendor и dev XML cache отсутствовали.
+В этом же worktree штатный `apps/api/bin/runtime.sh` с публичным `.env.example`
+установил 142 locked packages, затем `cache:warmup --env=dev` создал
+игнорируемый cache. Соседние private env/network/runtime не использовались.
+Composer locks и tracked API-код не изменились. Frozen Bun install выполнен
+с `--ignore-scripts`: exit 0, установлены 6 packages, lock не изменён;
+shared hooks не переустанавливались.
+
+Из корня этого worktree, с собственными `CMS_ENV_FILE`/`CMS_PROJECT_NAME`:
+
+- `bun run lint:php`: API PHPStan и CMS PHPStan без ошибок, exit 0.
+- `bun run test:php:unit`: API 4 теста / 16 assertions, CMS 1 / 4, exit 0.
+- `bun run check:push`: вся штатная цепочка завершилась exit 0. PHP CS Fixer
+  API 37 / CMS 26 файлов без исправлений; PHPStan API/CMS; JS format/lint,
+  workspace/root/infra typecheck; Redocly 3 API с прежними 17 ignores;
+  Kubb freshness 23 файлов; root unit 100/100 в 10 файлах; повторные PHP unit;
+  browser/Storybook 23/23 в 7 файлах. Web origins заданы публичными значениями
+  из `.env.example`. Сохранилось предупреждение Node DEP0205, не подавлялось.
+
+Из `apps/cms` через собственный runtime:
+
+- Integration Pest: 3 теста / 23 assertions, exit 0, только разрешённая
+  собственная `_test` БД; lifecycle модуля восстановил исходное состояние.
+- CS Fixer check: 26 файлов, без исправлений, exit 0.
+- HTTP regression: 2 теста / 10 assertions, exit 0, настоящий GET login form
+  через nginx/FPM и native Secure/HttpOnly/SameSite=Lax/Path=/ без Domain;
+  значения session cookies не выводились. Это не HTTPS acceptance.
+- Unit и PHPStan также прошли через workspace wrappers в общей цепочке.
+
+Полный CMS Runtime suite сознательно не запускался: `BootstrapTest.php`
+вызывает configure/finalize и создаёт install marker. На этом этапе они
+запрещены. Запущен только безопасный HTTP-файл из Runtime suite, а не все
+исторические 8 тестов / 61 assertion. Полный root `check`, foundation,
+product smoke/HTTPS, restore/start/stop/reset не выполнялись.
+
+Fresh recovery guard suite и shell syntax новых/изменённых helpers прошли.
+Проверены неизвестный provenance, чужой namespace/action, отсутствие точного
+подтверждения и diagnostics внутри source backup; ранние отказы не создали
+diagnostics и не изменили backup. Happy path staging, inventory mismatch,
+race/lock contention и аварийные отказы Docker здесь не инъецировались.
+Устойчивость нового path regression проверена безопасной mutation только на
+synthetic set: замена `&&` на `||` в запрете вложенного diagnostics дала
+ожидаемый exit 1 (`wrong refusal`); после возврата guard suite снова exit 0.
+Private set/Docker в mutation не использовались.
+
+OpenSpec strict validation, targeted Markdown format и `git diff --check`
+прошли. Review нового helper проверило namespace, отсутствие существующих
+target volumes, pinned provenance, отсутствие lifecycle-команд, private
+diagnostics и сохранение partial target при ошибке. Это собственная проверка,
+не независимое review и не успешный запуск `--stage`.
+Helpers зафиксированы в `0f6289d` с hooks on; commit-msg прошёл.
+Pre-commit не запускает shell suites для `.sh`, поэтому они выполнены явно выше.
+В staged diff только три собственных helper/test файла, без private env,
+backup/artifact, vendor или ядра. Финальный `check:push` повторно прошёл exit 0.
+
+Эти результаты дают координатору свежее доказательство для CMS 4.3 и общей
+tooling 3.1 на общей Git-базе **в этом cwd**, не готовность integration cwd.
+Checkboxes вне разрешённого `apps/cms/**` не редактировались: OpenSpec по-прежнему
+показывает 12/14. CMS 4.4 остаётся открытой до согласованного общего прогона.

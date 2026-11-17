@@ -180,3 +180,149 @@ Backend совместно с CMS должен подтвердить:
 
 Эти product-пункты остаются задачей 4.4. App-local cold restore и HTTP headers
 не являются их заменой. Root hooks/workspace scripts принадлежат tooling.
+
+## Готовность После Интеграции 18 Ноября
+
+Актуальная база этого этапа — `98f236e`. Backend checkpoint уже включён
+координатором; историческое сообщение выше не описывает текущее состояние Git.
+Прочитан последний раздел `docs/boilerplate-integration-verification.md`.
+CMS runtime-код, local/bootstrap, Composer lock, app-local Compose и nginx
+не отличаются от backup baseline `e34b4fc`. Изменились общая обвязка и тесты,
+а не контракт данных CMS. Provenance проверяется без чтения env:
+
+```sh
+bash apps/cms/tests/Support/verify-recovery-provenance.sh \
+  /tmp/eventhub-cms-cold-backup-20261117d
+```
+
+Этот helper фиксирует trusted SHA-256 manifest из checkpoint выше, проверяет
+полный set и отказывает при изменении runtime-кода/образов/settings contract.
+Metadata не исполняется как shell. Произвольный новый set не принимается
+передачей нового checksum из самого set: нужна отдельная проверка владельца.
+
+### Prerequisites До Окна
+
+- Пользователь согласовал окно, единственный работающий экземпляр и rollback.
+  Оригинал и C/D пока не переключать. `/tmp` не переносить без его решения.
+- Координатор выбрал чистый integration checkout и новый project
+  `eventhub-scaffold-bitrix-cms-product-acceptance-SUFFIX`, suffix — `[a-z0-9]+`.
+  До staging у него нет containers/volumes. Не использовать общий default project.
+- Владелец приватно подготовил **целевой**, а не скопированный исходный env:
+  прежние `CMS_DB_NAME`, `CMS_DB_USER`, `CMS_DB_PASSWORD`, `CMS_DB_ROOT_PASSWORD`,
+  `CMS_ADMIN_LOGIN`, `CMS_ADMIN_PASSWORD`; `CMS_DB_HOST=cms-db`,
+  `CMS_HOST=cms.example.test`, UID/GID 1000:1000. Значения здесь не приводятся.
+  `CMS_ACCEPT_LICENSE` сохраняет только ранее согласованное разрешение:
+  не подставлять новое `yes` ради прохождения Compose.
+  Также заданы `CMS_ADMIN_EMAIL` и свободный `CMS_HTTP_PORT`: последний нужен
+  для interpolation app-local extends, но product не публикует этот HTTP port.
+- `CMS_DB_NAME` сохраняется из set и оканчивается на `_test`; иначе lifecycle
+  suite запрещён. Source backup не преобразовывать ради тестов.
+- `PRODUCT_ENV_FILE`, `CMS_ENV_FILE`, `DEPENDENCY_ENV_FILE` существуют вне Git,
+  закрыты 0600 и передаются владельцами. Distinct dependency project принадлежит
+  только этому acceptance; его reset не затрагивает соседей.
+- Backend подготовил API/Web images, API prerequisites, свободный HTTPS port,
+  три домена, публичный CA/certificate с подходящими SAN и приватный TLS key.
+  Для браузера нужен отдельный профиль с доверенным CA, без bypass TLS errors.
+  Системное trust store в рамках CMS подготовки не изменяется.
+- В `apps/cms/vendor` стоят зависимости из текущего lock. Shared Bun install
+  только `--frozen-lockfile --ignore-scripts`, hooks не переустанавливать.
+- Есть место под четыре новых тома и private diagnostics. Никакой автоматической
+  очистки частично восстановленного набора нет.
+
+### Команды После Согласования
+
+Из выбранного integration checkout, без `set -x`. Имена private env/TLS файлов
+вводятся владельцами; не выводить env или expanded Compose config.
+
+```sh
+export MODE=prod PRODUCT_STACK=full
+export PRODUCT_PROJECT=eventhub-scaffold-bitrix-cms-product-acceptance-SUFFIX
+export CMS_PROJECT_NAME="$PRODUCT_PROJECT"
+export DEPENDENCY_PROJECT="${PRODUCT_PROJECT}-deps"
+export DEPENDENCY_NETWORK="${DEPENDENCY_PROJECT}_default"
+support=apps/cms/tests/Support
+backup=/tmp/eventhub-cms-cold-backup-20261117d
+diagnostics=/absolute/private/NEW_STAGING_DIAGNOSTICS
+bash "$support/stage-product-restore.sh" --check "$backup" "$PRODUCT_PROJECT"
+bash scripts/product.sh config
+```
+
+`--check` только читает backup/Git, target inventory и наличие helper image.
+Ничего не создаёт, не читает private env и не запускает CMS.
+Далее владелец останавливает оригинал **только в согласованное окно** и подтверждает,
+что `runtime1`, recovery C/D и иные согласованные копии не обслуживаются.
+После этого:
+
+```sh
+CMS_STAGE_RESTORE_CONFIRM="$PRODUCT_PROJECT" \
+  bash "$support/stage-product-restore.sh" --stage \
+  "$backup" "$PRODUCT_PROJECT" "$diagnostics"
+dc=(docker compose --env-file "$PRODUCT_ENV_FILE" --env-file "$CMS_ENV_FILE"
+  -p "$PRODUCT_PROJECT" -f compose.product.yaml -f compose.product.prod.yaml
+  -f compose.product.full.yaml -f compose.product.full.prod.yaml)
+umask 077
+bash scripts/product.sh up >/dev/null 2>&1 || {
+  printf 'Product start failed; preserve target, do not reset or publish raw diagnostics.\n'
+  exit 1
+}
+"${dc[@]}" exec -T cms-php php -d short_open_tag=1 /app/bootstrap/cms.php ready
+"${dc[@]}" exec -T cms-php php -d short_open_tag=1 /app/bootstrap/cms.php verify-admin
+"${dc[@]}" exec -T cms-php php -d short_open_tag=1 \
+  /app/tests/Support/probe-persistence.php verify
+```
+
+`--stage` требует точного подтверждения project, создаёт только новые тома,
+распаковывает без сети и сравнивает четыре дерева до первого DB start.
+Ни `--stage`, ни `--check` не вызывают Compose/bootstrap/install или lifecycle
+исходной CMS. Диагностика создаётся 0700/0600 вне Git и вне source backup.
+При ошибке сохраняются partial target и лог; не запускать CMS, не повторять
+staging поверх существующих томов и не делать reset. Проверка raw inventory
+после работы БД не заменяет сравнение **до** её запуска.
+
+Для product lifecycle использовать только `scripts/product.sh` / массив `dc`.
+App-local `cms.sh up/down/reset` для этого project не использовать.
+Его `compose ps/exec`, вызываемые root PHP runner, допустимы только после проверки,
+что `/app` target указывает именно на `apps/cms` выбранного checkout.
+После подготовки API prerequisites координатор выполняет root PHP lint/tests;
+не подменяет target runtime соседним worktree. На общей базе `98f236e` эти команды
+и полный `check:push` уже прошли в CMS worktree с его собственным `/app`.
+Это доказательство для 4.3, не готовность runtime в integration cwd:
+там guard должен заново подтвердить соответствие mounts выбранному checkout.
+
+### HTTPS Login/Logout И Persistence
+
+1. Проверить TLS с предоставленным CA через `curl --cacert "$TLS_CERT_FILE"`
+   и `--resolve` для каждого согласованного host/port. Только status/readiness,
+   body/headers не сохранять и не печатать; `-k` и TLS bypass запрещены.
+2. В отдельном браузерном профиле открыть Web, создать настоящую EventHub session
+   через существующий CSRF flow. При открытии `/bitrix/admin/` CMS остаётся
+   неавторизованной: видны `USER_LOGIN` / `USER_PASSWORD`, EventHub cookie
+   не отправляется на CMS. Это session boundary, не доказательство identity API.
+3. Сверить реальный native `EVENTHUB_CMS_SID`: Secure, HttpOnly, SameSite=Lax,
+   Path=/, host-only. Не копировать значения, HAR, traces, storage state,
+   заполненные формы или raw Set-Cookie в лог/скриншоты/отчёт.
+4. Ввести прежние CMS credentials через настоящую форму один раз, без remember-me.
+   После submit/reload форма отсутствует, доступен административный интерфейс.
+   Никакого CLI login, ручного добавления CMS cookie или изменения пароля вместо
+   этой проверки. CAPTCHA/MFA/ошибка — явный blocker, без автоматических повторов.
+5. Нажать штатный «Выход»/Logout в CMS UI; повторное открытие admin снова требует
+   входа. Использовать существующий UI с его CSRF, не придумывать logout URL.
+   Повторить вход прежним паролем после lifecycle-проверок и завершить logout.
+6. Выполнить только для выделенного dependency project:
+   `PROJECT="$DEPENDENCY_PROJECT" ENV_FILE="$DEPENDENCY_ENV_FILE" MODE=prod bash scripts/dependencies.sh reset`,
+   затем `bash scripts/product.sh up` без вывода raw diagnostics. Повторить ready,
+   verify-admin и persistence probe. Тома CMS и контрольные данные сохранились.
+7. Выполнить обычный `bash scripts/product.sh down`, затем `up` без raw diagnostics;
+   повторить три проверки и HTTPS browser login/logout. Никакого product reset,
+   `down -v`, удаления томов или повторной установки.
+8. Backend останавливает CMS target и подтверждает остановку всех его CMS
+   containers. Только затем владелец возвращает оригинал и проверяет persistence.
+   При непонятной остановке target оригинал параллельно не запускать.
+
+Это операторный browser checklist на существующих формах, не новая auth API
+и не непроверенная автоматизация по выдуманным селекторам. Новая разработка
+для перечисленных действий не требуется. Согласование окна, private env/TLS
+и фактический общий результат остаются обязательными внешними gates.
+На этапе подготовки ни staging, ни остановка оригинала, ни product CMS start,
+ни HTTPS authenticated session/logout не выполнялись. Свежие общие проверки
+для 4.3 описаны в `verification.md`; 4.4 остаётся открытой.
