@@ -15,9 +15,20 @@ if (full) {
   }
 }
 
-// Register product PHP/codegen/E2E commands only after their owners supply real runtimes.
-const checks = ["fmt:check", "lint", "typecheck", "lint:contracts", "test:unit", "test:browser"];
-if (full) checks.push("test:integration");
+const checks = [
+  "fmt:check",
+  "fmt:php:check",
+  "lint",
+  "lint:php",
+  "typecheck",
+  "lint:contracts",
+  "generate:check",
+  "test:unit",
+  "test:php:unit",
+  "test:browser",
+];
+// API HTTP smoke and fixture Web E2E do not replace the pending shared HTTPS acceptance.
+if (full) checks.push("test:integration", "test:php:integration", "test:product:smoke", "test:e2e");
 for (const script of checks) {
   const result = spawnSync("bun", ["run", script], { stdio: "inherit" });
   if (result.error || result.status !== 0) {

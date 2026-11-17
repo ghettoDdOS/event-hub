@@ -1,3 +1,5 @@
+no_auto_install: true
+
 pre-commit:
   parallel: false
   commands:
@@ -6,6 +8,20 @@ pre-commit:
       run: bun run fmt -- -- {staged_files}
       stage_fixed: true
       priority: 1
+    php-format:
+      glob: "apps/{api,cms}/**/*.php"
+      run: bun run fmt:php -- -- {staged_files}
+      stage_fixed: true
+      priority: 1
+    php-console:
+      glob: "apps/api/bin/console"
+      run: bun run fmt:php -- -- {staged_files}
+      stage_fixed: true
+      priority: 1
+    php-policy:
+      glob: "apps/{api,cms}/{.php-cs-fixer.dist.php,composer.json,composer.lock,phpstan*.neon}"
+      run: bun run fmt:php:check && bun run lint:php
+      priority: 2
     lint:
       glob: "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
       exclude: "oxlint.config.ts"

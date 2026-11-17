@@ -7,17 +7,19 @@
 обычная установка с разрешёнными scripts может установить hooks автоматически.
 До общей интеграции не запускайте его в связанном worktree: каталог hooks
 может быть общим для всего репозитория.
+`no_auto_install: true` запрещает штатный auto-sync при выполнении hooks;
+явный `hooks:install` остаётся отдельным действием владельца репозитория.
 
 ## Соглашения команд
 
 | Назначение                          | Корень                                                  | Новый TS-пакет                                                        | PHP-приложение                          |
 | ----------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------- |
-| Исправить форматирование            | `bun run fmt`                                           | `fix`                                                                 | Composer `fix`                          |
-| Проверить форматирование без записи | `bun run fmt:check`                                     | `check`                                                               | Composer `check`                        |
-| Статический анализ                  | `bun run lint`                                          | `lint`                                                                | Composer `lint` (PHPStan)               |
+| Исправить форматирование            | `bun run fmt`, `bun run fmt:php`                        | `fmt` или `fix`                                                       | app-local `format`                      |
+| Проверить форматирование без записи | `bun run fmt:check`, `bun run fmt:php:check`            | `fmt:check` или `check`                                               | app-local `format:check`                |
+| Статический анализ                  | `bun run lint`, `bun run lint:php`                      | `lint`                                                                | API Composer `analyse`, CMS `lint`      |
 | Проверить типы                      | `bun run typecheck`                                     | `typecheck`                                                           | PHPStan через `lint`                    |
 | Тесты                               | `test`, `test:unit`, `test:browser`, `test:integration` | `test`, при наличии соответствующих suites `test:unit`/`test:browser` | Composer `test:unit`/`test:integration` |
-| Проверить генерацию без записи      | после интеграции api-client                             | `generate:check` у api-client                                         | не требуется без генератора             |
+| Проверить генерацию без записи      | `bun run generate:check`                                | `generate:check` у api-client                                         | не требуется без генератора             |
 
 Существующие `fmt` и имена suites сохраняются. Не создавать пустые команды,
 `--passWithNoTests` или `--if-present` для обязательных проверок подключённого
@@ -56,27 +58,45 @@ React preset предназначен для библиотек/Vite; Next prese
 Root configs и bun.lock интегрируются последовательно после поставки реальных
 пакетов. PHP-команды должны выполняться в собственном runtime API/CMS;
 проверки ядра Битрикса и форматирование vendor не включаются.
-До интеграции приложений полный охват hooks не заявляется.
+Реальные API/CMS scripts и client freshness подключены к общим командам;
+полный runtime/HTTPS охват ещё не подтверждён.
 
 Тяжёлые suites требуют Docker Engine/Compose, доступ к daemon и подготовленные
 образы/браузер. Стенд зависимостей описан в [dependencies.md](dependencies.md).
-Продуктовые DB/HTTP/E2E добавляются после поставки app-local команд их владельцами.
+API HTTP smoke и Web fixture E2E уже доступны отдельно от общей HTTPS acceptance.
 Пустой browser suite или недоступный Docker завершаются ошибкой.
 Foundation остаётся 27/29; его host-webhook/UFW не исправляются настройкой hooks.
 
 ## Hooks и index
 
-`bun run check:push` выполняет read-only fmt:check, lint, typecheck,
-Redocly, unit и browser/Storybook. `bun run check` сначала требует доступный
-Docker/Compose, затем запускает тот же набор и integration. Сейчас browser
-проект пуст и честно возвращает ненулевой код. PHPStan, codegen freshness и
-продуктовые E2E будут подключены на этапе 3; текущий набор их не подменяет.
+`bun run check:push` последовательно выполняет `fmt:check`, `fmt:php:check`,
+`lint`, `lint:php`, `typecheck`, `lint:contracts`, `generate:check`, `test:unit`,
+`test:php:unit`, `test:browser`. Pre-push вызывает именно эту команду.
+Отказ обязательной проверки останавливает цепочку, а не пропускает приложение.
+
+`bun run check` сначала требует Docker/Compose, затем запускает набор pre-push
+и `test:integration`, `test:php:integration`, `test:product:smoke`, `test:e2e`.
+Тяжёлые suites создают runtime/cache и одноразовые инфраструктурные ресурсы;
+они не должны изменять исходники или index. Известный foundation host-webhook
+может остановить полный integration-набор до следующих проверок.
+
+`test:product:config` проверяет поставленную API product Compose-модель;
+`test:product:smoke` добавляет настоящий API HTTP smoke владельца backend.
+`test:e2e` собирает Web и запускает его Playwright suite с fixture API.
+Это **не** общая Web/API/CMS HTTPS acceptance. Её root wiring остаётся открытым
+до передачи backend runner через Git; успешные smoke/E2E не закрывают это требование.
 
 Pre-commit последовательно вызывает те же `fmt`, `lint` и contracts lint.
 Изменения в `packages/contracts/**`, включая Redocly config, запускают полный
 Redocly lint всех API. Удалённые файлы не передаются форматтерам.
 oxfmt сохраняет форматирование OpenAPI, generated и поддерживаемых конфигов;
-новых исключений этих каталогов нет. PHP CS Fixer ждёт реальных app-local runtime.
+новых исключений этих каталогов нет. PHP CS Fixer получает только staged PHP
+API/CMS и API `bin/console`, использует app-local config и `--path-mode=intersection`:
+собственные Finder exclusions сохраняются. Удалённые файлы и Fixtures пропускаются,
+symlink за пределы приложения отклоняется. Сначала выполняется dry-run проверки
+синтаксиса, затем автоисправление; при полном запуске явно передаётся `.` для discovery.
+Изменения Composer/PHPStan/CS Fixer config дополнительно требуют полного PHP
+format-check и анализа. Ядро CMS, vendor и загрузки не форматируются.
 Commit-msg использует conventional preset commitlint; русский subject разрешён,
 например `feat: добавить проверку`. Сообщение не переписывается.
 
@@ -107,3 +127,33 @@ hunk, Lefthook отклоняет hook и восстанавливает пре�
 
 Документация: [Lefthook stage_fixed](https://github.com/evilmartians/lefthook/blob/v2.2.2/docs/configuration/stage_fixed.md),
 [регрессия восстановления при конфликте](https://github.com/evilmartians/lefthook/blob/v2.2.2/tests/integration/restore_unstaged_on_conflict_with_stage_fixed.txt).
+
+## PHP и runtime prerequisites
+
+- Нужны доступный Docker daemon и локальные образы: API
+  `eventhub-scaffold-backend-php:8.5.12` (или явный `API_IMAGE`) и CMS PHP 8.4,
+  закреплённый digest в `apps/cms/bin/cms.sh`. Formatter использует `--pull=never`
+  и `--network none`, не скачивает runtime во время коммита.
+- Установите app-local vendor строго из соответствующего `composer.lock`,
+  в PHP runtime владельца; см. [API README](../apps/api/README.md) и
+  [CMS README](../apps/cms/README.md). Host PHP fallback не используется.
+  Formatter-check монтирует приложение и vendor read-only, отключает cache.
+- `lint:php` требует API dev XML. Прогрев:
+  `bash apps/api/bin/runtime.sh php bin/console cache:warmup --env=dev`.
+  Затем нужны private `CMS_ENV_FILE`, подготовленное ядро, Composer tools
+  и один запущенный `cms-php` своего app-local runtime. Root проверяет `/app`
+  mount текущего worktree и отказывает при чужом runtime; private env не печатается.
+  Не заимствуйте контейнер соседней ветки и не запускайте bootstrap/license автоматически.
+- `test:php:unit` запускает реальные API/CMS unit suites в отдельных PHP-контейнерах,
+  без CMS core/DB. `test:php:integration` сначала проверяет свой CMS runtime,
+  затем запускает API `test:isolated` с уникальными DB/SMTP/Compose projects и
+  CMS `test:integration` / `test:runtime`. CMS требует выделенную test DB
+  согласно README; product DB использовать нельзя.
+- Для Web build/typecheck/E2E задайте значения из `.env.example`, например
+  `NEXT_PUBLIC_API_URL=https://api.eventhub.example.test` и
+  `API_INTERNAL_URL=http://api:8080`. Browser suites требуют установленный Chromium.
+
+Целевые PHP/tooling regression без тяжёлого foundation suite:
+`bunx --no-install vitest run --project integration infra/tests/php-hooks.test.ts infra/tests/php-command.test.ts infra/tests/check-command.test.ts`.
+PHP hook fixtures используют реальные локальные образы и app-local vendor;
+dispatch fixtures проверяют отказ prerequisites/маршрутизацию, но не заменяют PHPStan CMS.
