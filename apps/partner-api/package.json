@@ -1,0 +1,15 @@
+{
+  "name": "@eventhub/partner-api",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/partner.js",
+    "test": "vitest run --root ../.. apps/partner-api/tests",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "devDependencies": {
+    "@eventhub/typescript-config": "workspace:*",
+    "@types/node": "22.20.5",
+    "typescript": "7.0.2"
+  }
+}

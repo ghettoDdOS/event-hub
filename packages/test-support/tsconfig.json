@@ -1,0 +1,5 @@
+{
+  "extends": "@eventhub/typescript-config/node.json",
+  "include": ["**/*.ts", "**/*.mts"],
+  "exclude": ["node_modules"]
+}

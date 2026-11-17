@@ -1,0 +1,15 @@
+{
+  "name": "@eventhub/payment-gateway",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/gateway.js",
+    "test": "vitest run --root ../.. apps/payment-gateway/tests",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "devDependencies": {
+    "@eventhub/typescript-config": "workspace:*",
+    "@types/node": "22.20.5",
+    "typescript": "7.0.2"
+  }
+}

@@ -5,13 +5,26 @@
     "apps/*",
     "packages/*"
   ],
+  "type": "module",
   "scripts": {
     "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check"
+    "fmt:check": "oxfmt --check",
+    "test": "vitest run",
+    "test:browser": "vitest run --project browser",
+    "test:integration": "vitest run --project integration",
+    "test:unit": "vitest run --project unit",
+    "typecheck": "bun run --workspaces --if-present typecheck && bun run typecheck:tooling",
+    "typecheck:tooling": "tsc --project tsconfig.json && tsc --project infra/tsconfig.json"
   },
   "devDependencies": {
+    "@eventhub/typescript-config": "workspace:*",
     "@fission-ai/openspec": "^2.0.0",
+    "@types/node": "22.20.5",
+    "@vitest/browser-playwright": "5.1.0",
     "agent-browser": "^0.43.0",
-    "oxfmt": "^0.79.0"
+    "oxfmt": "^0.79.0",
+    "playwright": "1.65.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.0"
   }
 }

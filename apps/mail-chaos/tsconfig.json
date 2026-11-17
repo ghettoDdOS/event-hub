@@ -1,0 +1,8 @@
+{
+  "extends": "@eventhub/typescript-config/node.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false
+  },
+  "include": ["src/**/*.js", "tests/**/*.ts", "tests/**/*.tsx"]
+}

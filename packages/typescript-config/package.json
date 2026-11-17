@@ -1,0 +1,8 @@
+{
+  "name": "@eventhub/typescript-config",
+  "private": true,
+  "exports": {
+    "./base.json": "./base.json",
+    "./node.json": "./node.json"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@eventhub/contracts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "redocly lint"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.79.0"
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "extends": "@eventhub/typescript-config/node.json",
+  "include": ["tests/**/*.ts"]
+}

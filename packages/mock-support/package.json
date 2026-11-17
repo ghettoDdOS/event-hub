@@ -1,0 +1,15 @@
+{
+  "name": "@eventhub/mock-support",
+  "private": true,
+  "type": "commonjs",
+  "main": "common.js",
+  "scripts": {
+    "test": "vitest run --root ../.. --project unit packages/mock-support/tests",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "devDependencies": {
+    "@eventhub/typescript-config": "workspace:*",
+    "@types/node": "22.20.5",
+    "typescript": "7.0.2"
+  }
+}
