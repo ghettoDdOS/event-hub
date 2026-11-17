@@ -23,6 +23,9 @@
     "apps/api": {
       "name": "@eventhub/api",
     },
+    "apps/cms": {
+      "name": "@eventhub/cms",
+    },
     "apps/docs-ui": {
       "name": "@eventhub/docs-ui",
       "devDependencies": {
@@ -325,6 +328,8 @@
     "@eventhub/api": ["@eventhub/api@workspace:apps/api"],
 
     "@eventhub/api-client": ["@eventhub/api-client@workspace:packages/api-client"],
+
+    "@eventhub/cms": ["@eventhub/cms@workspace:apps/cms"],
 
     "@eventhub/contracts": ["@eventhub/contracts@workspace:packages/contracts"],
 

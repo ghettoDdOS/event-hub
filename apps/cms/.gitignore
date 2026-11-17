@@ -1,0 +1,13 @@
+/vendor/
+/.phpunit.cache/
+/.php-cs-fixer.cache
+/.phpstan-cache/
+/.env
+/.env.*
+!/.env.example
+/bitrix/
+/upload/
+/*.tar.gz
+/*.zip
+/runtime/
+/*.phar
