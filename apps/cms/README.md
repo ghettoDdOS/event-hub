@@ -66,7 +66,12 @@ Readiness не доверяет одному marker-файлу: CLI healthcheck 
 
 `CMS_HTTP_PORT` должен быть свободен и уникален для worktree.
 HTTP listener привязан только к 127.0.0.1 и предназначен для product TLS proxy.
-Secure cookie не ослабляется ради plain HTTP; полноценная работа admin UI требует
+Для нативной PHP session cookie `EVENTHUB_CMS_SID` PHP-FPM явно получает
+`session.cookie_secure=1`, `session.cookie_httponly=1`, `session.cookie_samesite=Lax`.
+Настройки Bitrix cookie objects в `settings-extra.php` не заменяют эти параметры.
+HTTP regression проверяет реальный `Set-Cookie`: Secure, HttpOnly, SameSite=Lax,
+path=/ и отсутствие Domain (host-only), не публикуя session ID.
+Secure не ослабляется ради plain HTTP; полноценная работа admin UI требует
 HTTPS через интеграторский proxy. Локальная форма входа проверена через
 `http://127.0.0.1:18763/bitrix/admin/` с Host `cms.scaffold-bitrix-cms.test`;
 это не публичный HTTPS URL и не доказательство полноценной browser-auth.
@@ -123,7 +128,7 @@ CMS_PROJECT_NAME=eventhub-scaffold-bitrix-cms-interruption-UNIQUE_SUFFIX \
 затем запускает обычный bootstrap без test hook. Он сверяет таблицы, число
 модулей/пользователей и checksum settings/installer state до и после отказа.
 После проверки контейнеры останавливаются, тома и приватные diagnostics сохраняются.
-Это host-side integration acceptance, отдельно от семи Pest-тестов.
+Это host-side integration acceptance, отдельно от восьми Pest-тестов.
 
 Suite Runtime требует поднятый `cms-web` и отдельную `_test` БД.
 Внутри PHP-контейнера из `/app` доступны Composer scripts `test`, `test:unit`,

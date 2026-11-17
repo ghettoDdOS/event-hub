@@ -11,7 +11,7 @@ services:
       - cms-database:/var/lib/mysql
   cms-php:
     image: quay.io/bitrix24/php@sha256:dd20f8d4cd02252c245e865bb1cc96b8fafae3592d3903c6df84c35e8acec7e2
-    entrypoint: ["php-fpm", "-F", "-d", "short_open_tag=1", "-d", "opcache.revalidate_freq=0", "-d", "memory_limit=512M", "-d", "session.name=EVENTHUB_CMS_SID", "-d", "session.cookie_httponly=1", "-d", "session.cookie_samesite=Lax"]
+    entrypoint: ["php-fpm", "-F", "-d", "short_open_tag=1", "-d", "opcache.revalidate_freq=0", "-d", "memory_limit=512M", "-d", "session.name=EVENTHUB_CMS_SID", "-d", "session.cookie_secure=1", "-d", "session.cookie_httponly=1", "-d", "session.cookie_samesite=Lax"]
     user: "${CMS_UID:-1000}:${CMS_GID:-1000}"
     environment:
       CMS_DB_HOST: cms-db

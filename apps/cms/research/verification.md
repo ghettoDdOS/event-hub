@@ -99,3 +99,53 @@ Git hook сообщил об отсутствии конфигурации Lefth
 не считаются пройденными. Целевые PHP-проверки выше выполнены явно.
 После отдельного docs/tasks-коммита работа останавливается для сборки
 координатором в `integration/boilerplate`, без merge в этой ветке.
+
+## Исправление Native Session Cookie
+
+Дата: 2026-11-17. Независимое review checkpoint `dd2e410` выявило отсутствие
+явного `session.cookie_secure=1` у PHP-FPM. Подтверждено свежим запросом
+без Cookie к настоящей `/bitrix/admin/`: HTTP 200, нативная session cookie
+без Secure, несмотря на Bitrix `cookies.secure` и FastCGI `HTTPS on`.
+Предыдущее конфигурационное намерение не доказывало защиту native session.
+
+Исправление ограничено app-local PHP-FPM entrypoint: добавлено
+`-d session.cookie_secure=1`. Ядро и Bitrix cookie objects не менялись.
+В `tests/Runtime/HttpTest.php` добавлен HTTP regression через настоящий nginx/FPM:
+HTTP 200 и login form, ровно один `EVENTHUB_CMS_SID`, Secure, HttpOnly,
+SameSite=Lax, path=/, отсутствие Domain. Запрос без Cookie и без перехода
+по redirect; session ID исключается до assertions и не попадает в диагностику.
+
+Фактически полученные заголовки, значения session ID удалены:
+
+```http
+Set-Cookie: EVENTHUB_CMS_SID=<redacted>; path=/; HttpOnly; SameSite=Lax
+Set-Cookie: EVENTHUB_CMS_SID=<redacted>; path=/; secure; HttpOnly; SameSite=Lax
+```
+
+Первая строка до исправления, вторая после. Независимый HTTP-запрос с хоста
+на `127.0.0.1:18763`, Host `cms.scaffold-bitrix-cms.test`, подтвердил тот же
+результат, что regression из контейнера. Cookie objects Bitrix не принимались
+за native session cookie.
+
+Свежие проверки:
+
+- RED: точечный новый Pest-тест, exit 1, ожидаемый assertion об отсутствии `secure`.
+- GREEN: тот же тест после изменения FPM, exit 0, 1 тест / 8 assertions.
+- Полный `bin/cms.sh test`: exit 0, 8 тестов / 61 assertion.
+- `bin/cms.sh lint`: PHPStan level 6, no errors, exit 0.
+- `bin/cms.sh format:check`: 25 файлов без исправлений, exit 0.
+- App-local `compose config --quiet`: exit 0, private env не выводился.
+- Persistence probe до и после пересоздания FPM/nginx: exit 0; прежний admin
+  password hash, контрольные БД/upload/state, одна регистрация модуля и private
+  settings сохранены.
+
+Пересозданы только `cms-php` и `cms-web` проекта
+`eventhub-scaffold-bitrix-cms-runtime1` с `--no-deps`, без down/reset/удаления томов.
+`cms-db` остался с прежним ID `a29060799571`, все три сервиса работают,
+PHP healthy. Соседние Docker-ресурсы и worktree не изменялись.
+Root/lock, vendor/core/private env не входят в изменение.
+
+Это проверка emitted headers в app-local runtime, не доказательство product TLS,
+браузерного входа или отсутствия EventHub cookie на CMS. Задачи 2.4, 4.3 и 4.4
+остаются открытыми, OpenSpec 11/14. После отдельного локального `fix(cms)`-коммита
+работа останавливается; merge/push/архивирование и общая интеграция не выполняются.
