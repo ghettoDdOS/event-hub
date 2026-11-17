@@ -9,6 +9,64 @@ Backup вне репозитория: `/tmp/eventhub-scaffold-backend-sync-yv7sQ
 в собственной ветке. Push, сборка `integration/boilerplate` и архивирование
 change не выполнялись.
 
+## Исправление P2: PostgreSQL Startup Timeout
+
+Независимое review выявило пробел в прежнем readiness test: отказ по закрытому
+TCP-порту не доказывал ограничение lazy connect/startup. Первое `SET` в
+`Readiness` само открывает соединение, а серверный SQL timeout ещё не действует.
+
+Проверен именно установленный стек: DBAL 4.6.0, DoctrineBundle 3.4.2, PHP 8.5.12
+с PDO PgSQL, без замены драйвера или обновления lock.
+
+- Context7: `library 'Doctrine DBAL'`, затем `docs /doctrine/dbal` о constructor
+  driver options. Полученная официальная документация ветки 4.5.x описывает
+  передачу `driverOptions` четвёртым аргументом PDO; наличие механизма отдельно
+  сверено с установленным 4.6.0, а не предположено по другой версии.
+- В установленном `vendor/doctrine/dbal/src/Driver/PDO/PgSQL/Driver.php`
+  `connect()` передаёт driver options в PDO, но `constructPdoDsn()` не добавляет
+  URL-параметр `connect_timeout`.
+- DoctrineBundle преобразует `doctrine.dbal.options` в `driverOptions`.
+- Официальный PHP source точного тега `php-8.5.12`,
+  `ext/pdo_pgsql/pgsql_driver.c`, строки 1406, 1428-1437, 1449: constructor option
+  `PDO_ATTR_TIMEOUT` преобразуется в libpq `connect_timeout` до `PQconnectdb`;
+  без option PDO устанавливает 30 секунд.
+
+Источники для воспроизведения:
+
+```text
+https://github.com/doctrine/dbal/blob/4.5.x/docs/en/reference/configuration.rst
+https://github.com/doctrine/dbal/blob/1b56fbfb22704712786fea81ff4bb156fcc6427e/src/Driver/PDO/PgSQL/Driver.php
+https://github.com/php/php-src/blob/php-8.5.12/ext/pdo_pgsql/pgsql_driver.c
+```
+
+Минимальный production fix: в общем `config/packages/doctrine.yaml` добавлен
+`options: { PDO::ATTR_TIMEOUT: 3 }` с YAML `!php/const`; test наследует option.
+`Readiness.php`, SQL timeouts, Compose и HTTP-контракт не менялись.
+Это connection/startup timeout для настроенного host, не общий deadline DNS,
+нескольких hosts или всех последующих SQL/AMQP операций.
+
+Regression выполняет реальный Symfony readiness в `test` и `prod`. Отдельный
+PHP-процесс принимает TCP, проверяет PostgreSQL startup protocol 3.0 и молчит
+10 секунд; assertion требует безопасный 503 менее чем за 6 секунд без cookie
+и утечки DSN. В URL намеренно остаётся `connect_timeout=1`, чтобы прежняя
+неработающая настройка не могла незаметно считаться исправлением.
+
+- RED до изменения config: оба случая упали на duration assertion,
+  10.380 и 10.005 секунды; startup был получен, status был 503.
+- GREEN после изменения config и пересборки prod cache: 2 passed,
+  14 assertions; длительность случаев 3.45 и 3.03 секунды.
+- Полный свежий `bash apps/api/bin/test-isolated.sh`: exit 0,
+  Pest 37 passed / 232 assertions; handshake случаи 3.02 и 3.03 секунды.
+- В том же полном прогоне: PHPStan max (12 файлов) без ошибок, CS Fixer
+  (37 файлов) без исправлений; negative fixtures, миграция up/down/up,
+  dev/prod cache и DB/queue/SMTP/session concurrency успешны.
+- Одноразовые projects `eventhub-api-test-eventhub-api-test-yh5ryioj`
+  и его `-deps` удалены штатным harness вместе со своими томами и сетями.
+
+Tasks остаются 18/21; сквозные 5.1, 5.2 и 5.4 не закрыты. Изменение предназначено
+для отдельного локального `fix(api)` поверх checkpoint, без merge/push/archive
+и без изменения соседних worktree/ресурсов.
+
 ## Свежий Pre-Commit Checkpoint
 
 Повторная проверка 2026-11-17 после синхронизации общей базы:

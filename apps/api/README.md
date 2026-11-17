@@ -80,6 +80,13 @@ bash apps/api/bin/runtime.sh composer tooling:negative
 `format` изменяет файлы; `format:check` и отрицательные проверки их не исправляют.
 Не запускать одновременно команды, пересобирающие один bind-mounted `var/cache`.
 
+Readiness ограничивает lazy DBAL PDO/PgSQL connect/startup через
+`doctrine.dbal.options` (`PDO::ATTR_TIMEOUT`, 3 секунды), отдельно от SQL
+`statement_timeout`. DBAL 4.6 не передаёт URL-параметр `connect_timeout` в PDO DSN;
+PDO PgSQL 8.5 берёт connect timeout из constructor driver options.
+Тест с принятым TCP-соединением и зависшим PostgreSQL startup проверяет настоящий
+503 до закрытия сервера в test/prod. Это не общий deadline для DNS и нескольких hosts.
+
 ## Продуктовый Стенд
 
 Сейчас продуктовая модель включает только API/worker/nginx/PostgreSQL/RabbitMQ.
