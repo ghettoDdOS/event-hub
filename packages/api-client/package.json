@@ -1,0 +1,28 @@
+{
+  "name": "@eventhub/api-client",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/generated/types/index.ts",
+    "./schemas": "./src/generated/schemas/index.ts"
+  },
+  "scripts": {
+    "fmt:check": "oxfmt --check .",
+    "generate": "bun run scripts/generate.ts",
+    "generate:check": "bun run scripts/generate.ts --check",
+    "test:unit": "vitest run --config vitest.config.ts",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@eventhub/typescript-config": "workspace:*",
+    "@kubb/plugin-fetch": "5.13.2",
+    "@kubb/plugin-ts": "5.5.5",
+    "@kubb/plugin-zod": "5.9.5",
+    "@typescript/typescript6": "6.0.2",
+    "kubb": "5.21.1"
+  }
+}
