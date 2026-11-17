@@ -1,0 +1,13 @@
+{
+  "name": "@eventhub/cms",
+  "private": true,
+  "scripts": {
+    "test": "bash bin/cms.sh test",
+    "test:unit": "bash bin/cms.sh test:unit",
+    "test:integration": "bash bin/cms.sh test:integration",
+    "test:runtime": "bash bin/cms.sh test:runtime",
+    "lint": "bash bin/cms.sh lint",
+    "format": "bash bin/cms.sh format",
+    "format:check": "bash bin/cms.sh format:check"
+  }
+}

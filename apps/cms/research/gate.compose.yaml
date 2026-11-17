@@ -1,0 +1,27 @@
+# Experimental installation gate, not a delivered CMS runtime.
+services:
+  db:
+    image: quay.io/bitrix24/percona-server@sha256:2f479009a32b200e02687cc5343b4ac05926980a0f8033a1d3d487a3cfc6aa38
+    environment:
+      MYSQL_ROOT_PASSWORD: ${CMS_GATE_DB_PASSWORD:?required}
+      MYSQL_DATABASE: cms_gate
+      MYSQL_USER: cms_gate
+      MYSQL_PASSWORD: ${CMS_GATE_DB_PASSWORD:?required}
+      PERCONA_TELEMETRY_DISABLE: "1"
+    volumes:
+      - database:/var/lib/mysql
+  php:
+    image: quay.io/bitrix24/php@sha256:dd20f8d4cd02252c245e865bb1cc96b8fafae3592d3903c6df84c35e8acec7e2
+    entrypoint: ["/bin/sh", "-c", "sleep infinity"]
+    environment:
+      CMS_GATE_DB_PASSWORD: ${CMS_GATE_DB_PASSWORD:?required}
+      CMS_GATE_ADMIN_PASSWORD: ${CMS_GATE_ADMIN_PASSWORD:?required}
+      XDEBUG_MODE: "off"
+    volumes:
+      - site:/var/www/html
+      - ./:/research:ro
+      - ../:/app
+    working_dir: /var/www/html
+volumes:
+  database:
+  site:

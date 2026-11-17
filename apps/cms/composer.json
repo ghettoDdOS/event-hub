@@ -1,0 +1,34 @@
+{
+  "name": "eventhub/cms",
+  "description": "EventHub CMS runtime and service module",
+  "license": "proprietary",
+  "type": "project",
+  "require": {
+    "php": "~8.4.0",
+    "ext-mysqli": "*",
+    "ext-mbstring": "*",
+    "ext-openssl": "*",
+    "ext-gd": "*",
+    "ext-xml": "*"
+  },
+  "require-dev": {
+    "pestphp/pest": "^4.0",
+    "phpstan/phpstan": "^2.1",
+    "friendsofphp/php-cs-fixer": "^3.0"
+  },
+  "autoload-dev": {"psr-4": {"EventHub\\Content\\Tests\\": "tests/"}},
+  "config": {
+    "allow-plugins": {"pestphp/pest-plugin": true},
+    "sort-packages": true,
+    "platform": {"php": "8.4.27"}
+  },
+  "scripts": {
+    "test": "@php -d sys_temp_dir=/tmp -d short_open_tag=1 -d opcache.revalidate_freq=0 -d memory_limit=512M vendor/bin/pest",
+    "test:unit": "@php -d sys_temp_dir=/tmp -d short_open_tag=1 vendor/bin/pest --testsuite Unit",
+    "test:integration": "@php -d sys_temp_dir=/tmp -d short_open_tag=1 -d opcache.revalidate_freq=0 -d memory_limit=512M vendor/bin/pest --testsuite Integration",
+    "test:runtime": "@php -d sys_temp_dir=/tmp -d short_open_tag=1 -d opcache.revalidate_freq=0 -d memory_limit=512M vendor/bin/pest --testsuite Runtime",
+    "lint": "phpstan analyse --no-progress",
+    "format:check": "php-cs-fixer check --diff",
+    "format": "php-cs-fixer fix"
+  }
+}
