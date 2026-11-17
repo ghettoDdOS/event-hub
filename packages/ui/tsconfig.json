@@ -1,0 +1,17 @@
+{
+  "extends": "../typescript-config/base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "paths": {
+      "@eventhub/ui/components": ["./src/components"],
+      "@eventhub/ui/components/*": ["./src/components/*"],
+      "@eventhub/ui/cn": ["./src/lib/utils.ts"],
+      "@eventhub/ui/lib": ["./src/lib"],
+      "@eventhub/ui/lib/*": ["./src/lib/*"],
+      "@eventhub/ui/hooks": ["./src/hooks"]
+    }
+  },
+  "include": ["src", "tests", "*.ts"]
+}
