@@ -46,6 +46,7 @@ curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1
 status="$(curl --silent --show-error -D "$test_root/live.headers" -o "$test_root/live.body" -w '%{http_code}' "$origin/health/live")"
 [[ "$status" == 204 && ! -s "$test_root/live.body" ]]
 ! rg -qi '^set-cookie:' "$test_root/live.headers"
+! rg -qi '^x-acceptance-upstream:' "$test_root/live.headers"
 rg -qi '^x-request-id: [A-Za-z0-9._-]+' "$test_root/live.headers"
 curl --fail --silent --show-error -D "$test_root/csrf.headers" \
   -H 'Origin: https://eventhub.example.test' "$origin/api/csrf" |
