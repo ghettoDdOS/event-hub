@@ -64,6 +64,30 @@ reject 'diagnostics outside the source backup' env \
 [[ ! -e "$fixture/diagnostics" ]] || { echo 'FAIL: refusal created diagnostics' >&2; exit 1; }
 [[ ! -e "$fixture/set/new-diagnostics" ]] || { echo 'FAIL: refusal changed backup' >&2; exit 1; }
 
+git -c init.defaultBranch=main init --quiet "$fixture/git-repo"
+git -C "$fixture/git-repo" -c user.name='CMS guard fixture' \
+    -c user.email=cms-guards@example.test -c commit.gpgsign=false \
+    commit --quiet --allow-empty -m 'test: synthetic guard fixture'
+git -C "$fixture/git-repo" worktree add --quiet --detach "$fixture/git-worktree"
+[[ -f "$fixture/git-worktree/.git" ]]
+for checkout in "$fixture/git-repo" "$fixture/git-worktree"; do
+    mkdir -m 700 "$checkout/existing"
+    reject 'diagnostics inside a Git worktree' env \
+        CMS_STAGE_RESTORE_CONFIRM=eventhub-scaffold-bitrix-cms-product-acceptance-guards \
+        bash "$support/stage-product-restore.sh" --stage "$fixture/set" \
+        eventhub-scaffold-bitrix-cms-product-acceptance-guards "$checkout/existing/new/diagnostics"
+    [[ ! -e "$checkout/existing/new" ]] || { echo 'FAIL: refusal changed a Git worktree' >&2; exit 1; }
+done
+reject 'inside the checkout' env \
+    CMS_STAGE_RESTORE_CONFIRM=eventhub-scaffold-bitrix-cms-product-acceptance-guards \
+    bash "$support/stage-product-restore.sh" --stage "$fixture/set" \
+    eventhub-scaffold-bitrix-cms-product-acceptance-guards "$support/new-diagnostics"
+reject 'Unrecognized backup provenance' env \
+    CMS_STAGE_RESTORE_CONFIRM=eventhub-scaffold-bitrix-cms-product-acceptance-guards \
+    bash "$support/stage-product-restore.sh" --stage "$fixture/set" \
+    eventhub-scaffold-bitrix-cms-product-acceptance-guards "$fixture/outside/new-diagnostics"
+[[ ! -e "$fixture/outside" ]] || { echo 'FAIL: refusal created external diagnostics' >&2; exit 1; }
+
 reject 'source outside' env CMS_PROJECT_NAME=foreign CMS_ENV_FILE=/dev/null \
     bash "$support/check-recovery.sh" "$fixture/new" eventhub-scaffold-bitrix-cms-recovery-guards
 reject 'target outside' env CMS_PROJECT_NAME=eventhub-scaffold-bitrix-cms-runtime1 \

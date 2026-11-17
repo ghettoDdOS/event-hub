@@ -385,3 +385,30 @@ backup/artifact, vendor или ядра. Финальный `check:push` пов�
 tooling 3.1 на общей Git-базе **в этом cwd**, не готовность integration cwd.
 Checkboxes вне разрешённого `apps/cms/**` не редактировались: OpenSpec по-прежнему
 показывает 12/14. CMS 4.4 остаётся открытой до согласованного общего прогона.
+
+## Исправление Review Faraday 18 Ноября 2026
+
+P2 подтверждён: guard diagnostics исключал только текущий checkout, поэтому
+новый путь внутри соседнего Git worktree проходил эту проверку.
+Теперь после canonicalization проверяется ближайший существующий ancestor:
+если Git обнаруживает там repository, путь отклоняется до provenance,
+создания diagnostics, любых Docker-команд и распаковки. Это также исключает
+repository metadata. Прежние запреты текущего checkout и source backup сохранены.
+
+Red-green выполнен только на synthetic fixture в `/tmp`:
+
+- Добавлен отдельный Git repo с empty commit и связанный detached worktree
+  с `.git`-файлом. Проверяются новые вложенные diagnostics в обоих checkout,
+  отсутствие созданных каталогов и сохранение запрета текущего checkout.
+- До исправления suite завершился exit 1:
+  `FAIL: wrong refusal for diagnostics inside a Git worktree`.
+- После исправления полный `check-recovery-guards.sh` прошёл, exit 0.
+  Внешний путь вне Git дошёл до ожидаемого synthetic provenance refusal;
+  прежний тест diagnostics внутри source backup также прошёл.
+- `bash -n` обоих изменённых shell-файлов и `git diff --check`: exit 0.
+
+Реальные private backup/env не читались, Docker не вызывался, стадия
+распаковки не выполнялась. Исходный runtime не останавливался; restore,
+bootstrap/configure и product acceptance не запускались. Общий `check:push`
+в этом узком исправлении не повторялся: финальный прогон отложен до
+координаторского FF на общую базу и отдельного запроса.

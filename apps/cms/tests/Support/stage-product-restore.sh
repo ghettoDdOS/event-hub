@@ -20,6 +20,13 @@ if [[ "$action" == --stage ]]; then
     [[ "$diagnostics" != "$repo" && "$diagnostics" != "$repo/"* && ! -e "$diagnostics" && ! -L "$diagnostics" ]] || {
         echo 'Refusing existing diagnostics or a path inside the checkout' >&2; exit 1;
     }
+    ancestor=$diagnostics
+    while [[ ! -e "$ancestor" ]]; do
+        ancestor=$(dirname -- "$ancestor")
+    done
+    if git -C "$ancestor" rev-parse --git-dir >/dev/null 2>&1; then
+        echo 'Refusing diagnostics inside a Git worktree or repository metadata' >&2; exit 1;
+    fi
     source_backup=$(realpath "$backup")
     [[ "$diagnostics" != "$source_backup" && "$diagnostics" != "$source_backup/"* ]] || {
         echo 'Choose diagnostics outside the source backup' >&2; exit 1;
