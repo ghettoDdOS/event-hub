@@ -186,3 +186,139 @@ Read-only ревью не обнаружило блокирующих ошибо
 Lefthook при коммите сообщил об отсутствии config в этом checkout; это не
 успешный общий lint/hook pipeline. Целевые проверки выполнены явно, vulnerability
 audit зависимостей в этом checkpoint не проводился.
+
+## UI/client/SSR checkpoint на общей базе
+
+Дата: 2026-11-17. Ветка `feat/scaffold-web`, исходный HEAD
+`e34b4fcff4fc0ef858ce113e933b1eaa2ed62e9e`. Этот раздел описывает текущую
+интеграцию и заменяет исторические утверждения выше об отсутствии shared пакетов.
+Работа продолжена с сохранённых dirty-файлов в том же worktree после перезапуска
+терминалов. Соседние реализации не копировались, merge/push/archive не выполнялись.
+Root scripts/configs, shared пакеты и Compose не менялись.
+
+### Реализация
+
+- Реальные `@eventhub/ui` Button/Input/Field и CSS подключены к странице без копий.
+  Форма на TanStack Form 1.33.5 + Zod, без Query. Одна UI-only схема request ID,
+  явный parse trimmed значения перед GET readiness с `X-Request-ID`.
+- Browser factory использует public origin и generated credentialed transport.
+  Problem Details переводятся в локальные RU/EN ошибки поля/формы без upstream text.
+  Pending блокирует кнопку и редактирование, ввод сохраняется после отказа,
+  невалидная отправка фокусирует поле, unmount отменяет запрос.
+- Server-only factory читает async Next cookies для текущего запроса, передаёт
+  только `eventhub_session` внутреннему API. Authorization, CMS cookies и
+  forwarded headers не копируются. Generated transport остаётся реальным:
+  `cache: no-store`, `redirect: error`, schema/status validation не ослаблена.
+- Гость без cookie не вызывает API и не создаёт сессию. Для существующей cookie
+  `/api/csrf` даёт только available/unavailable; token и Set-Cookie отбрасываются.
+  Это не проверка authenticated identity. Общего per-user клиента/кеша нет.
+- Новые source/config/tests/fixtures написаны на TypeScript/TSX. Временный
+  `tests/fixtures/api.mjs` заменён на `api.ts`, запускается `node` и входит в typecheck.
+  Fixture routes живут только в отдельном loopback test server, не в Next routes.
+- Изменение `bun.lock` содержит только собственные workspace dependencies и
+  шесть TanStack-записей, включая react-form. Исходный lock сохранён в
+  `/tmp/eventhub-web-base-e34b4fc.bun.lock`; чужие lockfiles не переносились.
+  Финальный общий lock остаётся задачей tooling.
+- Существующие файлы `apps/web/.vitest` сохранены, не удалялись; каталог добавлен
+  в app-local ignore и не включается в коммиты. Screenshot baselines не создавались.
+  Два артефакта собственного failed root-discovery прогона перенесены из корневого
+  `.vitest` в `/tmp/eventhub-web-root-vitest-20261117`, не удалены.
+
+### Свежие результаты
+
+Node 26.13.1, Bun 1.4.4, Next 16.4.5. Production build:
+`NEXT_PUBLIC_API_URL=https://api.eventhub.example.test`,
+`API_INTERNAL_URL=http://api-http:8080`. E2E заменяет только runtime internal
+origin на loopback fixture; public origin в browser bundle не меняется.
+
+| Проверка                                                        | Результат                                                                                            |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `bun install --frozen-lockfile --ignore-scripts`                | 487 installs / 738 packages, no changes; hooks не переустанавливались                                |
+| App `fmt:check` и root `lint -- apps/web`                       | Успешно, 49 форматируемых файлов                                                                     |
+| App `test:unit`                                                 | 41 passed в 4 файлах, 249 мс                                                                         |
+| App `test:browser`                                              | 8 passed в 2 файлах, Chromium, 1.60 с                                                                |
+| Собственный Vitest config из root cwd                           | 49 passed в 6 файлах, 1.65 с                                                                         |
+| Общий root discovery с фильтрами `*web*unit*` / `*web*browser*` | 49 passed в 6 файлах, 1.62 с; без изменения root config                                              |
+| `build`                                                         | Standalone и env validator собраны; оба locale route динамические, не static prerender               |
+| `typecheck`                                                     | Next typegen + TypeScript успешно, включая TS fixture                                                |
+| Финальный production `test:e2e`                                 | 14 passed, 4.4 с, desktop/mobile Chromium, 2 workers, 0 retries/skips                                |
+| Browser JS scan                                                 | Public origin присутствует; нет `API_INTERNAL_URL`, `api-http:8080`, fixture/token sentinels         |
+| Secret/generated audit                                          | В собственных source/diff нет обнаруженных private keys/реальных токенов; generated output не staged |
+
+Production E2E проверяет настоящие build/start/hydration Next и реальный
+generated client. В браузерном сценарии перехватывается только upstream HTTP:
+невалидный ввод без запроса, parsed header, pending, 422, сохранение ввода,
+retry success; нет pageerror или не-сетевых console errors. Проверены named
+controls, связанная ошибка, Tab/Enter, видимый 3px focus ring, touch height >=48px,
+input font 16px и отсутствие горизонтального overflow на обоих viewport.
+RU/EN direct URLs, redirects, query, reload и actual404 остаются зелёными.
+
+SSR E2E использует два независимых browser context с разными session cookies:
+параллельное открытие, запись allowlisted cookie на upstream, отсутствие чужих
+headers, затем изменение состояния только Bob на 503 и reload обоих.
+Alice остаётся available, Bob становится unavailable, у каждого два upstream
+запроса. Гость с посторонней CMS cookie не вызывает API. HTML имеет no-store,
+не содержит token/session/internal origin; upstream Set-Cookie не проксируется.
+Это проверка CSRF-контекста через контрактную fixture, не реальных аккаунтов.
+
+Dev на отдельном 3218 также проверен через agent-browser и Next MCP:
+RU/EN accessibility tree, validation feedback, server `TechnicalPage`,
+client `ApiCheckForm` и настоящие shared primitives в React tree.
+`get_compilation_issues` вернул пустой issues, `get_errors` — пустые
+configErrors/sessionErrors; browser errors пусты. Собственный dev и browser
+завершены перед финальными production проверками, E2E-серверы закрывает раннер.
+
+### Найденное и исправленное
+
+- Первое browser suite import падало на `process is not defined`: Vite не делает
+  Next public-env replacement. App-local Browser Mode теперь подставляет только
+  тестовый `NEXT_PUBLIC_API_URL`, не server env. Prebundle `react-dom` устраняет reload.
+- Первые production 12/14 выявили ошибку fixture: без expose `X-Request-ID`
+  Chromium скрывал header и client справедливо возвращал schema error.
+  Исправлена только fixture, production validation не ослаблена.
+- Дополнительная проверка focus сначала читала CSS во время transition.
+  Теперь web-first `toHaveCSS` ждёт конечный 3px ring без fixed sleep.
+  В том же промежуточном запуске один worker завершился SIGKILL, причина не
+  установлена. Финальные полные прогоны прошли с прежними 2 workers и без retries.
+- Усиленный browser assertion выявил второй native `requestSubmit` во время
+  pending, несмотря на disabled кнопку. Добавлен guard `form.state.isSubmitting`;
+  после завершения запрос по-прежнему ровно один. Повтор из app и root прошёл.
+- Ручная мутация `schema ===` в error mapping на `!==` дала ожидаемый unit
+  failure (40 passed / 1 failed). Условие восстановлено, 41/41 снова прошли.
+  Это точечный тест чувствительности, не mutation score; Stryker не запускался.
+- Сохраняются Node DEP0205 в root Vitest и FORCE_COLOR/NO_COLOR в Playwright.
+  Независимое повторное agent-review не получено: прежний reviewer недоступен,
+  новый агент не запускался согласно ограничению пользователя. Собственный
+  diff/code review выполнен; dependency vulnerability audit не проводился.
+- Повторная проверка перед коммитом внутри sandbox упёрлась в запрет локального
+  порта: Browser Mode получил EPERM, Turbopack PostCSS — Operation not permitted.
+  Browser Mode прошёл вне sandbox. Turbopack сохранил ошибку в generated cache;
+  каталог сохранён в `/tmp/eventhub-web-turbopack-20261117-2207`, после чего build
+  вне sandbox и production E2E прошли без изменения исходников. Пользовательские
+  файлы не удалялись, обход sandbox внутри тестов не добавлялся.
+
+Реализация и тесты зафиксированы в
+`14f474b1b29ecb719cbef085fa09f89dc8e0df52`.
+Обычные hooks прошли: staged format, lint и commitlint; hooks не обходились.
+README, env example, этот отчёт и tasks оформляются отдельным docs checkpoint.
+
+### Remaining для координатора
+
+Tasks теперь 11/15: закрыты 2.1, 2.4, 3.1–3.4. Открыты 3.5 и 4.1–4.3.
+Sentry browser/server SDK ещё не подключён. 4.3 оставлен до окончательной
+проверки полной конфигурации после Sentry/runtime integration, хотя текущий
+bundle и целевые проверки уже проверены.
+
+Реальный Symfony HTTPS/CORS/CSRF/API2 isolated smoke сообщил backend-владелец;
+в этом worktree он не повторялся и не считается acceptance этой версии Web.
+Backend остановлен на `692bc20fb5f73f4e4f8eaea86db33f98ee55efcb`
+(`45b9739` + `692bc20`), его 5.2 остаётся открыт до Git integration нового SSR.
+После Git integration нужны Web browser -> настоящий API и SSR текущей сессии,
+CSRF acceptance/rejection, Cookie Domain `eventhub.example.test`, CMS isolation,
+две API replicas с PostgreSQL sessions и production fixture404.
+Три публичных GET операции клиента не содержат identity/мутации; production Web
+не обращается к test-only `/_test/session`. Эти проверки требуют test harness
+на согласованной общей базе, не выдуманного production endpoint.
+Build/runtime handoff: public API с TLS port при необходимости,
+internal `http://api-http:8080`. Shared packages/Compose/root tooling — вне ownership Web.
+Спека не закрыта и не архивирована; бизнес-сценарии готовыми не объявляются.

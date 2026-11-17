@@ -1,4 +1,4 @@
-# Web: независимый фундамент
+# Web: UI, форма и request-scoped API
 
 Next.js 16.4.5, React/React DOM 19.3.1, TypeScript 7.0.2, next-intl 4.14.9,
 Tailwind 4.3.5, env-nextjs 0.13.11 и Zod 4.4.3. Проверены Node 26.13.1 и Bun 1.4.4;
@@ -6,18 +6,19 @@ app-local engines требует Node >=24. Next требует >=20.9, выбр
 входят в его peer ranges. Точные зависимости фиксирует локальный `bun.lock` worktree;
 его объединение с остальными changes выполняется последовательно.
 
-Реализованы только shell и локализация. `packages/ui`, `packages/api-client` и API
-в этом checkout отсутствуют. Здесь нет их копий, заменяющих exports, транспорта,
-форм, BFF, серверного чтения сессии или фиктивных API-маршрутов.
+Используются реальные `@eventhub/ui` и `@eventhub/api-client` из общей Git-базы
+`e34b4fc`. Техническая страница содержит RU/EN shell, форму проверки readiness
+на TanStack Form 1.33.5 + Zod и серверное чтение CSRF-контекста существующей сессии.
+Нет BFF, TanStack Query, бизнес-операций или production fixture routes.
 
 ## Запуск на хосте
 
 Из корня worktree:
 
 ```sh
-bun install --frozen-lockfile
+bun install --frozen-lockfile --ignore-scripts
 export NEXT_PUBLIC_API_URL=https://api.eventhub.example.test
-export API_INTERNAL_URL=http://api:8080
+export API_INTERNAL_URL=http://api-http:8080
 bun run --cwd apps/web dev --port 3218
 ```
 
@@ -28,10 +29,10 @@ bun run --cwd apps/web dev --port 3218
 ссылки с полноценной навигацией. Неизвестные языковые коды возвращают 404.
 
 Оба адреса обязательны и проверяются как HTTP(S) origin при build/dev и production start:
-без credentials, пути кроме `/`, query и fragment. Например, `http://api:8080`
+без credentials, пути кроме `/`, query и fragment. Например, `http://api-http:8080`
 и `https://api.eventhub.example.test/` допустимы, адрес с `/v1` — нет.
 Это согласовано с проверенным интерфейсом `@eventhub/api-client`.
-Адреса пока не используются для сетевых запросов. Публичный URL фиксируется при сборке;
+Browser вызывает публичный API напрямую. Публичный URL фиксируется при сборке;
 при запуске указывать то же значение. Внутренний URL задаётся отдельно при запуске.
 `public.ts` и `server.ts` — отдельные entry points; `server.ts` защищён `server-only`.
 Не создавать общий barrel с серверными настройками для Client Components.
@@ -62,9 +63,15 @@ bun run --cwd apps/web build
 WEB_E2E_PORT=3217 bun run --cwd apps/web test:e2e
 ```
 
-Unit-тестам не нужны env, сеть или сервер. Browser Mode использует Chromium и
-app-local Vitest-конфиг; production E2E запускает standalone server самостоятельно,
-не переиспользует занятый порт, retries выключены. Выбирать свободный `WEB_E2E_PORT`.
+Unit-тестам не нужны env, сеть или сервер. Browser Mode использует Chromium,
+реальный API-client с подменой fetch и тестовый public origin из app-local конфига.
+Production E2E запускает standalone Web и отдельный loopback upstream
+`tests/fixtures/api.ts` через Node с поддержкой TypeScript (проверен Node 26.13.1).
+SSR использует этот upstream; browser readiness подменяется через `page.route`
+с доступным JS заголовком `X-Request-ID`. Это fixture acceptance, не проверка
+настоящего CORS/CSRF/TLS Symfony. Конфиг не переиспользует занятые порты,
+retries выключены. Выбирать свободные `WEB_E2E_PORT` (3217)
+и `WEB_E2E_API_PORT` (3227).
 Установка браузера при необходимости: `bunx playwright install chromium`.
 Скриншотных baseline нет. Корневые scripts/config/hooks и общая lint-политика
 принадлежат quality; отдельный фиктивный lint script здесь не добавлен.
@@ -77,7 +84,8 @@ bunx --no-install vitest run --config apps/web/vitest.config.ts
 ```
 
 Из `apps/web` работают `bun run test:unit` и `bun run test:browser`.
-Generated `next-env.d.ts`, `.next`, test results и отчёты раннеров исключены из Git;
+Generated `next-env.d.ts`, `.next`, `.vitest`, test results и отчёты раннеров
+исключены из Git;
 Next-команды восстанавливают декларации типов при необходимости.
 
 ## Передача backend-интегратору
@@ -87,41 +95,58 @@ Next-команды восстанавливают декларации типо
 ```sh
 docker build -f apps/web/Dockerfile --target production \
   --build-arg NEXT_PUBLIC_API_URL=https://api.eventhub.example.test \
-  --build-arg API_INTERNAL_URL=http://api:8080 \
+  --build-arg API_INTERNAL_URL=http://api-http:8080 \
   -t eventhub-web-local .
 docker run --rm -p 127.0.0.1:3219:3000 \
   -e NEXT_PUBLIC_API_URL=https://api.eventhub.example.test \
-  -e API_INTERNAL_URL=http://api:8080 eventhub-web-local
+  -e API_INTERNAL_URL=http://api-http:8080 eventhub-web-local
 ```
 
 Для dev выбрать target `development`, задать те же env и порт контейнера 3000.
 Production работает пользователем `node`; контейнер слушает `0.0.0.0:3000`.
 `PORT` и `WEB_HOST` доступны для изменения listen address.
-Smoke URL `/ru` проверяет только web runtime, не доступность будущего API.
+Smoke URL `/ru` без сессионной cookie проверяет web runtime без обращения к API.
 Значения build args — адреса, не секреты. Общий Compose, HTTPS, сети и домены
 интегрирует backend change в свою продуктовую модель, этот change их не меняет.
 
-## Структура и последующая интеграция
+## Runtime-границы
 
 `app/[locale]` — тонкие routing adapters; `src/_app` — layout и стили;
-`src/_pages/technical` — композиция страницы; `src/shared` — env и i18n.
+`src/_pages/technical` — композиция, model формы и чтение контекста;
+`src/shared` — env, API factories и i18n.
 Public API страницы — `index.ts`, i18n — свой `index.ts`, env разделён по runtime.
-Пустых `entities`, `features`, `widgets` нет. Шадсн-компоненты и токены здесь не
-создаются: интеграция использует будущие реальные exports UI на Base UI.
+Пустых `entities`, `features`, `widgets` нет. Button/Input/Field и CSS импортируются
+из UI-пакета без копирования. API entry points `shared/api/browser.ts` и
+`shared/api/server.ts` разделены по runtime; общего barrel с server-only кодом нет.
 
-После поставки зависимостей остаются задачи 2.1, 2.4, 3.1–3.5, 4.1–4.3 OpenSpec.
-Формы должны использовать TanStack Form + Zod Standard Schema, с явным parse
-при transforms. Browser обращается к API напрямую; сервер использует внутренний
-origin и только allowlisted cookie текущего запроса. Общего mutable per-user
-клиента и shared cache персональных ответов быть не должно. Эти гарантии ещё
-нужно реализовать и проверить с настоящим клиентом/backend, включая двух
-пользователей, гостя, credentialed CORS, CSRF и HTTPS sibling/nested hosts.
-Sentry SDK пока не подключён. После UI-интеграции повторить layout/accessibility.
-Полная готовность web и бизнес-сценариев этим фундаментом не подтверждается.
+Форма проверяет UI-only `requestId` через Standard Schema, затем явно вызывает
+`checkSchema.parse(value)` и передаёт trimmed значение как `X-Request-ID`
+в существующий GET `/health/ready`. Это не JSON payload нового endpoint.
+Кнопка блокируется только во время запроса, поле становится readonly,
+невалидная отправка переводит фокус в поле. Problem Details переводятся в
+локальные сообщения; неизвестные поля и upstream diagnostics не показываются.
+После отказа ввод сохраняется; unmount отменяет запрос.
 
-Интерфейс API-клиента из worktree `setup-contract-codegen` проверен только для чтения:
-exports `.`, `/types`, `/schemas`, browser/server factories и compile-only consumer.
-Это уведомление о готовности интерфейса, не его перенос или передача ownership.
-Последовательная интеграция пакета, общего lockfile и проверка Next build с ним
-остаются отдельным шагом. Три текущих GET-метода не заменяют test fixtures для
-отправки данных формы и проверки персонального серверного контекста.
+Server factory создаётся на каждый запрос, читает только `eventhub_session` через
+async Next cookies и использует runtime `API_INTERNAL_URL`. Чужие cookies,
+Authorization и forwarded headers не передаются. Generated transport применяет
+`no-store` и `redirect: error`. Общего клиента, персонального кеша и static
+prerender этих маршрутов нет.
+
+Гость без cookie получает локальное состояние без CSRF-запроса: SSR не создаёт
+сессию, чью Set-Cookie нельзя безопасно передать из Server Component.
+При существующей cookie сервер проверяет `/api/csrf`, но отбрасывает token и
+Set-Cookie, сериализуя только состояние available/unavailable. Наличие CSRF
+контекста не означает authenticated identity. Текущий контракт не содержит
+операции чтения identity или мутации; Web не вызывает `/_test/session`.
+
+## Следующий checkpoint
+
+Sentry SDK пока не подключён. Реальные HTTPS/CORS/CSRF, session storage двух API
+replicas, отсутствие cookie на CMS и production fixture404 остаются отдельной
+проверкой после Git integration с backend. Его isolated smoke не заменяет E2E
+этой версии Web. Backend-параметры: публичный
+`https://api.eventhub.example.test` (с TLS port при нестандартном порте),
+внутренний `http://api-http:8080`, Cookie Domain `eventhub.example.test`.
+Финальный общий lockfile интегрирует tooling; здесь только собственные зависимости.
+Полная готовность web и бизнес-сценариев не заявляется.
