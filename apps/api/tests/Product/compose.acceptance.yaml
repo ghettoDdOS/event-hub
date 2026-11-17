@@ -1,0 +1,9 @@
+services:
+  api:
+    environment:
+      APP_ENV: test
+      APP_DEBUG: "0"
+      TEST_DATABASE_URL: ${DATABASE_URL:?required}
+  api-http:
+    volumes:
+      - ./apps/api/tests/Product/nginx-headers.conf:/etc/nginx/conf.d/acceptance.conf:ro

@@ -239,3 +239,149 @@ Quality-tooling terminal принял standalone-команды и резуль�
 
 Root hooks/scripts/lockfile и основной checkout не изменены. Общая интеграция
 не начата. Outbox, Unleash, бизнес-сценарии и полный zero-downtime не заявляются.
+
+## Product HTTPS Checkpoint На Общей Базе
+
+Дата: 2026-11-17. База `e34b4fc`, своя ветка `feat/scaffold-backend`.
+Первый локальный implementation commit: `45b9739`
+(`feat(product): подключить Web и CMS к HTTPS-модели`).
+Этот раздел обновляет интеграционный статус предыдущего standalone-отчёта;
+общий отчёт `docs/boilerplate-integration-verification.md` не переписывался.
+
+Реализованы отдельные full dev/prod layers поверх сохранённой API-only модели.
+Настоящий Web использует свой Dockerfile с root build context, публичным build/runtime
+origin и внутренним `http://api-http:8080`. CMS services наследуются через `extends`
+из app-local Compose без копирования её runtime; config test проверяет разрешённые
+пути mounts. У CMS отдельные internal network/Percona DB и четыре product volumes.
+Edge маршрутизирует TLS по трём согласованным hosts; прямые API/CMS HTTP ports сняты.
+Prod layers не включают dev layers и Web/API source bind mounts.
+
+Полный `scripts/product.sh up` не устанавливает CMS: нужны четыре уже согласованно
+восстановленных тома выбранного product project, ready marker, private settings
+и отсутствие install-started. Отсутствующий restore set отклоняется до запуска
+dependency project и без создания CMS volumes. CMS env передаёт владелец отдельно,
+лицензия не принимается, bootstrap/configure и сброс пароля не вызываются.
+Самостоятельный режим `PRODUCT_STACK=api` не требует CMS env/artifact/TLS.
+README содержит обе последовательности запуска и безопасного останова.
+
+### Проверки И Фактические Результаты
+
+- `test-product-config.sh`: exit 0. API-only dev/prod, full dev/prod,
+  положительный wrapper config, пять отрицательных host/origin/cookie cases,
+  fail-closed up без CMS restore volumes, прежняя dependency-only модель 5 services /
+  3 volumes. Конфигурационные проверки не доказывают настоящий CMS up.
+- Guard RED: wrapper принимал `API_HOST=api.unrelated.test`; после исправления
+  согласованности hosts/origins/cookie-domain этот и остальные unsafe cases отклонены.
+- После перезапуска терминалов старый exec session `40693` недоступен.
+  Конечный exit/log именно того прогона не восстановлен, его результат не засчитан.
+  Один повтор `test-isolated.sh` с постоянным логом завершился exit 0:
+  **37 tests / 232 assertions**, PHPStan max без ошибок, CS Fixer 0/37,
+  platform requirements, migration up/down/up, dev/prod cache и negative fixtures.
+  PostgreSQL stalled-startup regression прошёл в test/prod примерно за 3.03 s.
+  Лог: `/tmp/eventhub-backend-isolated-checkpoint-20261117.log`.
+  Одноразовые projects `eventhub-api-test-eventhub-api-test-066fpnrf` и его `-deps`
+  удалены собственным EXIT cleanup.
+- `test-product-https.sh`: финальный exit 0, project
+  `eventhub-product-https-alwt5d3v` и отдельный `-deps`.
+  Настоящий Web production build из общей базы, TLS с SAN трёх hosts;
+  curl проверяет сертификат через собственный `--cacert`, Chromium использует
+  isolated context с `ignoreHTTPSErrors`, без изменения системного доверия.
+  Browser acceptance написан на TypeScript (`browser.mts`) с рабочим native Node
+  runner и отдельным `tsconfig.json`; нового JavaScript test/config нет.
+- Chromium из настоящего Web origin: credentialed cross-origin CSRF context,
+  missing/wrong CSRF => 403 без изменения fixture, valid CSRF => mutation;
+  cookie Domain/Secure/HttpOnly/SameSite=Lax, отсутствие EventHub cookie как в cookie
+  selection для CMS, так и в настоящих headers навигационного запроса к CMS host;
+  CMS origin не получает credentialed CORS доступ. CMS host в этом тесте не является
+  установленной CMS: её upstream не запускается, это только boundary probe.
+- Одна cookie/token использована через два разных FPM upstream адреса.
+  Затем остановлена одна собственная API replica: сохранены session и CSRF,
+  mutation на оставшейся replica успешна. Это не два разных релиза и не SSR.
+- Расширение smoke выявило RED: после остановки replica запрос превышал 10 s
+  (project `eventhub-product-https-yliphhj3`, exit 4). Исправлен реальный
+  `apps/api/docker/nginx.conf`: FastCGI connect timeout 2 s, error/timeout failover
+  не более двух attempts, без `non_idempotent` replay после отправки POST.
+  Test override теперь добавляет только диагностический header на HTTP context,
+  а не заменяет рабочий nginx config; header не входит в production.
+- После reset только собственного dependency project API session value 2 сохранилось.
+  После обычного product down оба API volumes сохранились; после up session value 2
+  снова прочитано. Затем EXIT trap удалил только тестовые product/dependency ресурсы.
+  Финальный HTTPS лог: `/tmp/eventhub-backend-https-checkpoint-20261117.log`.
+- Targeted TypeScript typecheck, oxlint и Bash syntax checks прошли.
+  `bun install --frozen-lockfile --ignore-scripts` прошёл без изменения lockfile
+  и переустановки shared hooks.
+- Свежий standalone `test-product-smoke.sh` после FastCGI fix: exit 0.
+  Production HTTP/liveness/readiness/CSRF, fixture 404, отсутствие test-only
+  upstream header и retention двух API volumes прошли; project
+  `eventhub-api-product-nfvu28ql` и его `-deps` удалены собственным cleanup.
+  Лог: `/tmp/eventhub-backend-prod-checkpoint-20261117.log`.
+
+Технические решения сверены через Context7 с Docker Compose (`/docker/compose`:
+explicit `-f`, relative paths, project-scoped volumes), Node (`/nodejs/node/v26.0.0`:
+native erasable TypeScript, отдельный typecheck) и NGINX (`/websites/nginx_en`:
+FastCGI timeout/tries и HTTP-context add_header inheritance). В acceptance
+используются настоящие config/runtime, а не копия production location.
+
+### Что Не Принято
+
+Задачи 5.1/5.2/5.4 остаются unchecked в непроверенной части:
+
+- Нужен согласованный CMS consistent restore handoff, настоящий full dev/prod up,
+  HTTPS CMS/admin, независимая авторизация и CMS контрольные данные после dependency
+  reset и product down/up. Ни лицензия, ни установка CMS за владельца не выполнялись.
+- Нужна последовательная Git-интеграция нового Web client/SSR consumer координатором,
+  затем browser/SSR acceptance через две API replica. Текущий Web из `e34b4fc`
+  проверен как настоящий runtime, но его ещё не поставленные consumer flows не
+  подменены тестовой реализацией.
+- Dependency smoke запускал mailpit/toxiproxy без product env/CMS artifact; полная
+  бизнес/webhook foundation suite не повторялась. Состав dependency model не изменён.
+
+`apps/web`, `apps/cms`, root tooling/hooks/lockfile и чужие worktree не менялись.
+Операций над CMS/коллег volumes/env/runtime и firewall не выполнялось.
+Push/merge/master/archive и обещание полного zero-downtime в checkpoint не входят.
+
+## Исправление CMS Preflight Entrypoint
+
+Дата: 2026-11-17. Независимый pre-merge review выявил P1 в `scripts/product.sh up`.
+При существующих четырёх CMS volumes позиционные `php -r` заменяли только command,
+но сохраняли унаследованный `php-fpm -F ...` entrypoint. PHP guard не исполнялся.
+Прежний missing-volumes test завершался раньше и не покрывал эту ветку.
+Поэтому прежнее описание проверки ready/settings/install-started не являлось
+доказательством её работоспособности; настоящий full CMS up не был принят.
+
+Минимальное исправление: `run --rm -T --no-deps --entrypoint php cms-php -r ...`.
+Сам guard, CMS Compose, bootstrap и данные не менялись. Семантика entrypoint/command
+сверена через Context7 `/docker/compose`, включая официальные `compose_run.md`,
+`pkg/compose/run.go` и `cmd/compose/run.go`.
+
+Новый `bash apps/api/bin/test-product-preflight.sh` запускает настоящий product
+wrapper. CLI routing double допускает все четыре volume inspections, отдаёт
+настоящую resolved product config, а preflight передаёт настоящему Compose.
+Одноразовая модель сохраняет entrypoint/user из resolved CMS service, использует
+локальный PHP/FPM image `eventhub-scaffold-backend-php:8.5.12`, `network_mode: none`
+и только временные read-only bind mounts. Никаких настоящих CMS volumes/env,
+vendor bootstrap, установки или принятия лицензии нет. После успешного guard
+double останавливает wrapper на входе в dependency stage с отдельным exit 73;
+никакие зависимости/build/up не исполняются. Неожиданные вызовы отклоняются.
+
+Проверки:
+
+- RED до исправления: все четыре сценария отклонены с exit 64 и usage PHP-FPM,
+  а не выполненным PHP guard. Valid set не достиг dependency stage; остальные
+  не получили ожидаемые exit 2 и сообщение guard. Начальный запуск самого test
+  runner выявил неподдерживаемый `run --no-build`; флаг удалён до засчитанного RED.
+- GREEN после исправления: valid set достиг остановленного dependency stage;
+  missing ready, missing settings и install-started получили exit 2 от настоящего
+  PHP guard до dependencies. Весь targeted regression: exit 0, 4/4.
+- Свежий `bash apps/api/bin/test-product-config.sh`: exit 0, dev/prod API/full,
+  host/origin/cookie negative cases, missing-volume guard и dependency-only config.
+- `bash -n` для product wrapper, обоих новых shell fixtures и config test: exit 0.
+  `git diff --check`: exit 0.
+- Review fix/test: проверены command/entrypoint boundary, fail-closed routing,
+  отсутствие сетевого доступа/настоящих CMS mounts и project-scoped cleanup.
+  Новые JS tests/config, зависимости, root tooling и lockfile не добавлялись.
+
+Pest/PHPStan/CS Fixer и тяжёлая foundation suite в этом shell-only исправлении
+не повторялись; прежние результаты не выдаются за свежие. Настоящий CMS restore,
+full dev/prod up и сквозные 5.1/5.2/5.4 остаются открытыми. Общую integration базу
+не merge/sync; Web/CMS consumer и соседние worktree не менялись.

@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 action="${1:?Expected config/build/up/down/ps/logs/migrate/reset}"
 mode="${MODE:-dev}"
+stack="${PRODUCT_STACK:-full}"
 project="${PRODUCT_PROJECT:-eventhub-product}"
 dependency_project="${DEPENDENCY_PROJECT:-eventhub-dependencies}"
 env_file="${PRODUCT_ENV_FILE:?Set PRODUCT_ENV_FILE to a product env file}"
@@ -10,10 +11,58 @@ env_file="${PRODUCT_ENV_FILE:?Set PRODUCT_ENV_FILE to a product env file}"
 case "$mode" in dev|prod) ;; *) echo 'MODE must be dev or prod.' >&2; exit 2 ;; esac
 export DEPENDENCY_NETWORK="${DEPENDENCY_NETWORK:-${dependency_project}_default}"
 dc=(docker compose --env-file "$env_file" -p "$project" -f compose.product.yaml -f "compose.product.$mode.yaml")
+case "$stack" in
+  api) ;;
+  full)
+    cms_env_file="${CMS_ENV_FILE:?Set CMS_ENV_FILE to the owner-supplied private runtime env}"
+    dc+=(--env-file "$cms_env_file" -f compose.product.full.yaml -f "compose.product.full.$mode.yaml")
+    ;;
+  *) echo 'PRODUCT_STACK must be api or full.' >&2; exit 2 ;;
+esac
+validate() {
+  if [[ "$stack" == api ]]; then
+    "${dc[@]}" config --quiet
+    return
+  fi
+  "${dc[@]}" config --format json | jq -e '
+    .services.edge.environment as $edge |
+    .services.api.environment as $api |
+    .services.web.environment as $web |
+    ($api.WEB_ORIGIN | ltrimstr("https://" + $edge.WEB_HOST)) as $suffix |
+    ($edge.WEB_HOST | test("^eventhub\\.[a-z0-9]+([.-][a-z0-9]+)*\\.[a-z0-9]+$")) and
+    ($edge.API_HOST == ("api." + $edge.WEB_HOST)) and
+    ($edge.CMS_HOST == ("cms." + ($edge.WEB_HOST | ltrimstr("eventhub.")))) and
+    ($api.SESSION_COOKIE_DOMAIN == $edge.WEB_HOST) and
+    ($api.WEB_ORIGIN | startswith("https://" + $edge.WEB_HOST)) and
+    ($suffix | test("^(:[0-9]{1,5})?$")) and
+    ($web.NEXT_PUBLIC_API_URL == ("https://" + $edge.API_HOST + $suffix)) and
+    ($api.CMS_API_URL == ("https://" + $edge.CMS_HOST + $suffix))
+  ' >/dev/null || {
+    echo 'Product hosts/origins must use cms.<domain>.<zone>, eventhub.<domain>.<zone>, api.eventhub.<domain>.<zone> and one HTTPS port.' >&2
+    return 2
+  }
+}
 case "$action" in
-  config) "${dc[@]}" config --quiet ;;
-  build) "${dc[@]}" build ;;
+  config) validate ;;
+  build) validate; "${dc[@]}" build ;;
   up)
+    validate
+    if [[ "$stack" == full ]]; then
+      # A product start must not initialize or re-install the licensed CMS.
+      for volume in cms-database cms-core cms-upload cms-state; do
+        docker volume inspect "${project}_${volume}" >/dev/null 2>&1 || {
+          echo "Missing ${project}_${volume}; request an initialized restore set from the CMS owner." >&2
+          exit 2
+        }
+      done
+      "${dc[@]}" run --rm -T --no-deps --entrypoint php cms-php -r '
+        if (!is_file("/var/lib/eventhub-cms/ready")
+          || is_file("/var/lib/eventhub-cms/install-started")
+          || !is_file("/var/www/html/bitrix/.settings.php")) {
+          fwrite(STDERR, "CMS restore set is not ready; contact the CMS owner.\n");
+          exit(2);
+        }'
+    fi
     PROJECT="$dependency_project" ENV_FILE="${DEPENDENCY_ENV_FILE:-.env}" MODE="$mode" bash scripts/dependencies.sh up
     "${dc[@]}" build
     "${dc[@]}" up -d --wait postgres rabbitmq
@@ -22,6 +71,11 @@ case "$action" in
     fi
     "${dc[@]}" run --rm --no-deps api php bin/console doctrine:migrations:migrate --no-interaction
     "${dc[@]}" up -d api worker api-http
+    if [[ "$stack" == full ]]; then
+      "${dc[@]}" up -d cms-db cms-php
+      "${dc[@]}" up -d --wait cms-web
+      "${dc[@]}" up -d web edge
+    fi
     ;;
   migrate) "${dc[@]}" run --rm --no-deps api php bin/console doctrine:migrations:migrate --no-interaction ;;
   down) "${dc[@]}" down ;;

@@ -35,3 +35,8 @@
 - [ ] 5.2 С web-владельцем проверить настоящие браузерные CORS/CSRF/cookie и SSR через два API-экземпляра; подтвердить сохранение сессии при переключении без объявления полного zero-downtime выпуска готовым.
 - [x] 5.3 Выполнить PHPStan/CS Fixer/Pest, HTTP/client smoke и интеграции DB/queue/SMTP; передать standalone-команды tooling-владельцу и сохранить фактические результаты.
 - [ ] 5.4 В одноразовом окружении проверить запуск doubles без продуктовых env/CMS artifact, неизменный состав dependency-only config и сохранность контрольных API/CMS данных после dependency reset; проверить, что обычный product down также сохраняет тома.
+
+Checkpoint 2026-11-17 на общей базе `e34b4fc`: full dev/prod Compose, TLS edge,
+браузерная API boundary и API persistence реализованы и проверяются отдельно.
+5.1/5.2/5.4 не закрыты: нужны согласованный CMS restore handoff и Git-интеграция
+настоящего Web client/SSR consumer. Фактические результаты: `verification.md`.
