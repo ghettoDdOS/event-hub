@@ -51,6 +51,18 @@ chmod 755 "$fixture/set"
 reject 'directory must be private' verify
 chmod 700 "$fixture/set"
 verify
+reject 'Unrecognized backup provenance' bash "$support/verify-recovery-provenance.sh" "$fixture/set"
+reject 'product acceptance namespace' bash "$support/stage-product-restore.sh" --check "$fixture/set" foreign
+reject 'Explicit offline stage confirmation' bash "$support/stage-product-restore.sh" --stage \
+    "$fixture/set" eventhub-scaffold-bitrix-cms-product-acceptance-guards "$fixture/diagnostics"
+reject 'Unknown restore action' bash "$support/stage-product-restore.sh" --up "$fixture/set" \
+    eventhub-scaffold-bitrix-cms-product-acceptance-guards
+reject 'diagnostics outside the source backup' env \
+    CMS_STAGE_RESTORE_CONFIRM=eventhub-scaffold-bitrix-cms-product-acceptance-guards \
+    bash "$support/stage-product-restore.sh" --stage "$fixture/set" \
+    eventhub-scaffold-bitrix-cms-product-acceptance-guards "$fixture/set/new-diagnostics"
+[[ ! -e "$fixture/diagnostics" ]] || { echo 'FAIL: refusal created diagnostics' >&2; exit 1; }
+[[ ! -e "$fixture/set/new-diagnostics" ]] || { echo 'FAIL: refusal changed backup' >&2; exit 1; }
 
 reject 'source outside' env CMS_PROJECT_NAME=foreign CMS_ENV_FILE=/dev/null \
     bash "$support/check-recovery.sh" "$fixture/new" eventhub-scaffold-bitrix-cms-recovery-guards
