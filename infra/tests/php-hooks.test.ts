@@ -1,10 +1,12 @@
 import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -73,6 +75,30 @@ function repository(app: string) {
   expect(install.status, install.stdout + install.stderr).toBe(0);
   return dir;
 }
+
+test("running installed hooks does not resync hooks after a config edit", () => {
+  const dir = repository("api");
+  try {
+    const hook = join(dir, ".git/hooks/pre-commit");
+    const before = { contents: readFileSync(hook, "utf8"), mtime: statSync(hook).mtimeMs };
+    const config = join(dir, "lefthook.yml");
+    expect(readFileSync(config, "utf8")).toMatch(/^no_auto_install: true$/m);
+    writeFileSync(
+      config,
+      `${readFileSync(config, "utf8")}\npost-checkout:\n  commands:\n    fixture:\n      run: bun --version\n`,
+    );
+    git(dir, "add", "lefthook.yml");
+    git(dir, "commit", "-m", "test: изменить конфигурацию");
+    const result = run(dir, "git", ["commit", "--allow-empty", "-m", "test: проверить hooks"]);
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout + result.stderr).not.toContain("sync hooks:");
+    expect(readFileSync(hook, "utf8")).toBe(before.contents);
+    expect(statSync(hook).mtimeMs).toBe(before.mtime);
+    expect(existsSync(join(dir, ".git/hooks/post-checkout"))).toBe(false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test.each(["api", "cms"])(
   "installed PHP %s hook formats a real commit",
