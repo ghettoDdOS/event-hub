@@ -19,7 +19,7 @@
 - [x] 3.2 Подключить generated client и mapping Problem Details на ошибки полей/формы; проверить успех, validation error и временный отказ через fixture-upstream без новых production business endpoints.
 - [x] 3.3 Реализовать отдельные browser/server factories клиента с публичным/внутренним адресом и allowlist сессионной cookie; проверить unit-тестом отсутствие глобального per-user состояния и передачи посторонних headers.
 - [x] 3.4 Настроить server-only получение контекста без общего кеша; подтвердить production E2E двух параллельных пользователей и гостя с тестовым API fixture.
-- [ ] 3.5 Предусмотреть опциональный Sentry browser/server SDK без обязательного DSN; проверить build/start и тесты с выключенной интеграцией.
+- [x] 3.5 Предусмотреть опциональный Sentry browser/server SDK без обязательного DSN; проверить build/start и тесты с выключенной интеграцией.
 
 ## 4. Runtime-интеграция
 

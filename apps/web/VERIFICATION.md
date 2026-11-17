@@ -322,3 +322,96 @@ CSRF acceptance/rejection, Cookie Domain `eventhub.example.test`, CMS isolation,
 Build/runtime handoff: public API с TLS port при необходимости,
 internal `http://api-http:8080`. Shared packages/Compose/root tooling — вне ownership Web.
 Спека не закрыта и не архивирована; бизнес-сценарии готовыми не объявляются.
+
+## Опциональный Sentry checkpoint
+
+Дата: 2026-11-18. Исходная общая база
+`98f236e87bf23e5b5afd4c6baad475023c598212`, ветка `feat/scaffold-web`.
+OpenSpec apply: schema `spec-driven`, работа ограничена задачей 3.5.
+Согласованный design сохранён; runtime tasks 4.1–4.3 здесь не закрываются.
+Реальная HTTPS Web/API acceptance уже PASS по разделу «Вторая интеграция» в
+`docs/boilerplate-integration-verification.md`; она не повторялась, как и
+foundation/Compose проверки.
+
+### Реализация и границы
+
+- Точная единственная прямая зависимость: `@sentry/nextjs` 11.14.0, MIT.
+  npm peer range допускает Next 16 и React 19; Node 26.13.1 подходит engines.
+  Изменены только `apps/web`, собственные tasks/report и механический `bun.lock`.
+- Прочитаны `apps/web/AGENTS.md`, installed Next guides/reference для
+  instrumentation/server/client/global-error. Context7 вне sandbox: сначала
+  library, затем два docs-запроса к `/getsentry/sentry-docs` о manual setup
+  и build options; всего три команды. SDK typings 11.14.0 уточнили
+  `dataCollection` вместо устаревшего `sendDefaultPii`, без type casts.
+- Browser: `instrumentation-client.ts` загружает app-owned monitoring entry.
+  Только непустой trimmed `NEXT_PUBLIC_SENTRY_DSN` запускает dynamic SDK import.
+  Включается только global handlers integration, React global-error capture
+  ждёт готовности SDK. Отказ optional chunk перехватывается. Native errors
+  до завершения async import могут быть пропущены; hydration не блокируется.
+- Node: `instrumentation.ts` создаёт SDK только с непустым runtime `SENTRY_DSN`.
+  `onRequestError` передаёт ошибки Next/RSC стандартному SDK hook.
+  Edge/proxy не инструментирован. Глобальный персональный context не добавлен.
+- Общая typed error-only policy отключает default integrations, client reports,
+  trace propagation, user info, cookies, HTTP headers/body, query params,
+  stack locals/source context. Tracing sampling не задаётся; replay, sessions,
+  profiling, logs и metrics не подключены. Сообщения/stack ошибок не являются
+  автоматически безопасными: перед реальным opt-in нужен data-policy review.
+- Нет Sentry build wrapper, upload source maps, tunnel, auth token, project/org,
+  обязательного аккаунта или сервиса. `.env.example` содержит только пустые
+  optional значения; Dockerfile принимает пустой по умолчанию browser build arg.
+  Compose/root tooling/shared пакеты не менялись.
+
+### Проверки
+
+Реальные или фиктивные DSN для отправки не задавались. Enabled wiring unit
+использует только module double и невалидную строку `unit-only-no-transport`,
+которая никогда не достигает настоящего SDK/transport. Production build/start
+выполнялись с `SENTRY_DSN=` и `NEXT_PUBLIC_SENTRY_DSN=`.
+
+| Проверка                         | Результат                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| Frozen install до изменений      | 487 installs / 738 packages, no changes, `--ignore-scripts`                                 |
+| Установка Sentry                 | `bun install --ignore-scripts`, 47 packages installed; hooks не переустанавливались         |
+| Финальный frozen install         | 523 installs / 816 packages, no changes, `--ignore-scripts`                                 |
+| Структурная сверка lock с backup | Только workspace `apps/web`, 80 новых package records; 0 изменений/удалений прежних records |
+| Собственный config из root cwd   | 59/59: 51 unit + 8 Chromium browser, 7 файлов, 1.84 с                                       |
+| App Browser Mode                 | 8/8, 2 файла, 2.82 с                                                                        |
+| Production build                 | exit 0, standalone + env validator, locale routes остаются dynamic                          |
+| Typecheck после build            | exit 0, Next typegen + TypeScript                                                           |
+| Production start/hydration E2E   | 16/16, desktop/mobile, 4.4 с, 2 workers, 0 retries/skips                                    |
+| Format / lint / diff check       | exit 0, 56 форматируемых app-файлов                                                         |
+| Browser bundle scan              | Нет private origin, server DSN access или fixture/unit sentinels                            |
+
+Десять новых unit cases проверяют absent/empty/whitespace DSN без SDK load,
+trimmed opt-in и единственную browser init, React capture после init,
+отказ chunk, error-only privacy options, Node request hook и Edge guard.
+SDK заменён только на внешней границе; доставки событий эти тесты не доказывают.
+Новый production сценарий на обоих viewport запрещает любые внешние browser
+requests, подтверждает validation после hydration, отсутствие SDK global и
+pageerrors. Существующие RU/EN, формы и request-scoped SSR fixtures прошли.
+Новых production fixture routes и screenshot baselines нет.
+
+Сначала новые unit упали из-за отсутствующей реализации. Затем typecheck
+выявил несовместимые legacy options и лишнее поле Next context; исправлено по
+installed typings. Два policy assertions перед исправлением были красными.
+Ручная мутация browser DSN guard дала ожидаемые 4 failed / 47 passed;
+guard восстановлен, финальные 59/59 снова прошли. Это focused sensitivity
+check, не Stryker score. Первый format check выявил один новый файл;
+formatter применён, итоговый check зелёный.
+
+Lock backup: `/tmp/eventhub-web-before-sentry-20261118.bun.lock`.
+Никаких чужих lockfiles, private env или артефактов в staged diff не переносится.
+Пользовательские `.vitest` файлы сохранены. В Playwright остаётся прежнее
+FORCE_COLOR/NO_COLOR warning. Dependency vulnerability audit, реальная доставка
+Sentry events и включённый production monitoring не проверялись.
+Независимый агент не запускался; собственное code/diff review выполнено.
+
+Задача 3.5 закрыта: OpenSpec 12/15, оставлены 4.1–4.3 для отдельной сверки
+координатором. Нет push, merge в master или архивирования спеки.
+
+Implementation checkpoint:
+`84065e73ee9c943223d50b38cba96c57af35cc8d`.
+Обычные staged format/lint и commitlint hooks прошли, не обходились.
+После уточнения языка стандартного Next global-error fallback повторены
+production build и весь disabled E2E: 16/16, 4.4 с. Tasks/report/README и пустые
+optional env значения фиксируются отдельным документационным коммитом.
