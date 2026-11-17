@@ -1,4 +1,19 @@
 services:
+  web:
+    environment:
+      API_INTERNAL_URL: http://ssr-observer:8080
+  ssr-observer:
+    image: ${WEB_IMAGE:?required}
+    entrypoint: [node]
+    command: [/observer.mts]
+    volumes:
+      - ./apps/api/tests/Product/ssr-observer.mts:/observer.mts:ro
+    ports:
+      - "127.0.0.1::8080"
+    networks: [edge]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
   api:
     environment:
       APP_ENV: test

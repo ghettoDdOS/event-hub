@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 
 import { chromium } from "playwright";
 
 const port = process.env.HTTPS_PORT;
 assert.ok(port, "HTTPS_PORT is required");
+const observer = process.env.SSR_OBSERVER_URL;
+assert.ok(observer, "SSR_OBSERVER_URL is required");
 const web = `https://eventhub.example.test:${port}`;
 const api = `https://api.eventhub.example.test:${port}`;
 const cms = `https://cms.example.test:${port}`;
@@ -144,6 +147,28 @@ try {
   assert.throws(() => assertPublicHtml(independent.token, []));
   const secondSession = (await second.cookies(api)).find((cookie) => cookie.name === session.name);
   assert.ok(secondSession && secondSession.value !== session.value, "sessions must be independent");
+  for (const [currentPage, cookie] of [
+    [page, session],
+    [secondPage, secondSession],
+  ] as const) {
+    assert.equal((await fetch(`${observer}/_observer/records`, { method: "DELETE" })).status, 200);
+    const response = await currentPage.reload();
+    assert.ok(response);
+    await currentPage.getByText("CSRF context is available.", { exact: true }).waitFor();
+    assertPublicHtml(await response.text(), [session.value, secondSession.value]);
+    const traced = await (await fetch(`${observer}/_observer/records`)).json();
+    assert.equal(traced.length, 1);
+    assert.equal(
+      traced[0].session,
+      createHash("sha256").update(`${cookie.name}=${cookie.value}`).digest("hex"),
+      "each individual SSR must forward its own session",
+    );
+  }
+  const reset = await fetch(`${observer}/_observer/records`, { method: "DELETE" });
+  assert.equal(reset.status, 200);
+  await context.addCookies([
+    { name: "cms_private", value: "must-not-forward", url: web, secure: true },
+  ]);
   const reloaded = await Promise.all([page.reload(), secondPage.reload()]);
   await Promise.all([
     page.getByText("CSRF context is available.", { exact: true }).waitFor(),
@@ -153,6 +178,59 @@ try {
     assert.ok(rendered);
     assertPublicHtml(await rendered.text(), [session.value, secondSession.value]);
   }
+  const observations = await fetch(`${observer}/_observer/records`);
+  assert.equal(observations.status, 200);
+  const traced: {
+    session: string;
+    cookieNames: string[];
+    status: number;
+    instance: string | null;
+  }[] = await observations.json();
+  assert.equal(traced.length, 2, "each SSR request must reach the real API without shared cache");
+  const expected = [session, secondSession].map((cookie) =>
+    createHash("sha256").update(`${cookie.name}=${cookie.value}`).digest("hex"),
+  );
+  assert.deepEqual(traced.map((record) => record.session).sort(), expected.sort());
+  for (const record of traced) {
+    assert.deepEqual(
+      record.cookieNames,
+      ["eventhub_session"],
+      "SSR must forward only the allowed cookie",
+    );
+    assert.equal(record.status, 200, "the real API must accept each SSR context");
+  }
+  const guest = await browser.newContext({ ignoreHTTPSErrors: true });
+  const guestPage = await guest.newPage();
+  await guestPage.goto(`${web}/en/technical`);
+  await guestPage.getByText("No existing session.", { exact: true }).waitFor();
+  assert.equal(
+    (await (await fetch(`${observer}/_observer/records`)).json()).length,
+    2,
+    "guest SSR must not reuse a user's context or call the API",
+  );
+  await guest.close();
+  assert.equal((await fetch(`${observer}/_observer/records`, { method: "DELETE" })).status, 200);
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await page.reload();
+    await page.getByText("CSRF context is available.", { exact: true }).waitFor();
+  }
+  const routed: typeof traced = await (await fetch(`${observer}/_observer/records`)).json();
+  assert.equal(routed.length, 10);
+  for (const record of routed) {
+    assert.equal(
+      record.session,
+      createHash("sha256").update(`${session.name}=${session.value}`).digest("hex"),
+    );
+    assert.equal(record.status, 200);
+    assert.ok(record.instance);
+  }
+  assert.equal(
+    new Set(routed.map((record) => record.instance)).size,
+    2,
+    "SSR must use the same session through both API instances",
+  );
+  assert.ok(process.env.ACCEPTANCE_BROWSER_STATE);
+  await context.storageState({ path: process.env.ACCEPTANCE_BROWSER_STATE });
   const firstValue = await page.evaluate(async (api) => {
     const response = await fetch(`${api}/_test/session`, { credentials: "include" });
     return response.json();

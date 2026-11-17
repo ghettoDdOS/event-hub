@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 test_root="$(mktemp -d /tmp/eventhub-product-https-XXXXXXXX)"
 project="$(basename "$test_root" | tr '[:upper:]' '[:lower:]')"
@@ -20,6 +21,7 @@ export HTTPS_PORT="${ACCEPTANCE_HTTPS_PORT:-18443}"
 export WEB_ORIGIN="https://eventhub.example.test:$HTTPS_PORT"
 export NEXT_PUBLIC_API_URL="https://api.eventhub.example.test:$HTTPS_PORT"
 export CMS_API_URL="https://cms.example.test:$HTTPS_PORT"
+export ACCEPTANCE_BROWSER_STATE="$test_root/browser-state.json"
 export API_HTTP_PORT=0 GATEWAY_PORT=0 PARTNER_PORT=0 MAILPIT_UI_PORT=0 SMTP_PORT=0 TOXIPROXY_API_PORT=0
 dc=(docker compose --env-file apps/api/.env.product.example --env-file apps/api/.env.product-full.example
   -p "$project" -f compose.product.yaml -f compose.product.dev.yaml
@@ -41,7 +43,8 @@ printf 'Disposable projects (cleanup only these): %s %s\n' "$project" "$deps"
 "${dc[@]}" up -d --wait postgres rabbitmq
 "${dc[@]}" run --rm -T --no-deps api composer install --no-interaction --prefer-dist
 "${dc[@]}" run --rm -T --no-deps api php bin/console doctrine:migrations:migrate --no-interaction
-"${dc[@]}" up -d api api-http web edge
+"${dc[@]}" up -d api api-http ssr-observer web edge
+export SSR_OBSERVER_URL="http://$("${dc[@]}" port ssr-observer 8080)"
 curl_api=(curl --noproxy '*' --cacert "$TLS_CERT_FILE" --resolve "api.eventhub.example.test:$HTTPS_PORT:127.0.0.1" --silent --show-error)
 for attempt in {1..60}; do
   if "${curl_api[@]}" --fail "$NEXT_PUBLIC_API_URL/health/ready" >/dev/null; then break; fi
@@ -65,9 +68,11 @@ for attempt in {1..20}; do
 done
 [[ "$(sort -u "$test_root/upstreams" | wc -l)" == 2 ]]
 printf 'Session survived routing through two API instances.\n'
-first_api="$("${dc[@]}" ps -q api | head -n 1)"
+first_api="$("${dc[@]}" ps -q api)"
+first_api="${first_api%%$'\n'*}"
 [[ -n "$first_api" ]]
 docker stop "$first_api" >/dev/null
+node --experimental-strip-types apps/api/tests/Product/browser-after-failover.mts
 "${curl_api[@]}" --fail --max-time 10 -b "$test_root/cookies" \
   -H "Origin: $WEB_ORIGIN" -H "X-CSRF-Token: $token" \
   -X POST "$NEXT_PUBLIC_API_URL/_test/session" | jq -e '.updated == true'
@@ -84,4 +89,4 @@ PROJECT="$deps" ENV_FILE=.env.example MODE=dev bash scripts/dependencies.sh rese
 "${curl_api[@]}" --fail --retry 20 --retry-delay 1 --retry-connrefused \
   -b "$test_root/cookies" "$NEXT_PUBLIC_API_URL/_test/session" | jq -e '.value == 2'
 printf 'API control data survived dependency reset and ordinary product down/up.\n'
-printf 'SSR CSRF context is verified, not authenticated identity; CMS restore/admin/persistence remain separate gates.\n'
+printf 'SSR session forwarding is observed against the real API, not authenticated identity; CMS remains a separate gate.\n'
