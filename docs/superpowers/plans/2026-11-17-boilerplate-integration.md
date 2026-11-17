@@ -52,3 +52,25 @@ integration worktree выполняет только координатор; в�
 feature-worktree после получения общей базы.
 
 Результаты сборки и границы acceptance: `docs/boilerplate-integration-verification.md`.
+
+## Вторая Итерация
+
+- [x] Выполнено независимое review checkpoints tooling, Web, CMS и backend.
+- [x] Исправлен и повторно проверен настоящий CMS preflight entrypoint.
+- [x] Четыре checkpoints объединены в integration без конфликтов.
+- [x] Подключены реальные HTTPS/preflight runners и fail-fast regressions.
+- [x] Проверены настоящий Web/API HTTPS, guest / two-session SSR CSRF context,
+      generated client формы, cookie boundary, replicas и сохранность API.
+- [x] Повторены frozen install, сборки, typechecks, package-local тесты,
+      targeted infra, lint, contracts, freshness и PHP unit / format checks.
+- [x] Проверен read-only pre-push; записан фактический отказ на CMS runtime,
+      а не заявлен успешный общий pipeline.
+- [ ] Владелец подготовил собственный CMS runtime / private env / `_test` DB
+      для объединённого checkout и повторил CMS PHP-проверки.
+- [ ] Согласовано окно без одновременных CMS copies; выполнена общая
+      CMS HTTPS / admin / persistence acceptance.
+- [ ] Устранён foundation Docker-to-host webhook timeout и повторён full check.
+- [ ] Владельцы получили вторую общую базу после проверки idle / clean состояния.
+
+Последние четыре пункта остаются открытыми, не подменяются успешными отдельными
+smoke и не разрешают merge в master / архивирование всех changes.
