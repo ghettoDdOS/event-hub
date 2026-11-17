@@ -293,3 +293,37 @@ node_modules, временные probes/bundles, логи и backup в комм�
 это не доказательство выполнения будущих quality hooks. Целевые gates выше
 были выполнены явно. После docs-коммита работа останавливается на checkpoint,
 интеграцию через отдельный worktree выполняет координатор.
+
+## Сверка общей интеграции, 2026-11-18
+
+Проверена integration-база `98f236e87bf23e5b5afd4c6baad475023c598212`:
+последняя секция `docs/boilerplate-integration-verification.md` за 17 ноября,
+реальные consumers, тесты и финальные `/tmp`-логи. Прежнее ожидание
+подтверждения Web и подключения root quality в разделах выше снято.
+
+- **1.3:** source OpenAPI 3.1.1 содержит все три технические операции;
+  Web использует публичный generated client для browser readiness и SSR CSRF,
+  backend Node smoke вызывает все три операции с runtime validation.
+  Финальные `/tmp/eventhub-integration-api-prod-20261117.log` и
+  `/tmp/eventhub-integration-https-final-20261117.log` подтверждают production
+  HTTP smoke и настоящую Web/API форму, SSR, CORS/CSRF/cookie boundaries.
+  Сверены исполняемые `apps/api/tooling/client-smoke.mjs` и
+  `apps/api/tests/Product/browser.mts`, без новой Markdown-копии контракта.
+  `git diff --exit-code 45e1660..HEAD -- packages/contracts/payment-gateway
+  packages/contracts/partner-api` вернул 0: контракты дублёров не изменены.
+- **4.2:** root scripts подключают Redocly, workspace typechecks, unit и
+  read-only freshness. Общий integration report подтверждает format/lint,
+  typecheck, 100 unit tests, три Redocly API с прежними 17 ignores и актуальные
+  23 generated-файла. Tests пакета проверяют transport/генерацию, не копию YAML.
+
+Независимо 18 ноября выполнены focused root unit UI/API-client: 46/46 в пяти
+файлах, включая все 40 client tests и negative freshness/reproducibility cases;
+discovery нашёл три client unit-файла ровно по одному разу. Root
+`bun run generate:check` прошёл: validation и все 23 generated-файла актуальны.
+Эти прогоны не изменили tracked source/generated/lock. Docker/browser/HTTPS,
+полный foundation и общий pre-push повторно не запускались.
+
+Закрытие 4.2 подтверждает перечисленные package/JS/contract проверки по
+отдельности, не зелёный `check:push`: его последний результат остаётся exit 1
+на CMS `lint:php`. Полный `check`, CMS acceptance и foundation host-webhook
+timeout остаются открытыми внешними gates. Коммиты/архивирование не выполнялись.

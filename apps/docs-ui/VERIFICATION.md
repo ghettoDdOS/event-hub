@@ -238,3 +238,34 @@ Next.js production и итоговая интеграция проверяютс
 SSR здесь — `renderToStaticMarkup` в Node, не Next/RSC hydration/E2E.
 Скриншотные тесты, screen reader аудит и полный Stryker не выполнялись.
 Push, merge и закрытие/архивирование OpenSpec не выполняются.
+
+## Сверка общей интеграции, 2026-11-18
+
+Проверена integration-база `98f236e87bf23e5b5afd4c6baad475023c598212`.
+Источники общей evidence: последняя секция
+`docs/boilerplate-integration-verification.md` за 17 ноября и фактические логи;
+прежнее ожидание поставки Web/root tooling в разделах выше снято.
+
+- **3.4:** root Vitest подключает package configs и исключает их из fallback.
+  Package-прогоны 6 unit / 15 stories описаны выше; общий integration-прогон
+  содержит 100 unit и 23 browser/Storybook tests. Свежий discovery 18 ноября
+  находит два UI unit-файла и пять stories ровно по одному разу, в проектах
+  `ui:unit` и `docs-ui:storybook (chromium)`, без отдельной копии stories.
+- **4.1:** Web импортирует публичные Button/Input/Field source exports и
+  `@eventhub/ui/styles.css`. Production fixture E2E 14/14 проверяют ввод,
+  ошибки, pending/retry, CSS, клавиатурный фокус и отсутствие page errors.
+  Финальный `/tmp/eventhub-integration-https-final-20261117.log` подтверждает
+  форму и request-scoped SSR настоящего production Web против реального API;
+  `apps/api/tests/Product/browser.mts` проверяет успешное действие формы и
+  отсутствие hydration/page errors. Это не подмена Next проверкой Storybook.
+- **4.2:** общий integration report подтверждает root format/lint/typecheck,
+  unit/browser, статические Storybook/Next builds и frozen install без изменения
+  объединённого lockfile. Переданные manifests/зависимости уже в общей Git-базе.
+  Лог `/tmp/eventhub-ui-review-fix-build.log` отдельно сохраняет package build.
+
+Независимо 18 ноября выполнен только focused root unit для UI/API-client:
+46/46 в пяти файлах, включая все 6 UI tests; discovery не запускает браузер.
+Browser/build/HTTPS повторно не запускались. Общий `check:push` остаётся красным
+на `lint:php` из-за CMS runtime; полный `check` не подтверждён. Закрытие UI-задач
+не закрывает CMS acceptance или известный foundation host-webhook timeout.
+Новые файлы, коммиты и изменения приложений/lock/hooks не создавались.

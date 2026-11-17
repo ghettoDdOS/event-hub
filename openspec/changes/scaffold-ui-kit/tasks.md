@@ -17,9 +17,9 @@
 - [x] 3.1 Подтвердить совместимость Storybook Vitest addon с Vitest 5.1.0 и браузерным provider до фиксации зависимостей; проверить запуск хотя бы одной interaction story без downgrade общего раннера.
 - [x] 3.2 Добавить истории-проверки доступного имени поля, ошибок, ввода и disabled Button; выполнить их в Vitest Browser Mode.
 - [x] 3.3 Добавить keyboard/focus/close/return-focus проверки Dialog и автоматический a11y-аудит применимых состояний; подтвердить browser-suite без screenshot assertions.
-- [ ] 3.4 Подключить package-local suite к общим quality-командам без дублирования истории вторым тестом; подтвердить запуск из package и root.
+- [x] 3.4 Подключить package-local suite к общим quality-командам без дублирования истории вторым тестом; подтвердить запуск из package и root.
 
 ## 4. Интеграция
 
-- [ ] 4.1 После появления web подтвердить реальные source exports, стили и интерактивность UI в Next.js production build/start; не заменять это успехом Storybook.
-- [ ] 4.2 Проверить format/lint/typecheck/unit/browser и статическую сборку docs-ui, передать manifests/lockfile изменения владельцу tooling и сохранить фактический результат.
+- [x] 4.1 После появления web подтвердить реальные source exports, стили и интерактивность UI в Next.js production build/start; не заменять это успехом Storybook.
+- [x] 4.2 Проверить format/lint/typecheck/unit/browser и статическую сборку docs-ui, передать manifests/lockfile изменения владельцу tooling и сохранить фактический результат.

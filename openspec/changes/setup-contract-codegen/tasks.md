@@ -4,7 +4,7 @@
 
 - [x] 1.1 Повторно проверить официальные Kubb v5 packages/engine/peer dependencies, закрепить точную OpenAPI 3.1.x patch-версию и проверить генерацию используемых конструкций на минимальном временном примере, включая runtime validation вариантов 200/204; сохранить конкретные результаты отдельно от исторического отчёта 3.2 и остановиться при несовместимости без скрытой смены версии контракта.
 - [x] 1.2 Описать технический EventHub API на проверенной версии OpenAPI 3.1.x, cookie/CSRF и RFC 9457 extensions в `packages/contracts/eventhub/openapi` с многофайловым Redocly layout и coverage требований; подключить root в существующий Redocly, подтвердить config/lint/bundle нового API и lint всех трёх API без применения ограниченного OAS 3.2 workflow навыка openapi к OAS 3.1.
-- [ ] 1.3 Согласовать технические operations с backend/web через сам OpenAPI, без Markdown-копии payload/path table; подтвердить наличие контрактов liveness/readiness/CSRF и неизменность контрактов дублёров.
+- [x] 1.3 Согласовать технические operations с backend/web через сам OpenAPI, без Markdown-копии payload/path table; подтвердить наличие контрактов liveness/readiness/CSRF и неизменность контрактов дублёров.
 
 ## 2. Пакет и генерация
 
@@ -23,4 +23,4 @@
 ## 4. Интеграция
 
 - [x] 4.1 После поставки технического Symfony API выполнить клиентский smoke реальных liveness/readiness/CSRF responses и подтвердить runtime validation.
-- [ ] 4.2 Подключить package-команды к quality change и проверить format/lint/typecheck/unit, Redocly и generate:check; не добавлять тесты, вручную повторяющие структуру OpenAPI.
+- [x] 4.2 Подключить package-команды к quality change и проверить format/lint/typecheck/unit, Redocly и generate:check; не добавлять тесты, вручную повторяющие структуру OpenAPI.
