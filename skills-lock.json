@@ -130,6 +130,13 @@
       "skillPath": "skills/engineering/codebase-design/SKILL.md",
       "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8"
     },
+    "config": {
+      "source": "kubb-labs/kubb",
+      "commit": "3dbf78c47b44175c2aba677fde8602b224072d48",
+      "sourceType": "github",
+      "skillPath": "tools/claude/skills/config/SKILL.md",
+      "computedHash": "3cf205958bb8b7603321ea8713a18326c205ff8a4fb3dbf2ac623b415666c0ad"
+    },
     "context-engineering": {
       "source": "addyosmani/agent-skills",
       "commit": "39b723ceebf81474d0557c1fecd01eddab585563",
@@ -176,6 +183,13 @@
       "sourceType": "git",
       "skillPath": "backend/doctrine-queries/SKILL.md",
       "computedHash": "803817d311c5cfdb151ee497659a8fc1a3594098fd453c344f3bcbf0c4ea9e0b"
+    },
+    "feature-sliced-design": {
+      "source": "feature-sliced/skills",
+      "commit": "5e95aaebb84541742686e56352b7569acf4306f1",
+      "sourceType": "github",
+      "skillPath": "feature-sliced-design/SKILL.md",
+      "computedHash": "1e0cac31c1e579545f055b6585ada1a3d75ee5ed91052addc6e9a49ec63d674b"
     },
     "frontend-design": {
       "source": "anthropics/skills",
@@ -271,6 +285,13 @@
       "skillPath": "shared/openapi/SKILL.md",
       "computedHash": "41c9f2d8bc8cec423913db525350cc51815bbd6e345a72d7620e6271bf2ea946"
     },
+    "output": {
+      "source": "kubb-labs/kubb",
+      "commit": "3dbf78c47b44175c2aba677fde8602b224072d48",
+      "sourceType": "github",
+      "skillPath": "tools/claude/skills/output/SKILL.md",
+      "computedHash": "717b1846ff3ac295d110e2b37442331719820a43d5a7d8e863f9a0747bc05585"
+    },
     "performance-optimization": {
       "source": "addyosmani/agent-skills",
       "commit": "39b723ceebf81474d0557c1fecd01eddab585563",
@@ -291,6 +312,13 @@
       "sourceType": "github",
       "skillPath": "skills/requesting-code-review/SKILL.md",
       "computedHash": "32bcc25e8c3315d0150f646ee0067c9d4bfbc7719c34012db9c202e17cce8a14"
+    },
+    "shadcn": {
+      "source": "shadcn-ui/ui",
+      "commit": "968d8cb9dc42ae5d52e8fd356cf84596ec832a26",
+      "sourceType": "github",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "computedHash": "388962d16c7a4f13aaeee0d8f128e50a87df8553d42ef7988c39c0e1c74a40e8"
     },
     "symfony-security-review": {
       "source": "git@gitlab.w6p.ru:webpractik/skills.git",
