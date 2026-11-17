@@ -23,5 +23,12 @@
 
 - [x] 4.1 Настроить собственный Composer/Pest project для выбранной CMS PHP, отдельные Unit/Integration suites и тестовую CMS DB; подтвердить запуск без зависимости от PHP-версии API.
 - [x] 4.2 Подключить PHPStan с проверенными типами/bootstrap и CS Fixer для собственного кода, исключая ядро; проверить обнаружение ошибки собственного кода без глобальных suppressions.
-- [ ] 4.3 Передать Composer/workspace scripts tooling-владельцу и проверить PHPStan/CS Fixer/Pest из app cwd и общих команд.
+- [x] 4.3 Передать Composer/workspace scripts tooling-владельцу и проверить PHPStan/CS Fixer/Pest из app cwd и общих команд.
 - [ ] 4.4 После общей Compose-интеграции подтвердить HTTPS CMS host, отдельную авторизацию и отсутствие cookie EventHub на CMS; проверить чистую установку и повторный запуск полного окружения.
+
+Сверка 2026-11-18: реальные app-local и общие PHP-команды прошли на общей базе
+из CMS worktree с собственным runtime, private env и `/app` mount.
+Integration Pest 3/23, безопасный Runtime HTTP-файл 2/10 и root check:push
+не подменяют полный Runtime suite или product acceptance. В integration cwd
+собственная CMS пока не подготовлена. Результаты и ограничения:
+`apps/cms/research/verification.md`, `docs/boilerplate-integration-verification.md`.

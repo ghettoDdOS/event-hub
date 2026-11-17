@@ -287,17 +287,47 @@ SHA-256 остался `fc8243ba919f3f0089029a1259371a1c05eba66fdd5eba7a9372b5aa
 Проверка diff и типовых credential/private-key patterns не выявила секретов
 или временных artifacts в checkpoint. Тяжёлый foundation host-webhook не повторялся.
 
+## Сверка Read-Only Проверки 18 Ноября
+
+После интеграции `98f236e` HTTPS/preflight runners подключены к root full check;
+пять command regressions подтверждают порядок и остановку до fixture E2E при
+ошибке HTTPS. Focused infra/tooling/hook suite повторён: 45/45, восемь файлов.
+Настоящие Web/API HTTPS и API isolated suite выполнены координатором отдельно;
+это не объявление зелёного полного pipeline.
+
+Повторный `check:push` из integration cwd вернул exit 1 на `lint:php`: отсутствует
+собственный `CMS_ENV_FILE`. SHA-256 всех tracked/nonignored source-файлов и
+staged index до/после совпали. Лог: `/tmp/eventhub-check-push-20261118.log`.
+Это закрывает требование 2.5 о ненулевом отказе без изменений, но не общий DoD.
+Это не использует чужой runtime и не ослабляет guards.
+
+На общей базе `98f236e` CMS-владелец выполнил настоящий `check:push` из своего
+cwd с собственным CMS runtime и правильным `/app` mount: exit 0, root unit
+100/100, browser/Storybook 23/23, реальные API/CMS PHPStan/unit и PHP format-check.
+App-local CMS Integration Pest 3/23 и безопасный HTTP-файл 2/10 также прошли;
+BootstrapTest не выполнялся. Этот результат закрывает 3.1 вместе с регрессиями
+отсутствующего mandatory script, но не подтверждает CMS runtime в integration cwd.
+Sentry и новые SSR tests в тот baseline ещё не входили; их результаты отдельно
+указаны в общем integration report.
+
+Финальный повтор в собственном CMS cwd после FF до общей `bc1c1b0` включил
+Sentry и SSR acceptance-файлы: frozen install и весь `check:push` exit 0,
+unit 110/110, browser/Storybook 23/23, настоящие API/CMS PHPStan/unit и
+CS Fixer 37/26. Source/index/locks/hooks fingerprints не изменились.
+Лог: `/tmp/eventhub-final-common-prepush-20261118.log`, mode 0600.
+Полный check и CMS product/runtime gate этим не закрываются.
+
 ### Оставшиеся Требования
 
-OpenSpec **9/13**: закрыты дополнительно **2.2** (реальные PHP hooks) и **3.2**
-(общий lock из интеграции, подтверждён frozen install без изменения).
-Открыты **1.3**, **2.5**, **3.1**, **3.3**: foundation integration blocker,
-реальный CMS PHPStan/integration/runtime и общий runtime-dependent check.
+OpenSpec **11/13**: дополнительно подтверждены **2.5** (read-only отказ) и
+**3.1** (настоящие общие команды на собственном runtime владельца).
+Открыты **1.3** и **3.3**: foundation integration blocker и оставшаяся
+CMS product/runtime acceptance. Частичный успех не закрывает весь согласованный набор.
 Полный check целиком не запускался и зелёным не объявляется.
 
-Backend HTTPS full runner ещё не передан через Git. Его root wiring и общая
-Web/API/CMS HTTPS acceptance **не выполнены**. Подключённые API-only HTTP smoke
-и Web fixture E2E это требование не подменяют; заглушки acceptance нет.
+Backend HTTPS runner передан через Git и подключён к full check с fail-fast
+regressions. Настоящий Web/API HTTPS с SSR, двумя replicas и failover прошёл;
+CMS не запускалась, её HTTPS/admin/persistence остаются открытым gate.
 История с 13 импортированными long-body commits не переписывалась, правила
 commitlint не ослаблялись. Новые checkpoint commits выполняются с действующими
 pre-commit/commit-msg hooks. Push, merge, master и архивирование не выполняются.

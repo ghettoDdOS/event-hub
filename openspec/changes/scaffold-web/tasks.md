@@ -23,6 +23,13 @@
 
 ## 4. Runtime-интеграция
 
-- [ ] 4.1 После поставки backend выполнить production-web E2E против Symfony test-окружения по HTTPS на согласованных sibling/nested hosts; подтвердить прямой browser API, credentialed CORS, CSRF acceptance/rejection и отсутствие cookie на CMS.
-- [ ] 4.2 Проверить SSR текущей сессии против реального API и отсутствие session/error fixture routes в production-конфигурации сервисов; подтвердить изоляцию двух пользователей.
-- [ ] 4.3 Проверить browser bundle на отсутствие server secrets/internal URL, format/lint/typecheck/unit/browser/E2E и передать package-команды tooling-владельцу; результаты документировать без объявления business flows готовыми.
+- [x] 4.1 После поставки backend выполнить production-web E2E против Symfony test-окружения по HTTPS на согласованных sibling/nested hosts; подтвердить прямой browser API, credentialed CORS, CSRF acceptance/rejection и отсутствие cookie на CMS.
+- [x] 4.2 Проверить SSR текущей сессии против реального API и отсутствие session/error fixture routes в production-конфигурации сервисов; подтвердить изоляцию двух пользователей.
+- [x] 4.3 Проверить browser bundle на отсутствие server secrets/internal URL, format/lint/typecheck/unit/browser/E2E и передать package-команды tooling-владельцу; результаты документировать без объявления business flows готовыми.
+
+Сверка 2026-11-18 в `integration/boilerplate`: настоящий production Web,
+Symfony test runtime по HTTPS, две API replicas, exact session fingerprints
+при SSR и сохранение сессии после остановки одной replica проверены.
+Production route collection отдельно проверена API isolated suite.
+Полные результаты и границы: `docs/boilerplate-integration-verification.md`.
+Готовность business flows, CMS runtime acceptance и zero-downtime не заявляется.

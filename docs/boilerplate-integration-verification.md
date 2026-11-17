@@ -215,3 +215,125 @@ read-only поведение подтверждено, но вся цепочк�
 
 Push, merge в master, архивирование OpenSpec, копирование private env и сброс
 ресурсов владельцев не выполнялись. Исходный CMS runtime сохранён.
+
+## Автономное Продолжение: 18 Ноября 2026
+
+Раздел обновляет статусы предыдущих сборок, не заменяя их исторические результаты.
+Все шесть feature-worktree после проверки idle/clean получили `98f236e`
+fast-forward. Private env, vendor artifact и данные владельцев сохранены.
+
+### Web И Реальная SSR-Сессия
+
+В integration объединён Sentry checkpoint `762cb85` через merge `dfab75a`.
+SDK опционален: пустые DSN не загружают browser SDK и не отправляют события.
+Реальные Sentry events не отправлялись; opt-in требует отдельного решения
+о допустимых error messages/stack. Независимое review не оставило P1/P2.
+
+Acceptance `c5e3d71` добавляет observer только в test Compose. Он передаёт
+GET `/api/csrf` настоящему API и сохраняет SHA-256 session cookie и конечного
+FPM upstream, имена cookies и HTTP status. Raw SID/token не записываются;
+контрольный endpoint опубликован на случайном loopback port.
+
+Проверены собственная сессия A и B по отдельности, их параллельные SSR reload,
+cookie allowlist, отсутствие API-вызова гостя, прохождение одной сессии через
+две настоящие API replicas. После остановки одного API новый browser context
+с тем же закрытым storage state получает свой SSR-контекст и fixture value 1.
+HTML/RSC не содержат SID/CSRF token; production API routes проверены отдельно.
+Исправлена pipefail-ошибка выбора первой replica без `head`, вызывавшая exit 255.
+
+Независимое review выявило ошибку обработки отказа чтения upstream body:
+заголовки отправлялись до чтения. Теперь body читается прежде `writeHead`;
+safe VM regression воспроизвёл старую ошибку и подтвердил чистый 502 с последующим
+успешным запросом. Финальное review пяти acceptance-файлов: P1/P2 нет.
+Production Web cookie forwarding и публичные контракты не менялись.
+
+### Свежие Проверки Общего Кода
+
+| Проверка                                       | Результат                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------------------------- |
+| Frozen Bun install после Sentry                | exit 0, без lifecycle scripts/изменения lock                              |
+| Root unit                                      | 110/110, 11 файлов                                                        |
+| Root browser / Storybook                       | 23/23, 7 файлов                                                           |
+| Targeted infra / tooling / hooks               | 45/45, 8 файлов                                                           |
+| Workspace / root / infra / Product TS          | exit 0                                                                    |
+| Root oxfmt / oxlint                            | exit 0                                                                    |
+| Redocly / Kubb freshness                       | 3 API; прежние 17 ignores; 23 файла актуальны                             |
+| OpenSpec strict                                | 7 changes, exit 0                                                         |
+| API isolated / PHPStan / CS Fixer              | 37 тестов, 232 assertions; exit 0                                         |
+| Product dev/prod/full config и safety refusals | exit 0; CMS не запускалась                                                |
+| Production Web build / disabled Sentry E2E     | exit 0; 16/16 desktop/mobile, без retries                                 |
+| Browser bundle boundary                        | 15 JS-файлов; public API есть, private origin/fixture markers отсутствуют |
+| Настоящий Web/API HTTPS / SSR / API failover   | exit 0                                                                    |
+
+API suite проверил миграции, DB/queue/SMTP, concurrency и production route
+collection. Лог: `/tmp/eventhub-api-isolated-20261118.log`.
+HTTPS runner также подтвердил API persistence после dependency reset и обычного
+product down/up. Лог: `/tmp/eventhub-integration-ssr-failover-20261118.log`.
+Удалены только disposable ресурсы этих прогонов. CMS не запускалась.
+
+Финальный Web E2E повторён с отличающимся build-time internal origin
+`http://api-private-boundary.example.test:8080`; public origin был loopback API.
+Private origin и server DSN access отсутствуют в browser JS. Проверка только
+одинаковых public/internal значений не использовалась как доказательство границы.
+Node DEP0205 и Playwright FORCE_COLOR/NO_COLOR warnings сохраняются.
+
+Оба Composer lock и shared hooks побайтово не изменены. Новый Bun SHA-256:
+`4fa60d3afed62d597f428eebdd1c388a8db16e995c70cadbefa228414889f60b`;
+изменение связано с Sentry, существующие dependency records не обновлялись.
+
+### CMS И Общий Pipeline
+
+Владелец CMS на общей базе `98f236e` выполнил реальный `check:push` из своего
+cwd с собственным runtime и `/app` mount: exit 0. Также прошли CMS Integration
+3 теста / 23 assertions, безопасный Runtime HTTP-файл 2 / 10, app-local CS Fixer
+и реальные API/CMS PHPStan/unit. Это доказательство общих scripts на общей базе,
+но не готовность CMS runtime в integration cwd и не результат после Sentry.
+Полный Runtime suite не запускался: BootstrapTest вызывает configure/finalize.
+
+Из integration cwd повторный `check:push` по-прежнему вернул exit 1 на отсутствии
+собственного `CMS_ENV_FILE`. Source и index SHA-256 до/после совпали. Лог:
+`/tmp/eventhub-check-push-20261118.log`. Отрицательный read-only gate подтверждён;
+весь `check` не запускался и успешным не объявляется.
+
+CMS checkpoints `0f6289d` / `7b97301` готовят pinned provenance и offline
+four-volume staging с явным подтверждением нового project. Настоящий `--check`
+прошёл без создания ресурсов. Успешный `--stage` не запускался.
+Независимое review нашло P2: diagnostics могли попасть в соседний Git worktree.
+Исправление `fac52e2` проверяет существующего ancestor любого Git checkout
+до provenance/Docker; synthetic repo и linked worktree regression дают red/green.
+Повторное независимое review: findings нет, guard suite и shell syntax прошли.
+CMS checkpoints объединены через `bc1c1b0`; настоящий stage не выполнялся.
+
+После fast-forward собственного CMS worktree до `bc1c1b0` владелец повторил
+frozen install и полный `check:push` на финальном общем коде с Sentry/SSR:
+exit 0, root unit 110/110, browser/Storybook 23/23, API/CMS PHPStan,
+CS Fixer 37/26 и PHP unit 4/16 + 1/4. Проверены все остальные обязательные
+pre-push stages. Source/index/locks/shared hooks до/после побайтово совпали
+(`CHANGED_FINGERPRINTS=[]`). Приватный лог mode 0600:
+`/tmp/eventhub-final-common-prepush-20261118.log`.
+Это успешный pre-push общего кода в подготовленном cwd владельца, не full check
+и не обход отсутствующего CMS runtime в integration cwd. После него менялись
+только отчёты и tasks; sources/configs/locks остались теми же.
+
+### Что Требует Согласования
+
+1. **CMS product acceptance:** короткое окно с остановкой оригинала до запуска
+   восстановленной CMS, совместимый target private env, HTTPS login/logout
+   и persistence после dependency reset/down/up. Порядок и guards описаны в
+   `apps/cms/research/product-handoff.md`. Backend 5.4 и CMS 4.4 остаются открытыми.
+2. **Foundation webhook:** одноразовый probe подтвердил DNS `172.17.0.1`, доступ
+   с хоста и отказ из Docker. Kernel journal за 18 ноября 00:21:45 содержит
+   `[UFW BLOCK]`, source `192.168.0.2` из `192.168.0.0/20`, destination
+   `172.17.0.1:18083`. Все probe resources убраны; firewall не менялся.
+   Нужен согласованный узкий host rule под фактическую сеть следующего прогона
+   либо согласованная настройка сети, не историческое разрешение `172.18.0.0/16`.
+3. **Backup:** trusted private set остаётся в `/tmp`; постоянное защищённое
+   хранилище пока не выбрано. В Git ничего приватного не переносилось.
+
+UI-kit 12/12 и codegen 13/13 сверены в `8ec8347`; Web теперь 15/15,
+backend 20/21, CMS 13/14, tooling 11/13. Tooling 1.3/3.3 остаются открытыми
+до полного согласованного набора, foundation сохраняет 27/29.
+Это boilerplate acceptance, не authenticated identity,
+zero-downtime релиз или готовность бизнес-сценариев.
+Push, merge в master, OpenSpec archive, изменение firewall и остановка
+исходной CMS не выполнялись.

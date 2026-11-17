@@ -31,12 +31,15 @@
 
 ## 5. Интеграция
 
-- [ ] 5.1 Принять app-local web/CMS конфиги в явно выбираемые product dev/prod Compose с HTTPS hosts и отдельной CMS DB; добавить документированную команду полного запуска двух projects и подтвердить отсутствие dev override в prod.
-- [ ] 5.2 С web-владельцем проверить настоящие браузерные CORS/CSRF/cookie и SSR через два API-экземпляра; подтвердить сохранение сессии при переключении без объявления полного zero-downtime выпуска готовым.
+- [x] 5.1 Принять app-local web/CMS конфиги в явно выбираемые product dev/prod Compose с HTTPS hosts и отдельной CMS DB; добавить документированную команду полного запуска двух projects и подтвердить отсутствие dev override в prod.
+- [x] 5.2 С web-владельцем проверить настоящие браузерные CORS/CSRF/cookie и SSR через два API-экземпляра; подтвердить сохранение сессии при переключении без объявления полного zero-downtime выпуска готовым.
 - [x] 5.3 Выполнить PHPStan/CS Fixer/Pest, HTTP/client smoke и интеграции DB/queue/SMTP; передать standalone-команды tooling-владельцу и сохранить фактические результаты.
 - [ ] 5.4 В одноразовом окружении проверить запуск doubles без продуктовых env/CMS artifact, неизменный состав dependency-only config и сохранность контрольных API/CMS данных после dependency reset; проверить, что обычный product down также сохраняет тома.
 
-Checkpoint 2026-11-17 на общей базе `e34b4fc`: full dev/prod Compose, TLS edge,
-браузерная API boundary и API persistence реализованы и проверяются отдельно.
-5.1/5.2/5.4 не закрыты: нужны согласованный CMS restore handoff и Git-интеграция
-настоящего Web client/SSR consumer. Фактические результаты: `verification.md`.
+Сверка 2026-11-18 в `integration/boilerplate`: full dev/prod Compose config,
+согласованные hosts, отдельная CMS DB и отсутствие dev override в prod проверены.
+Настоящий Web client/SSR consumer интегрирован; exact SSR session fingerprints,
+две реальные API replicas и сохранность сессии после остановки одной проверены.
+5.4 остаётся открытым: подтверждена API persistence, но согласованный CMS product
+restore/start и проверка его данных ещё не выполнены. CMS runtime acceptance
+не подменяется Compose config. Результаты: `docs/boilerplate-integration-verification.md`.

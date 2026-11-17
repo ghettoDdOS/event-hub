@@ -74,3 +74,35 @@ feature-worktree после получения общей базы.
 
 Последние четыре пункта остаются открытыми, не подменяются успешными отдельными
 smoke и не разрешают merge в master / архивирование всех changes.
+
+## Автономное Продолжение 18 Ноября
+
+Согласованный объём: закончить доступные проверки и scaffold-задачи, не
+останавливая исходную CMS и не меняя host firewall. Дизайн приложений сохраняется.
+
+- [x] Проверены idle / clean состояния, шесть feature-worktree обновлены
+      fast-forward до `98f236e`; private env, runtime и volumes не менялись.
+- [x] Web-владелец завершил опциональный Sentry с default-off / no-DSN acceptance.
+- [x] Сверены UI/codegen checkboxes с общими доказательствами, без ложного
+      объявления успешного pre-push или полной CMS acceptance.
+- [x] Изолированным probe уточнён host-webhook blocker без изменения firewall.
+- [x] SSR acceptance дополнена test-only наблюдением фактической cookie на пути
+      Web -> настоящий API; параллельные запросы используют разные сессии,
+      гость не обращается к API. Production маршруты / контракт не расширяются.
+- [x] CMS-владелец проверил backup / provenance и подготовил безопасный следующий
+      handoff без остановки оригинала, запуска клона или публикации credentials.
+- [x] Выполнены review, общие доступные проверки и логические коммиты.
+
+Независимое review закрыто для Sentry, SSR tests, CMS helpers и task reconciliation.
+После FF собственного CMS worktree до `bc1c1b0` настоящий final `check:push`
+на общем коде прошёл целиком, fingerprints source/index/locks/hooks не изменились.
+Integration cwd всё ещё не имеет собственного CMS runtime; успешный cwd владельца
+не подменяет этот prerequisite. Product CMS и foundation UFW gates остаются открытыми.
+
+SSR observer принадлежит только `apps/api/tests/Product` и acceptance Compose:
+передаёт GET `/api/csrf` настоящему API, сохраняет только SHA-256 session cookie
+и результат ответа; не сохраняет SID/token или персональные headers. Контрольный
+endpoint доступен только через loopback одноразового test project. Browser
+acceptance проверяет два различных cookie hashes после одновременных SSR reload,
+отсутствие вызова для гостя и отсутствие serialized SID/token в raw HTML/RSC.
+Это доказательство транспорта сессий, не продуктовой авторизации.

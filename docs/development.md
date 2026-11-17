@@ -87,9 +87,13 @@ PHP-сценариях без CMS. `test:product:smoke` добавляет эт�
 API HTTP smoke владельца backend.
 `test:e2e` собирает Web и запускает его Playwright suite с fixture API.
 `test:product:https` запускает переданный backend runner в одноразовых projects:
-настоящий production Web с generated клиентом формы, SSR CSRF-контекст двух
-независимых сессий и гостя, CORS/CSRF/cookie checks, две API replicas,
-failover и сохранность API после dependency reset/down/up. Это не проверка
+настоящий production Web с generated клиентом формы, SSR двух независимых
+сессий и гостя, CORS/CSRF/cookie checks, две API replicas,
+failover и сохранность API после dependency reset/down/up. Test-only observer
+сравнивает SHA-256 переданных session cookies и реальных FPM upstream;
+проверяется та же браузерная сессия при SSR после остановки одного API.
+Raw SID/token не сохраняются в observer; browser state живёт только в закрытом
+одноразовом каталоге runner. Это не проверка
 authenticated identity: публичный контракт её пока не содержит. По умолчанию нужен
 свободный TLS port 18443; другой задаётся через `ACCEPTANCE_HTTPS_PORT`.
 Runner не запускает и не устанавливает CMS. Проверка восстановленной CMS,
