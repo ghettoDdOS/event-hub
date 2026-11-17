@@ -1,0 +1,15 @@
+framework:
+  secret: '%env(APP_SECRET)%'
+  router:
+    utf8: true
+  handle_all_throwables: true
+  csrf_protection:
+    stateless_token_ids: []
+  validation: { enable_attributes: true }
+  serializer: { enable_attributes: true }
+  php_errors:
+    log: true
+
+when@test:
+  framework:
+    test: true

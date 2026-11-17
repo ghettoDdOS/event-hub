@@ -1,0 +1,32 @@
+framework:
+  session:
+    name: eventhub_session
+    handler_id: Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler
+    cookie_domain: '%env(SESSION_COOKIE_DOMAIN)%'
+    cookie_secure: '%env(bool:SESSION_COOKIE_SECURE)%'
+    cookie_httponly: true
+    cookie_samesite: lax
+    cookie_path: /
+    gc_maxlifetime: '%env(int:SESSION_LIFETIME)%'
+    gc_probability: 0
+    storage_factory_id: session.storage.factory.native
+
+services:
+  security.csrf.token_manager:
+    class: Symfony\Component\Security\Csrf\CsrfTokenManager
+    arguments:
+      - '@security.csrf.token_generator'
+      - '@security.csrf.token_storage'
+      # Browser HTTPS and trusted internal HTTP replicas share the same session token namespace.
+      - eventhub
+  Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler:
+    arguments:
+      - '%env(DATABASE_URL)%'
+      - { db_table: sessions, ttl: '%env(int:SESSION_LIFETIME)%' }
+
+when@test:
+  services:
+    Symfony\Component\HttpFoundation\Session\Storage\Handler\PdoSessionHandler:
+      arguments:
+        - '%env(TEST_DATABASE_URL)%'
+        - { db_table: sessions, ttl: '%env(int:SESSION_LIFETIME)%' }

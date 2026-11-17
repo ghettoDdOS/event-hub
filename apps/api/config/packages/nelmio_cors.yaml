@@ -1,0 +1,11 @@
+nelmio_cors:
+  defaults:
+    allow_origin: ['%env(WEB_ORIGIN)%']
+    origin_regex: false
+    allow_credentials: true
+    allow_headers: [Content-Type, X-CSRF-Token, X-Request-ID]
+    expose_headers: [X-Request-ID]
+    allow_methods: [GET, HEAD, OPTIONS, POST, PUT, PATCH, DELETE]
+    max_age: 600
+  paths:
+    '^/': ~

@@ -1,0 +1,13 @@
+framework:
+  http_client:
+    default_options:
+      timeout: 5
+      max_duration: 10
+      max_redirects: 0
+    scoped_clients:
+      cms.client:
+        base_uri: '%env(CMS_API_URL)%'
+      gateway.client:
+        base_uri: '%env(GATEWAY_API_URL)%'
+      partner.client:
+        base_uri: '%env(PARTNER_API_URL)%'
