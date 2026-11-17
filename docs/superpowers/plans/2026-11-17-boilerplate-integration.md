@@ -34,13 +34,13 @@ Symfony/Pest и отдельный runtime Битрикса.
 
 ## Tasks
 
-- [ ] Владельцы проверили diff и создали промежуточные feature-коммиты;
+- [x] Владельцы проверили diff и создали промежуточные feature-коммиты;
       результаты и ограничения сохранены в verification reports.
-- [ ] Проведено независимое review tooling/client, frontend и PHP/runtime.
-- [ ] Шесть зафиксированных версий объединены в integration через Git.
-- [ ] Согласованы manifests; bun.lock пересобран из общей базы, без выбора
+- [x] Проведено независимое review tooling/client, frontend и PHP/runtime.
+- [x] Шесть зафиксированных версий объединены в integration через Git.
+- [x] Согласованы manifests; bun.lock пересобран из общей базы, без выбора
       одного feature-lockfile как окончательного результата.
-- [ ] Проверены frozen install, format, lint, typecheck, Redocly,
+- [x] Проверены frozen install, format, lint, typecheck, Redocly,
       codegen freshness, unit и browser discovery; результаты записаны отдельно
       от известного foundation host-webhook failure.
 - [ ] Общая база передана владельцам. Web подключает UI/client, backend
@@ -50,3 +50,5 @@ Symfony/Pest и отдельный runtime Битрикса.
 Независимые локальные проверки допускаются параллельно. Записи в общий
 integration worktree выполняет только координатор; владельцы продолжают в своих
 feature-worktree после получения общей базы.
+
+Результаты сборки и границы acceptance: `docs/boilerplate-integration-verification.md`.
