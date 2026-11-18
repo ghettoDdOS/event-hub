@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { createServer } from "node:http";
 import type { IncomingHttpHeaders } from "node:http";
 
 import { afterAll, beforeAll, describe, test } from "vitest";
@@ -67,49 +66,31 @@ describe(
       assert.equal(new Set(entries.map((e) => e.raw)).size, 1);
       return events[0].id;
     };
-    test("host callback address is reachable from the gateway container", async () => {
-      const host = env.compose(
-        "exec",
-        "-T",
-        "payment-gateway",
-        "node",
-        "-e",
-        'require("node:dns").lookup("host.docker.internal",(e,a)=>{if(e)throw e;console.log(a)})',
-      );
-      let received: ReceivedWebhook | undefined;
-      const server = createServer(async (req, res) => {
-        const chunks = [];
-        for await (const chunk of req) chunks.push(chunk);
-        received = { raw: Buffer.concat(chunks).toString("utf8"), headers: req.headers };
-        res.writeHead(204).end();
+    test("container callback receives and acknowledges a signed event", async () => {
+      await configure({});
+      const paymentId = await emit();
+      const entries = await until(async () => {
+        const list = await records();
+        return list.length === 1 ? list : undefined;
       });
-      try {
-        await new Promise<void>((resolve, reject) => {
-          server.once("error", reject);
-          server.listen(Number(process.env.EVENTHUB_TEST_HOST_WEBHOOK_PORT ?? 0), host, resolve);
-        });
-        const address = server.address();
-        assert.ok(address && typeof address !== "string");
-        const created = await env.gateway("/v1/payments", {
-          method: "POST",
-          body: payment({
-            notification_url: `http://host.docker.internal:${address.port}/events`,
-          }),
-          headers: { "Idempotency-Key": id() },
-        });
-        assert.equal(created.status, 200);
-        await env.gateway(`/v1/test/payments/${created.body.id}/succeed`, { method: "POST" });
-        const entry = await until(() => received, {
-          label: `host webhook at ${host}:${address.port}; check the host firewall`,
-        });
-        assert.ok(entry);
-        verify([entry], created.body.id);
-      } finally {
-        server.closeAllConnections();
-        await new Promise<void>((resolve, reject) =>
-          server.close((error) => (error ? reject(error) : resolve())),
-        );
-      }
+      assert.ok(entries);
+      const eventId = verify(entries, paymentId);
+      const delivery = await until(async () =>
+        (await request(env.urls.gateway, "/_admin/deliveries")).body.find(
+          (entry: { event_id: string }) => entry.event_id === eventId,
+        ),
+      );
+      assert.equal(delivery.url, "http://webhook:9090/events");
+      assert.equal(delivery.status, 204);
+      assert.equal(delivery.ok, true);
+      assert.equal(delivery.attempt, 1);
+      const state = (await request(env.urls.gateway, "/_admin/state")).body;
+      assert.equal(
+        (Object.values(state.outbox) as { event: { id: string } }[]).filter(
+          (job) => job.event.id === eventId,
+        ).length,
+        0,
+      );
     });
     test("500 responses back off by 5, 10 and 20 seconds, then 2xx stops the chain", async () => {
       await configure({ statuses: [500, 500, 500, 204] });

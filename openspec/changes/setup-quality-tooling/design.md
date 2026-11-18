@@ -4,7 +4,7 @@
 
 См. `proposal.md`. В корне уже есть Bun workspaces `apps/*`/`packages/*`, oxfmt, TypeScript и Vitest 5.1.0. Redocly находится в `packages/contracts`. Корневой Vitest сейчас описывает inline-проекты `unit`, `integration`, `browser`; PHP-приложений, Lefthook и oxlint ещё нет.
 
-Foundation остаётся отдельным незавершённым change: 27/29 задач. Его host-webhook проверка зависит от firewall окружения; настройка хуков не означает её исправления.
+Foundation имеет отдельные критерии интеграционной проверки. По решению пользователя от 18 ноября 2026 года webhook проверяется только между контейнерами; host ingress и настройка firewall не являются prerequisite общих hooks или полного прогона. Готовность foundation подтверждается его фактическими suites, не одной настройкой hooks.
 
 ## Goals / Non-Goals
 

@@ -65,7 +65,8 @@ Root configs и bun.lock интегрируются последовательн
 образы/браузер. Стенд зависимостей описан в [dependencies.md](dependencies.md).
 API HTTP smoke и Web fixture E2E уже доступны отдельно от общей HTTPS acceptance.
 Пустой browser suite или недоступный Docker завершаются ошибкой.
-Foundation остаётся 27/29; его host-webhook/UFW не исправляются настройкой hooks.
+Webhook-проверки используют получателя внутри временной Docker-сети.
+Доступность входящих портов хоста и настройка firewall не являются prerequisite.
 
 ## Hooks и index
 
@@ -78,8 +79,8 @@ Foundation остаётся 27/29; его host-webhook/UFW не исправля
 и `test:integration`, `test:php:integration`, `test:product:smoke`,
 `test:product:https`, `test:e2e`.
 Тяжёлые suites создают runtime/cache и одноразовые инфраструктурные ресурсы;
-они не должны изменять исходники или index. Известный foundation host-webhook
-может остановить полный integration-набор до следующих проверок.
+они не должны изменять исходники или index. Проверки webhook не создают
+получателя на хосте и не требуют системной авторизации для настройки сети.
 
 `test:product:config` проверяет поставленную API product Compose-модель;
 `test:product:preflight` проверяет готовность restore set на четырёх изолированных
