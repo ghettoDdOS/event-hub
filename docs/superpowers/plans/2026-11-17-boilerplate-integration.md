@@ -55,6 +55,9 @@ feature-worktree после получения общей базы.
 
 ## Вторая Итерация
 
+Ниже список второй итерации, доведённый до завершения 18 ноября 2026 года.
+Исторические checkpoints и актуальные результаты — в integration verification report.
+
 - [x] Выполнено независимое review checkpoints tooling, Web, CMS и backend.
 - [x] Исправлен и повторно проверен настоящий CMS preflight entrypoint.
 - [x] Четыре checkpoints объединены в integration без конфликтов.
@@ -65,15 +68,19 @@ feature-worktree после получения общей базы.
       targeted infra, lint, contracts, freshness и PHP unit / format checks.
 - [x] Проверен read-only pre-push; записан фактический отказ на CMS runtime,
       а не заявлен успешный общий pipeline.
-- [ ] Владелец подготовил собственный CMS runtime / private env / `_test` DB
+- [x] Владелец подготовил собственный CMS runtime / private env / `_test` DB
       для объединённого checkout и повторил CMS PHP-проверки.
-- [ ] Согласовано окно без одновременных CMS copies; выполнена общая
+- [x] Согласовано окно без одновременных CMS copies; выполнена общая
       CMS HTTPS / admin / persistence acceptance.
-- [ ] Устранён foundation Docker-to-host webhook timeout и повторён full check.
-- [ ] Владельцы получили вторую общую базу после проверки idle / clean состояния.
+- [x] По решению пользователя исключена host-port проверка, подтверждены контейнерные
+      webhook-сценарии и повторён full check без настройки firewall.
+- [x] Владельцы получили вторую общую базу после проверки idle / clean состояния.
 
-Последние четыре пункта остаются открытыми, не подменяются успешными отдельными
-smoke и не разрешают merge в master / архивирование всех changes.
+На прежнем checkpoint последние четыре пункта оставались открытыми.
+Позднее подтверждены отдельная CMS acceptance, передача базы `ab2b1d3` шести
+idle/clean владельцам и полный `bun run check` без host ingress (exit 0, 489 с).
+Все семь changes имеют 117/117 выполненных задач. Эти результаты не разрешают
+merge в master, push или архивирование без отдельного решения пользователя.
 
 ## Автономное Продолжение 18 Ноября
 
@@ -96,8 +103,9 @@ smoke и не разрешают merge в master / архивирование в
 Независимое review закрыто для Sentry, SSR tests, CMS helpers и task reconciliation.
 После FF собственного CMS worktree до `bc1c1b0` настоящий final `check:push`
 на общем коде прошёл целиком, fingerprints source/index/locks/hooks не изменились.
-Integration cwd всё ещё не имеет собственного CMS runtime; успешный cwd владельца
-не подменяет этот prerequisite. Product CMS и foundation UFW gates остаются открытыми.
+Тогда integration cwd ещё не имел собственного CMS runtime; успешный cwd владельца
+не подменял этот prerequisite. Позднее CMS acceptance выполнена, а потребность
+проверять host callback-порт отменена пользователем. UFW больше не является gate.
 
 SSR observer принадлежит только `apps/api/tests/Product` и acceptance Compose:
 передаёт GET `/api/csrf` настоящему API, сохраняет только SHA-256 session cookie

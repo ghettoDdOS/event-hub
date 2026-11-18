@@ -1,5 +1,14 @@
 # Проверка setup-quality-tooling
 
+Итог 18 ноября 2026 года: **13/13**. Полный `bun run check` из integration
+checkout прошёл целиком за 489 секунд, затем успешно выполнен CMS rollback.
+Окончательные результаты приведены в конце; промежуточные статусы ниже исторические.
+
+Текущий критерий от 18 ноября 2026 года: webhook проверяется только внутри
+Docker-сети. Проверка host-порта исключена по решению пользователя, не переведена
+в optional suite и не скрыта через skip. Исторические UFW-блокеры ниже больше
+не являются prerequisite; результаты нового прогона добавляются отдельно.
+
 17 ноября 2026 года. Worktree `setup-quality-tooling`, ветка
 `feat/setup-quality-tooling`, исходная база `e19bfd7795f56ea92882b498fa54a7a87479a25d`.
 
@@ -349,3 +358,55 @@ Host-webhook targeted test снова завершился timeout; firewall aut
 не получена, правила не менялись. Полный root check не запускался, поэтому
 tooling 1.3/3.3 и foundation 7.2/7.3 остаются открытыми. Успешные CMS suites
 и check:push не подменяют полный согласованный pipeline.
+
+## Контейнерные Webhook-Проверки
+
+18 ноября пользователь полностью исключил host-port connectivity из приёмки.
+Host HTTP-server удалён из теста; вместо него проверены настоящее подписанное
+событие в receiver-контейнере, ACK 204, внутренний URL и отсутствие pending job.
+Отдельного optional/skip suite и настройки firewall нет; исходные gateway defaults
+сохранены. Исторические host/UFW отказы выше не являются текущим prerequisite.
+
+Полный root `bun run test` с Web URL из примера: 210/210 PASS, 33 файла,
+342.04 с, без пропусков и retries. Workspace/tooling typecheck, oxlint,
+Redocly трёх API и strict validation семи changes прошли. Отдельный webhook
+suite 4/4 и `make smoke` также прошли. Это подтверждает tooling 1.3: 12/13.
+Пункт 3.3 остаётся открытым до полного согласованного PHP/product/E2E pipeline;
+успех Vitest не объявляется успешным `bun run check`.
+
+## Полный Заключительный Прогон
+
+18 ноября 2026 года, integration checkout на `ab2b1d3` с изменениями
+контейнерного webhook. Настоящий `bun run check` прошёл все 15 stages
+за 489 секунд, exit 0; проверки не обходились и не заменялись отдельными suites.
+
+| Проверка                                                | Результат                                                                                 |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| oxfmt / PHP CS Fixer, oxlint / PHPStan                  | exit 0, API и CMS в своих PHP runtime                                                     |
+| Workspace/tooling typecheck, Redocly, codegen freshness | exit 0; три API, прежние 17 исключений; 23 generated-файла актуальны                      |
+| TS unit / browser + Storybook / integration             | 110/110, 23/23, 77/77; без пропусков                                                      |
+| PHP unit                                                | API 4/16 и CMS 1/4 tests/assertions                                                       |
+| PHP integration                                         | API полный isolated Pest 37/232; CMS Integration 3/23 и Runtime 4/34                      |
+| Product config / preflight / HTTP smoke                 | exit 0, включая отрицательные readiness guards                                            |
+| Product HTTPS                                           | настоящий Web/API2, SSR/cookie/CSRF, failover, dependency reset и product down/up; exit 0 |
+| Web production build и Playwright E2E                   | exit 0; 16/16 desktop/mobile                                                              |
+
+App-local CMS использовала уже установленный accepted target и отдельную
+`_test` БД, с `/app` именно integration checkout. Новая установка, bootstrap,
+изменение лицензии или пароля не выполнялись. CMS ready/admin/persistence
+прошли до и после pipeline. Этот прогон не заменяет прежнюю отдельную
+fresh-install/full-product CMS HTTPS acceptance и не приписывает её runner HTTPS.
+
+Guarded operator проверен независимым reviewer перед maintenance.
+После тестов target остановлен обычным down, без удаления сохранённых volumes;
+исходные четыре CMS-контейнера восстановлены healthy с прежними IDs/images/mounts,
+loopback health прошёл. Runtime1 остался stopped; read-only fingerprints его
+четырёх томов до/после совпали. Cleanup errors отсутствуют.
+Firewall, routing и Docker daemon configuration не менялись.
+
+Приватные operator/logs и `pipeline.json`, `rollback.json`, `cleanup.json`,
+`result.json` находятся в `/home/user/.local/state/eventhub-final-check-20261118`
+(каталог 0700, файлы 0600). Phase complete, fullRootCheck/passed true.
+Полные env/логи, cookies, токены и credentials в Git не включаются.
+Tooling 3.3 закрыта: 13/13. Foundation отдельно подтверждена: 29/29.
+Master, push и OpenSpec archive не выполнялись.

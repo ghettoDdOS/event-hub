@@ -1,7 +1,17 @@
 # Boilerplate Integration Checkpoint
 
-Дата: 2026-11-17. Ветка `integration/boilerplate`; `master` не изменён.
-Это общая промежуточная база, а не завершение шести OpenSpec changes.
+Итог 18 ноября 2026 года: все семь changes реализованы и проверены,
+**117/117 задач**. Полный `bun run check` и безопасный возврат исходной CMS
+прошли; результаты заключительного прогона приведены в конце.
+Сборка остаётся в `integration/boilerplate`, не в `master`.
+
+Текущий критерий от 18 ноября 2026 года: пользователь исключил проверку
+доступности host callback-порта. Автоматические webhook-тесты взаимодействуют
+только между контейнерами; host ingress и изменение firewall не требуются.
+Упоминания UFW как blocker ниже описывают историю до этого решения.
+
+Исторический checkpoint: 2026-11-17. Ветка `integration/boilerplate`;
+`master` не изменён. Тогда это была промежуточная база, а не завершение changes.
 
 ## Включённые Checkpoints
 
@@ -499,10 +509,10 @@ Host callback отдельно повторён на текущем checkout:
 
 `sudo -n ufw status numbered` потребовал пароль. `pkexec ufw status numbered`
 не получил авторизацию и был явно завершён; pending запроса не осталось.
-Firewall/routing/Docker daemon не изменены. До успешного отдельного callback
-не открывается новое окно остановки здорового CMS ради полного root check.
-Для продолжения нужны системная авторизация, проверка актуальной тестовой
-подсети и временное адресное правило только на TCP 18083 с последующим удалением.
+Firewall/routing/Docker daemon не изменены. На этом checkpoint новое окно
+остановки здорового CMS ради полного root check не открывалось. Тогда продолжение
+связывалось с временным UFW-правилом; позднее пользователь исключил host callback
+из приёмки. Системная авторизация и открытие этого порта больше не требуются.
 
 Свежие независимые проверки этого checkpoint: root unit 110/110 и строгая
 валидация всех семи OpenSpec changes прошли. Полный root check по-прежнему
@@ -513,3 +523,65 @@ Root oxfmt, oxlint и workspace/tooling typecheck прошли. Первый typ
 Пользовательский `.env` не создавался и не изменялся.
 Дочерние worktree обновляются только fast-forward после проверки чистого Git
 и idle terminal screen; это не merge в master, push или OpenSpec archive.
+
+## Приёмка Без Host Ingress
+
+Позднее 18 ноября пользователь исключил потребность проверки входящего
+callback-порта хоста. Foundation proposal/design/spec/tasks и tooling design
+обновлены согласованно: доставка webhook проверяется только между контейнерами.
+Вместо host listener тест проверяет signed event на `http://webhook:9090/events`,
+ACK 204, первую попытку и отсутствие pending outbox. Повторы, подпись, ID события,
+дубли и лимит попыток остались обязательными; skips/retries не добавлялись.
+
+На базе `ab2b1d3` с текущими правками полный root Vitest завершился exit 0:
+210/210 тестов, 33 файла, 342.04 с. Отдельный webhook suite прошёл 4/4 за 65.88 с;
+`make smoke` — exit 0. Typecheck с Web URL из примера, oxlint, Redocly трёх API
+и strict validation семи changes также прошли. Тестовые контейнеры, сети и тома
+после cleanup отсутствуют; исходные четыре контейнера `eventhub` healthy.
+Firewall, routing и Docker daemon configuration не менялись.
+
+Format-check и независимое review прошли, открытых P1/P2 нет.
+Foundation 7.2/7.3 подтверждены: 29/29; tooling 1.3 подтверждена: 12/13.
+Полный `bun run check` с PHP/product/E2E
+здесь не запускался; tooling 3.3 остаётся открытой, но UFW prerequisite снят.
+Master, feature branches, push и OpenSpec archive в этой правке не затрагивались.
+
+## Итоговая Приёмка Boilerplate
+
+18 ноября 2026 года выполнен настоящий полный `bun run check` из integration
+checkout (`ab2b1d3` с контейнерным webhook diff): 15 stages, 489 секунд, exit 0.
+TS unit 110/110, browser/Storybook 23/23, integration 77/77; PHP unit API 4/16
+и CMS 1/4 tests/assertions, isolated API Pest 37/232, CMS Integration 3/23
+и Runtime 4/34. Formatter/lint/PHPStan/typecheck/Redocly/freshness прошли;
+product config, negative preflight, production HTTP/HTTPS, Web build и
+desktop/mobile E2E 16/16 также прошли. Подробности: `quality-tooling-verification.md`.
+
+| Change                        | Завершённые задачи |
+| ----------------------------- | ------------------ |
+| establish-eventhub-foundation | 29/29              |
+| setup-quality-tooling         | 13/13              |
+| setup-contract-codegen        | 13/13              |
+| scaffold-ui-kit               | 12/12              |
+| scaffold-web                  | 15/15              |
+| scaffold-backend              | 21/21              |
+| scaffold-bitrix-cms           | 14/14              |
+
+Для PHP-проверок использована установленная тестовая CMS на отдельной `_test`
+БД с собственным integration mount, без повторной установки/configure вне Runtime
+suite. Ready/admin/persistence прошли до и после pipeline. HTTPS runner проверял
+Web/API2/SSR/CSRF/cookies/failover/persistence, а не запускал CMS; её полная
+HTTPS/fresh-install acceptance подтверждена отдельными предыдущими этапами.
+
+Rollback завершён: тестовый target down без удаления сохранённых volumes,
+исходные четыре контейнера healthy, их IDs/images/mounts прежние, HTTP health
+прошёл. Runtime1 не запускался; четыре read-only fingerprints до/после совпали.
+Ошибок cleanup нет; firewall/routing/daemon configuration не менялись.
+Приватные результаты: `/home/user/.local/state/eventhub-final-check-20261118`,
+0700/0600, phase complete, fullRootCheck/passed true. Новых изменений исходников
+во время полного pipeline не потребовалось; далее меняются только отчёты/tasks.
+
+Незавершённых implementation gates boilerplate больше нет. Проверка восстановления
+offline-снимков в runtime и независимое off-machine хранение остаются отдельными
+эксплуатационными задачами, не доказанными этим pipeline. Это готовность scaffold,
+а не реализация бизнес-сценариев продукта. Merge в master, push и OpenSpec archive
+требуют отдельного решения пользователя и здесь не выполнялись.

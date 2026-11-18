@@ -4,7 +4,7 @@
 
 - [x] 1.1 Зафиксировать соглашения standalone fix/check/lint/typecheck/test/generate:check и владельцев общих файлов в короткой инструкции разработки; проверить соответствие существующим Bun scripts без переименования работающих suites.
 - [x] 1.2 Добавить oxlint и базовую проверку TypeScript/React-конфигов; проверить штатной lint-командой и отрицательным fixture с обнаруживаемой ошибкой.
-- [ ] 1.3 Подготовить общие React/Next tsconfig presets и подключение package-local Vitest-проектов без двойного discovery; подтвердить typecheck и запуск существующих unit/integration проектов без регрессий.
+- [x] 1.3 Подготовить общие React/Next tsconfig presets и подключение package-local Vitest-проектов без двойного discovery; подтвердить typecheck и запуск существующих unit/integration проектов без регрессий.
 - [x] 1.4 Сохранить форматирование поддерживаемых конфигов/OpenAPI/generated и существующие служебные исключения oxfmt; проверить format-check без новых исключений исходников.
 
 ## 2. Lefthook и index
@@ -20,4 +20,4 @@
 
 - [x] 3.1 После поставки scaffold/codegen changes подключить их реальные package/Composer scripts к общим hooks; проверить, что PHP исполняется в правильном runtime API/CMS, а обязательный отсутствующий script не пропускается.
 - [x] 3.2 Последовательно интегрировать изменения bun.lock всех владельцев и проверить установку из lockfile без его изменения.
-- [ ] 3.3 Выполнить format-check, lint, typecheck, Redocly, codegen freshness, TS unit/browser, Pest и согласованные integration/E2E при подготовленных зависимостях; зафиксировать результаты отдельно от незавершённых проверок foundation.
+- [x] 3.3 Выполнить format-check, lint, typecheck, Redocly, codegen freshness, TS unit/browser, Pest и согласованные integration/E2E при подготовленных зависимостях; зафиксировать результаты отдельно от незавершённых проверок foundation.
