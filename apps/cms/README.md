@@ -4,14 +4,18 @@
 Входной исследовательский gate прошёл два чистых CLI install; подробности,
 checksum и результаты продолжения: [installation-gate.md](research/installation-gate.md).
 
-**App-local runtime проверен на отдельной тестовой CMS, не в продукте.**
-Чистая установка, повторный bootstrap и HTTP/FPM прошли на `runtime1`.
+**App-local runtime и общая product-интеграция проверены на тестовых CMS.**
+Чистая установка, повторный bootstrap и HTTP/FPM первоначально прошли на `runtime1`.
 Отдельный integration acceptance подтвердил безопасный отказ после реального
 SIGTERM между этапами установки без сброса БД и изменения installer state.
 Обычный down/up и согласованное cold restore четырёх томов проверены отдельно,
-с прежним паролем и контрольными данными. Product HTTPS/browser acceptance
-ещё открыт. Подготовлен промежуточный checkpoint перед интеграцией;
-подробные результаты: [verification.md](research/verification.md).
+с прежним паролем и контрольными данными. 18 ноября из integration checkout
+подтверждены fresh install на новых томах, full-production Web/API2/CMS,
+доверенный HTTPS, отдельный browser login/logout и сохранность после product down/up.
+CMS change: 14/14; это не полный root check и не production deployment.
+Актуальные результаты и состояние исходных окружений:
+[product-handoff.md](research/product-handoff.md); app-local история:
+[verification.md](research/verification.md).
 
 ## Поставка
 

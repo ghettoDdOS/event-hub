@@ -399,3 +399,69 @@ post-integration fresh install ещё не выполнен. App-local clean ins
 fresh-install acceptance либо явное изменение планового критерия пользователем.
 Foundation webhook/UFW и durable backup storage остаются прежними блокерами.
 Master, push и OpenSpec archive не затрагивались.
+
+## Fresh-Install Acceptance: 18 Ноября 2026
+
+Этот раздел обновляет прежний CMS blocker. Пользователь отдельно разрешил чистую
+установку/настройку на новых изолированных томах и временную остановку проекта
+`eventhub` из `/home/user/Work/eventhub` с обязательным возвратом. Исходный код:
+integration checkout `fe33c27`; перед обновлением этих отчётов tracked diff пуст.
+
+После перезагрузки прежний trusted backup
+`/tmp/eventhub-cms-cold-backup-20261117d` отсутствует. Runtime1 и recovery C/D
+остались остановленными, их запуск для этой приёмки не выполнялся.
+Официальный Start artifact получен повторно с проверкой прежнего SHA-256
+`ac3e80ba2f02d00b9a14a5f74423832154f5517f9e72cca4818529fba1ad2f01`.
+Composer PHAR взят read-only из сохранённого runtime1 state и сверен с cache:
+это не новый независимо аутентифицированный download Composer.
+
+На target `eventhub-scaffold-bitrix-cms-fresh-20261118b-3b0141` до установки
+отсутствовали четыре CMS volumes. Настоящий installer завершил все этапы,
+CMS main 26.150.0 стала ready; повторный bootstrap сохранил password hash,
+контрольные DB/upload/state/settings и один `eventhub.content`.
+Далее запущен full-production Web/API2/CMS с отдельными dependency project
+и CMS network/DB, только loopback HTTPS 19443.
+
+| Проверка                               | Результат                                                            |
+| -------------------------------------- | -------------------------------------------------------------------- |
+| Чистый installer / повторный bootstrap | exit 0 на новых CMS volumes                                          |
+| CMS Unit / Integration / Runtime       | 1/4, 3/23, 4/34 tests/assertions; exit 0                             |
+| CMS PHPStan / CS Fixer                 | exit 0                                                               |
+| Web/API/CMS HTTPS                      | доверенный сертификат, проверка TLS включена                         |
+| Native browser auth                    | login, authenticated reload, штатный UI logout, повторный login gate |
+| EventHub / CMS boundary                | реальная EventHub session не авторизует CMS; cookie не отправляется  |
+| CMS native cookie                      | Secure, HttpOnly, SameSite=Lax, Path=/, host-only                    |
+| Root check:push из integration         | exit 0; unit 110, browser/Storybook 23, PHP API 4/16 и CMS 1/4       |
+| Product down/up                        | все шесть volumes сохранены, readiness/admin/persistence exit 0      |
+| После перезапуска                      | HTTPS/browser auth и полный CMS Runtime 4/34 прошли                  |
+
+Приёмка не была одним непрерывным успешным прогоном. Первый отдельный fresh
+target остановился на неоднозначном USER_LOGIN selector до ввода credentials.
+На текущем target следующий browser run достиг native logout control, но упал
+на преждевременной проверке username controls; его logout успешным не считается.
+После уточнения assertions browser прошёл, а root check:push остановился на
+отсутствующем NEXT_PUBLIC_API_URL. Последний guarded continue передал обязательный
+Web env, использовал тот же установленный target без повторного installer
+и завершил все gates, включая browser после product down/up. Каждый выход
+выполнил cleanup/возврат исходного проекта. Dependency reset на свежем target
+не повторялся: его CMS persistence подтверждена предыдущей restore-приёмкой.
+
+Финальный rollback: target/dependencies остановлены, volumes не удалялись;
+четыре исходных контейнера `eventhub` healthy, IDs/images/mounts прежние,
+loopback HTTP readiness прошёл. Независимая проверка Docker подтвердила состояние.
+Runtime1 и recovery C/D остановлены. Четыре read-only inventory runtime1
+до/после одинаковы: это сохранность файлов/метаданных, не гарантия восстановления
+БД. Новый recovery-grade backup не создавался; старый `/tmp` set утрачен.
+
+Приватные результаты `acceptance.json`, `rollback.json`, stage logs и
+operator/env/TLS/browser находятся вне Git в
+`/home/user/.local/state/eventhub-cms-fresh-20261118c` (каталог 0700,
+env/логи 0600). Финальная phase — complete, cleanupErrors пуст.
+Никакие credentials, SID/token, HAR/traces или заполненные screenshots
+не включены в Git. Системное trust store и firewall не менялись.
+
+CMS 4.4 закрыта: 14/14; backend 21/21, Web 15/15, UI 12/12, codegen 13/13.
+Tooling остаётся 11/13, foundation 27/29. Полный root check не выполнялся:
+успешный check:push и полный CMS Runtime его не заменяют. Foundation host-webhook/UFW
+остаётся отдельным blocker без разрешения менять firewall. Feature-worktree
+сохраняют `3ee4d6e`; master, push и OpenSpec archive не затрагивались.

@@ -1,7 +1,11 @@
 # Подключение CMS К Product
 
 Владелец product Compose/HTTPS — backend. Этот документ задаёт требования
-со стороны CMS; он не реализует и не подтверждает product-интеграцию.
+со стороны CMS и сохраняет историю handoff; актуальный результат приёмки находится
+в последнем разделе. После перезагрузки 18 ноября прежний backup
+`/tmp/eventhub-cms-cold-backup-20261117d` отсутствует. Команды с этим путём ниже
+исторические: до нового restore требуется новый проверенный recovery set,
+а не обход provenance/inventory guards.
 Проверенная общая база: `e34b4fc`, main 26.150.0. Домены интегратора:
 `cms.example.test`, `eventhub.example.test`, `api.eventhub.example.test`.
 
@@ -368,3 +372,37 @@ Private env/TLS, операторные TypeScript scripts и логи нахо�
 открытой только для буквального post-integration fresh install: исторические
 чистые установки и новый restore не объединяются в неподтверждённый сценарий.
 Повторный installer/configure и новая лицензия в рамках окна не разрешались.
+
+## Чистая Установка После Интеграции
+
+Позднее 18 ноября пользователь отдельно разрешил fresh-install acceptance
+и временную остановку проекта `eventhub` из `/home/user/Work/eventhub`.
+Проверенный integration revision: `fe33c27`. Оригинальный тестовый `runtime1`
+после перезагрузки уже был остановлен; он и recovery C/D не запускались.
+
+Target `eventhub-scaffold-bitrix-cms-fresh-20261118b-3b0141` получил четыре
+заведомо отсутствовавших CMS volumes, настоящий installer pinned Start artifact
+с SHA-256 `ac3e80ba2f02d00b9a14a5f74423832154f5517f9e72cca4818529fba1ad2f01`
+и повторный bootstrap с проверкой прежнего пароля/контрольных данных. Затем
+проверен full-production Web/API2/CMS, HTTPS трёх hosts, native cookie и отдельный
+form login/authenticated reload/UI logout без EventHub cookie на CMS.
+
+После операторных ошибок browser assertions и отсутствующего Web env приёмка
+продолжена на том же target без повторной установки. Root check:push прошёл,
+обычный product down/up сохранил все шесть product volumes, данные/settings/пароль
+и один `eventhub.content`; повторные HTTPS/browser и полный Runtime 4/34 прошли.
+CMS Unit 1/4, Integration 3/23, Runtime 4/34, PHPStan и CS Fixer прошли.
+Dependency reset подтверждён предыдущей restore-приёмкой, здесь не повторялся.
+
+Автоматический rollback остановил target/dependencies без удаления томов,
+вернул четыре исходных контейнера `eventhub` с прежними IDs/images/mounts,
+подтвердил health и HTTP readiness. Runtime1 остался остановленным; четыре его
+read-only inventory совпали с baseline. Это неизменность файлов/метаданных,
+не доказательство восстановимости БД и не новый backup. Старый `/tmp` recovery set
+утрачен; новый recovery-grade set не создавался. Существующие guards не ослаблялись.
+
+Приватные operator/env/TLS/browser/логи сохранены вне Git в
+`/home/user/.local/state/eventhub-cms-fresh-20261118c` (каталог 0700,
+env/логи 0600). Системное trust store и firewall не менялись.
+CMS 4.4 закрыта: 14/14. Tooling 11/13 и foundation 27/29 остаются открытыми;
+полный root check, merge в master, push и OpenSpec archive не выполнялись.
