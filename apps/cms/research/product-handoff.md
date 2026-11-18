@@ -406,3 +406,25 @@ read-only inventory совпали с baseline. Это неизменность 
 env/логи 0600). Системное trust store и firewall не менялись.
 CMS 4.4 закрыта: 14/14. Tooling 11/13 и foundation 27/29 остаются открытыми;
 полный root check, merge в master, push и OpenSpec archive не выполнялись.
+
+## Постоянное Хранение Offline-Снимков
+
+18 ноября создан приватный каталог
+`/home/user/.local/state/eventhub-cms-snapshots/20261118-offline-8Jy33m`
+с двумя отдельными наборами четырёх CMS volumes. `runtime1-post-crash` — только
+post-crash salvage с неизвестной source revision; `accepted-fresh-offline` —
+offline archive установленного target из acceptance evidence `fe33c27`.
+Текущий checkout capture `7163635` не приписывается исходным данным.
+
+Read-only before/after fingerprints всех восьми томов совпали. Проверены
+tar listing, checksums, строгие inventories fresh-набора и штатный verifier;
+дополнительный внешний SHA-256 manifest покрывает все 70 artifacts, включая
+private env и metadata. Каталоги 0700, файлы/манифест 0600, секреты вне Git.
+DB/PHP-FPM/web не запускались, исходный работающий `eventhub` не останавливался;
+runtime1 и recovery C/D остались остановленными.
+
+Это не recovery-grade certification: извлечение и runtime restore не проверены,
+консистентность БД не подтверждена. Старый `/tmp` set остаётся утраченным;
+snapshot-helper и socket/provenance guards не ослаблялись. Хранение переживает
+перезагрузку, но копия на том же диске не защищает от потери самого диска.
+Следующий recovery probe допустим только на новых clone volumes, не на исходных.

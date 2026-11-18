@@ -465,3 +465,51 @@ Tooling остаётся 11/13, foundation 27/29. Полный root check не �
 успешный check:push и полный CMS Runtime его не заменяют. Foundation host-webhook/UFW
 остаётся отдельным blocker без разрешения менять firewall. Feature-worktree
 сохраняют `3ee4d6e`; master, push и OpenSpec archive не затрагивались.
+
+## Постоянные Offline-Снимки: 18 Ноября 2026
+
+После fresh-install acceptance сохранён новый приватный комплект:
+`/home/user/.local/state/eventhub-cms-snapshots/20261118-offline-8Jy33m`.
+Каталоги имеют mode 0700, все 70 файлов и внешний манифест — 0600.
+Исходные тома смонтированы только read-only с `volume-nocopy`; helpers выполняли
+fingerprint/inventory и tar без сети и запуска DB/PHP-FPM/web. Ни один сервер
+не останавливался и не запускался; исходный проект `eventhub` оставался healthy.
+
+| Набор                    | Результат и граница проверки                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `runtime1-post-crash`    | Четыре архива; post-crash salvage, source revision неизвестна                                                        |
+| `accepted-fresh-offline` | Четыре архива; source revision `fe33c27` из acceptance evidence; строгий inventory и штатный archive verifier прошли |
+| Оба источника            | Before/after fingerprints всех восьми томов совпали; tar listing прошёл                                              |
+| Весь комплект            | SHA-256 внешнего манифеста всех 70 artifacts, включая env и metadata, проверены                                      |
+
+Текущий capture checkout `7163635` записан отдельно и не выдаётся за source
+provenance. Старый `/tmp` backup не восстановлен и не заменён фиктивным trusted
+set: socket metadata runtime1 сохранены как salvage, строгий snapshot-helper
+не ослаблялся. Env и содержимое inventories/архивов в Git не включены.
+Это локальное постоянное хранение на том же диске, не независимая off-machine
+копия. Извлечение с сопоставлением inventory, DB recovery и runtime restore
+не проверялись; оба capture явно содержат соответствующие false-флаги.
+
+Host callback отдельно повторён на текущем checkout:
+`EVENTHUB_TEST_HOST_WEBHOOK_PORT=18083 bunx --no-install vitest run --project integration apps/payment-gateway/tests/webhooks.test.ts -t 'host callback address is reachable'`.
+Результат — exit 1, timeout `172.17.0.1:18083`, один FAIL и три отфильтрованных
+теста. Это targeted diagnostics, не полный suite. Текущая source CIDR не
+подтверждена: test network уже удалена штатным teardown. Историческое правило
+для `172.18.0.0/16` нельзя применять вслепую.
+
+`sudo -n ufw status numbered` потребовал пароль. `pkexec ufw status numbered`
+не получил авторизацию и был явно завершён; pending запроса не осталось.
+Firewall/routing/Docker daemon не изменены. До успешного отдельного callback
+не открывается новое окно остановки здорового CMS ради полного root check.
+Для продолжения нужны системная авторизация, проверка актуальной тестовой
+подсети и временное адресное правило только на TCP 18083 с последующим удалением.
+
+Свежие независимые проверки этого checkpoint: root unit 110/110 и строгая
+валидация всех семи OpenSpec changes прошли. Полный root check по-прежнему
+не выполнен; foundation 7.2/7.3 и tooling 1.3/3.3 не отмечаются завершёнными.
+Root oxfmt, oxlint и workspace/tooling typecheck прошли. Первый typecheck
+остановился на отсутствующем Web env; успешный повтор получил только
+`NEXT_PUBLIC_API_URL` и `API_INTERNAL_URL` из `apps/web/.env.example`.
+Пользовательский `.env` не создавался и не изменялся.
+Дочерние worktree обновляются только fast-forward после проверки чистого Git
+и idle terminal screen; это не merge в master, push или OpenSpec archive.

@@ -334,3 +334,18 @@ pre-commit/commit-msg hooks. Push, merge, master и архивирование �
 Финальные `fmt:check`, oxlint, workspace/tooling typecheck, strict OpenSpec
 validation и `git diff --check` прошли; проверялся только новый диапазон
 checkpoint commits, не объявлялся успешным lint импортированной истории.
+
+## Актуализация После CMS Acceptance
+
+На integration `fe33c27` координатор подтвердил настоящий fresh install,
+full-product Web/API2/CMS HTTPS, native CMS login/reload/logout и изоляцию cookie,
+сохранность после down/up, полный CMS Runtime 4/34 и root check:push.
+CMS 14/14 и backend 21/21 закрыты; подробности и ограничения находятся в
+`docs/boilerplate-integration-verification.md`. Прежние упоминания отсутствующего
+CMS acceptance выше относятся к более ранним checkpoint.
+
+На `7163635` повторены root unit 110/110 и strict validation семи changes.
+Host-webhook targeted test снова завершился timeout; firewall authorization
+не получена, правила не менялись. Полный root check не запускался, поэтому
+tooling 1.3/3.3 и foundation 7.2/7.3 остаются открытыми. Успешные CMS suites
+и check:push не подменяют полный согласованный pipeline.
