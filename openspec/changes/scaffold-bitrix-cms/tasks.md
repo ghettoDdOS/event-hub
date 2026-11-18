@@ -26,9 +26,19 @@
 - [x] 4.3 Передать Composer/workspace scripts tooling-владельцу и проверить PHPStan/CS Fixer/Pest из app cwd и общих команд.
 - [ ] 4.4 После общей Compose-интеграции подтвердить HTTPS CMS host, отдельную авторизацию и отсутствие cookie EventHub на CMS; проверить чистую установку и повторный запуск полного окружения.
 
-Сверка 2026-11-18: реальные app-local и общие PHP-команды прошли на общей базе
+Сверка 2026-11-18 до согласованного окна: реальные app-local и общие PHP-команды прошли на общей базе
 из CMS worktree с собственным runtime, private env и `/app` mount.
 Integration Pest 3/23, безопасный Runtime HTTP-файл 2/10 и root check:push
 не подменяют полный Runtime suite или product acceptance. В integration cwd
-собственная CMS пока не подготовлена. Результаты и ограничения:
+собственная CMS на тот момент ещё не была подготовлена. Результаты и ограничения:
 `apps/cms/research/verification.md`, `docs/boilerplate-integration-verification.md`.
+
+После разрешения пользователя 18 ноября в integration cwd выполнен full-product
+restore на четыре новых тома с предварительной сверкой inventory. Проверены
+доверенный HTTPS, отдельный CMS login/authenticated reload/UI logout, отсутствие
+EventHub cookie на CMS, сохранение прежнего пароля и контрольных данных после
+dependency reset и product down/up. Root check:push из integration cwd прошёл.
+4.4 остаётся открытой только в части чистой установки после Compose-интеграции:
+исторические app-local fresh installs из 1.2/1.3 и новый restore не подменяют
+этот сценарий. Installer/configure повторно не запускались; нужен отдельный
+согласованный fresh-install acceptance, без молчаливого изменения требования.

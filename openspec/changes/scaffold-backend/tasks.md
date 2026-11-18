@@ -34,12 +34,15 @@
 - [x] 5.1 Принять app-local web/CMS конфиги в явно выбираемые product dev/prod Compose с HTTPS hosts и отдельной CMS DB; добавить документированную команду полного запуска двух projects и подтвердить отсутствие dev override в prod.
 - [x] 5.2 С web-владельцем проверить настоящие браузерные CORS/CSRF/cookie и SSR через два API-экземпляра; подтвердить сохранение сессии при переключении без объявления полного zero-downtime выпуска готовым.
 - [x] 5.3 Выполнить PHPStan/CS Fixer/Pest, HTTP/client smoke и интеграции DB/queue/SMTP; передать standalone-команды tooling-владельцу и сохранить фактические результаты.
-- [ ] 5.4 В одноразовом окружении проверить запуск doubles без продуктовых env/CMS artifact, неизменный состав dependency-only config и сохранность контрольных API/CMS данных после dependency reset; проверить, что обычный product down также сохраняет тома.
+- [x] 5.4 В одноразовом окружении проверить запуск doubles без продуктовых env/CMS artifact, неизменный состав dependency-only config и сохранность контрольных API/CMS данных после dependency reset; проверить, что обычный product down также сохраняет тома.
 
 Сверка 2026-11-18 в `integration/boilerplate`: full dev/prod Compose config,
 согласованные hosts, отдельная CMS DB и отсутствие dev override в prod проверены.
 Настоящий Web client/SSR consumer интегрирован; exact SSR session fingerprints,
 две реальные API replicas и сохранность сессии после остановки одной проверены.
-5.4 остаётся открытым: подтверждена API persistence, но согласованный CMS product
-restore/start и проверка его данных ещё не выполнены. CMS runtime acceptance
-не подменяется Compose config. Результаты: `docs/boilerplate-integration-verification.md`.
+5.4 закрыт после согласованного full-product CMS restore acceptance 18 ноября:
+четыре новых тома сверены с cold inventory до запуска; ready, прежний admin password,
+контрольные DB/upload/state, настройки и единственный модуль сохранились отдельно
+после dependency reset и обычного product down/up. Предыдущие API persistence
+и dependency-only проверки не выдаются за новые CMS результаты. Результаты:
+`docs/boilerplate-integration-verification.md`.

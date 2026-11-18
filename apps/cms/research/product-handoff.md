@@ -326,3 +326,45 @@ App-local `cms.sh up/down/reset` для этого project не использо
 На этапе подготовки ни staging, ни остановка оригинала, ни product CMS start,
 ни HTTPS authenticated session/logout не выполнялись. Свежие общие проверки
 для 4.3 описаны в `verification.md`; 4.4 остаётся открытой.
+
+## Результат Согласованного Окна 18 Ноября
+
+После явного разрешения пользователя выполнена операторная приёмка на общей
+базе `3ee4d6e` из integration checkout. Владелец остановил `runtime1` до запуска
+target; recovery C/D оставались остановленными. Новая область:
+`eventhub-scaffold-bitrix-cms-product-acceptance-20261118a`.
+Настоящий `--stage` прошёл: все четыре offline inventory совпали до первого
+запуска DB. Backup и исходные тома не изменялись процедурой восстановления.
+
+Full production product запущен с настоящими Web/API2/CMS и отдельным dependency
+project. Все три HTTPS host проверены с предоставленным сертификатом.
+Изолированный Chromium использовал собственные HOME/NSS/profile с доверенным
+сертификатом и `ignoreHTTPSErrors: false`; системное хранилище не менялось.
+Настоящая EventHub session создавалась через `/api/csrf`, но не авторизовала CMS
+и не отправлялась её host. Native CMS cookie: Secure, HttpOnly, SameSite=Lax,
+Path=/, host-only.
+
+После dependency reset и отдельно после обычного product down/up прошли ready,
+verify-admin, persistence probe и реальные form login/authenticated reload/
+штатный UI logout с повторным требованием входа. Контрольные DB/upload/state,
+прежний пароль, приватные settings/symlinks и один `eventhub.content` сохранились.
+Первый browser login был успешен, но logout selector по тексту «Выход» не нашёл
+реальное «Выйти»: этот прогон не считается успешным logout. Два последующих
+полных сценария использовали штатный `#bx-panel-logout` и прошли; auth errors,
+CAPTCHA/MFA и перебора паролей не было.
+
+Root check:push из integration cwd с собственным target `/app` прошёл: unit 110,
+browser/Storybook 23, PHP unit API 4/16 и CMS 1/4, PHPStan/CS Fixer и остальные
+stages. Первый запуск остановился на отсутствующем `API_INTERNAL_URL`; повтор
+получил обязательный Web env и завершился exit 0. Полный Runtime suite с
+configure/finalize не запускался, это не полный root check.
+
+Target product и его dependencies остановлены обычным down с сохранением томов.
+После независимой проверки отсутствия target владелец вернул исходный runtime1:
+DB/PHP/web работают, PHP healthy; ready, verify-admin и persistence прошли exit 0.
+Все четыре исходных тома и прежний env сохранены; recovery C/D остановлены.
+Private env/TLS, операторные TypeScript scripts и логи находятся вне Git в `/tmp`;
+это не долговременное хранилище. Backend 5.4 закрывается, CMS 4.4 остаётся
+открытой только для буквального post-integration fresh install: исторические
+чистые установки и новый restore не объединяются в неподтверждённый сценарий.
+Повторный installer/configure и новая лицензия в рамках окна не разрешались.

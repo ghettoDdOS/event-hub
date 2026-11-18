@@ -337,3 +337,65 @@ backend 20/21, CMS 13/14, tooling 11/13. Tooling 1.3/3.3 остаются отк
 zero-downtime релиз или готовность бизнес-сценариев.
 Push, merge в master, OpenSpec archive, изменение firewall и остановка
 исходной CMS не выполнялись.
+
+## Согласованная Приёмка CMS: 18 Ноября 2026
+
+Этот результат обновляет предыдущий список блокеров после явного разрешения
+пользователя на окно и rollback. Проверенный исходный код: `3ee4d6e`, integration
+checkout; ни installer/configure, ни product reset, ни изменение пароля/лицензии
+не выполнялись. Исходную тестовую CMS останавливал её владелец; recovery C/D
+не запускались.
+
+Для `eventhub-scaffold-bitrix-cms-product-acceptance-20261118a` созданы четыре
+новых CMS volumes. Pinned provenance, checksums и настоящий offline `--stage`
+прошли; каждое дерево совпало с inventory до первого DB start. Target env
+подготовлен владельцем вне Git с прежними DB/admin credentials. Full product
+использовал production Web/API, две API replicas, закрытую CMS network/DB и
+собственный dependency project; наружу опубликован только loopback HTTPS 19443.
+
+| Проверка                                    | Результат                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------- |
+| Full product config, mounts, networks, API2 | exit 0                                                                          |
+| Offline four-volume stage / inventory       | exit 0                                                                          |
+| Web/API ready/CMS admin HTTPS               | доверенный сертификат, три SAN, exit 0                                          |
+| Реальный браузер                            | isolated HOME/NSS/profile; TLS verification включена                            |
+| EventHub session boundary                   | `/api/csrf` создаёт session; CMS требует отдельный вход; cookie не отправляется |
+| CMS native cookie                           | Secure, HttpOnly, SameSite=Lax, Path=/, host-only                               |
+| После dependency reset                      | ready/admin/persistence и native login/reload/logout прошли                     |
+| После product down/up                       | ready/admin/persistence и native login/reload/logout прошли                     |
+| Root check:push из integration              | exit 0; 110 unit, 23 browser, API 4/16 и CMS 1/4 PHP unit                       |
+
+Persistence probe подтвердил контрольные DB/upload/state, прежний password hash,
+один `eventhub.content` и приватные settings/symlinks. API persistence и doubles
+без product env/artifact подтверждены предыдущими отдельными прогонами выше,
+а не приписаны новому CMS browser test. Этого достаточно для backend 5.4: 21/21.
+
+Первый browser login прошёл, но text selector «Выход» не нашёл реальное «Выйти».
+Его закрытие браузера не считается server logout. Два последующих полных
+сценария через штатный `#bx-panel-logout` прошли. Auth failures, CAPTCHA/MFA,
+смены пароля и повторов после неверных credentials не было.
+
+Первый integration pre-push корректно остановился на missing `API_INTERNAL_URL`;
+после передачи обязательного Web env прошли все stages, включая реальные
+API/CMS PHPStan и CS Fixer 37/26. Успешный приватный лог mode 0600:
+`/tmp/eventhub-cms-product-20261118a/integration-prepush-1795005767424.log`.
+Git status после pipeline чистый. Полный root check с CMS Runtime configure/
+finalize не запускался и успешным не объявляется; tooling 1.3/3.3 остаются открыты.
+
+Target product и его dependency project остановлены обычным down; все их тома
+сохранены, исходный backup не удалялся. Private env/TLS/browser profile/scripts
+и диагностика остаются вне Git в `/tmp`, без HAR/traces/filled screenshots или
+публикации SID/token/паролей. Системное trust store и firewall не менялись.
+
+Владелец независимо подтвердил отсутствие target, затем вернул исходный runtime1
+штатным up и получил ready/verify-admin/persistence exit 0. DB/PHP/web работают,
+PHP healthy; прежний env, пароль и все четыре исходных тома сохранены. Координатор
+также подтвердил, что из тестовых CMS работает только runtime1; recovery C/D
+и acceptance target не работают. Окно и согласованный rollback завершены.
+
+CMS 4.4 остаётся открытой: HTTPS/auth/persistence подтверждены, но её буквальный
+post-integration fresh install ещё не выполнен. App-local clean installs 17 ноября
+и restore на новые тома не заменяют этот сценарий. Нужен отдельный согласованный
+fresh-install acceptance либо явное изменение планового критерия пользователем.
+Foundation webhook/UFW и durable backup storage остаются прежними блокерами.
+Master, push и OpenSpec archive не затрагивались.
