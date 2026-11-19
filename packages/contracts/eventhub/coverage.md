@@ -1,11 +1,11 @@
 # Покрытие технического API
 
-Источники: `openspec/changes/setup-contract-codegen` (proposal/design/spec),
+Источники: `openspec/changes/archive/2026-11-19-setup-contract-codegen` (proposal/design/spec),
 design scaffold-backend/scaffold-web основного checkout от 2026-11-17;
 явные решения пользователя об OAS 3.1 и проверке по статусу. Wire-решения
 нового технического API авторены в source OpenAPI в рамках этого change.
 Backend подтвердил wire-согласование; реальный client smoke выполнен
-и записан в `openspec/changes/setup-contract-codegen/verification.md`.
+и записан в `openspec/changes/archive/2026-11-19-setup-contract-codegen/verification.md`.
 Окончательное подтверждение web и общая quality-интеграция ещё ожидаются.
 
 Target — JSON Pointer временного JSON bundle `eventhub@v1`.
