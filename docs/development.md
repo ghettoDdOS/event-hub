@@ -70,12 +70,42 @@ Webhook-проверки используют получателя внутри 
 
 ## Hooks и index
 
-`bun run check:push` последовательно выполняет `fmt:check`, `fmt:php:check`,
-`lint`, `lint:php`, `typecheck`, `lint:contracts`, `generate:check`, `test:unit`,
-`test:php:unit`, `test:browser`. Pre-push вызывает именно эту команду.
-Отказ обязательной проверки останавливает цепочку, а не пропускает приложение.
+Pre-push получает от Git все отправляемые refs и выбирает проверки по файлам
+во всём диапазоне отправляемых коммитов, а не только в последнем коммите.
+Переименования учитываются в старой и новой области, удаления и force-push
+тоже учитываются. Для новой ветки исключаются коммиты, уже известные на remote
+по локальным tracking refs; при отсутствии таких refs проверяется вся история.
+Если диапазон определить нельзя, push отклоняется.
+Ручной `bun run check:push` сравнивает HEAD с upstream текущей ветки;
+без upstream он завершается ошибкой. Index и незакоммиченные изменения
+не участвуют в выборе проверок. Сами проверки читают текущий checkout, поэтому
+перед push нескольких веток проверяйте их в соответствующих checkout.
 
-`bun run check` сначала требует Docker/Compose, затем запускает набор pre-push
+Области проверок:
+
+- Markdown и документация: форматирование изменённых существующих файлов.
+  Изменение одного `AGENTS.md` не требует запуска приложения.
+- API и CMS: PHP format-check, анализ и unit-тесты только своего приложения.
+- TS-приложения и пакеты: lint, typecheck и существующие suites своей области.
+  Общие UI, API-клиент и runtime двойников также проверяют своих потребителей.
+- OpenAPI: lint контрактов и проверки потребителей соответствующего API.
+  EventHub также требует свежести generated клиента; контракты платёжного
+  и партнёрского двойников не запускают генерацию EventHub.
+- Общие TS presets: TS-области и tooling, без PHP. Общие настройки formatter
+  и linter проверяют все файлы соответствующего инструмента.
+- Runner'ы проверок, Lefthook и tooling-тесты: lint/typecheck tooling и его
+  регрессионные тесты, без запуска продуктового PHP runtime.
+- Root `package.json`, `bun.lock`, `bunfig.toml`: весь базовый набор проверок
+  и регрессии tooling. Инфраструктура: tooling и integration suites.
+
+Карта зависимостей и владельцев находится в `scripts/check-scope.ts`;
+при добавлении workspace или зависимости между областями обновляйте её и тесты.
+Отказ выбранной проверки останавливает цепочку. Отсутствие prerequisites
+не считается успешной проверкой и не приводит к пропуску приложения.
+
+`bun run check` сначала требует Docker/Compose, затем без фильтра по изменениям
+запускает `fmt:check`, `fmt:php:check`, `lint`, `lint:php`, `typecheck`,
+`lint:contracts`, `generate:check`, `test:unit`, `test:php:unit`, `test:browser`
 и `test:integration`, `test:php:integration`, `test:product:smoke`,
 `test:product:https`, `test:e2e`.
 Тяжёлые suites создают runtime/cache и одноразовые инфраструктурные ресурсы;
@@ -102,8 +132,9 @@ Runner не запускает и не устанавливает CMS. Пров�
 Успех smoke/fixture E2E **не** закрывает общую Web/API/CMS acceptance.
 
 Pre-commit последовательно вызывает те же `fmt`, `lint` и contracts lint.
-Изменения в `packages/contracts/**`, включая Redocly config, запускают полный
-Redocly lint всех API. Удалённые файлы не передаются форматтерам.
+Изменения YAML/JSON в `packages/contracts/**`, включая Redocly config,
+запускают полный Redocly lint всех API. Изменения Markdown его не запускают.
+Удалённые файлы не передаются форматтерам.
 oxfmt сохраняет форматирование OpenAPI, generated и поддерживаемых конфигов;
 новых исключений этих каталогов нет. PHP CS Fixer получает только staged PHP
 API/CMS и API `bin/console`, использует app-local config и `--path-mode=intersection`:
@@ -111,7 +142,8 @@ API/CMS и API `bin/console`, использует app-local config и `--path-m
 symlink за пределы приложения отклоняется. Сначала выполняется dry-run проверки
 синтаксиса, затем автоисправление; при полном запуске явно передаётся `.` для discovery.
 Изменения Composer/PHPStan/CS Fixer config дополнительно требуют полного PHP
-format-check и анализа. Ядро CMS, vendor и загрузки не форматируются.
+format-check и анализа соответствующего приложения, а не обоих сразу.
+Ядро CMS, vendor и загрузки не форматируются.
 Commit-msg использует conventional preset commitlint; русский subject разрешён,
 например `feat: добавить проверку`. Сообщение не переписывается.
 
@@ -164,6 +196,9 @@ hunk, Lefthook отклоняет hook и восстанавливает пре�
   затем запускает API `test:isolated` с уникальными DB/SMTP/Compose projects и
   CMS `test:integration` / `test:runtime`. CMS требует выделенную test DB
   согласно README; product DB использовать нельзя.
+- Для одной PHP-области: `bun run lint:php api`, `bun run test:php:unit cms`,
+  `bun run fmt:php:check --app api`. Без ограничения сохраняется проверка обоих
+  приложений. Выбор области не отменяет её собственные prerequisites.
 - Для Web build/typecheck/E2E задайте значения из `.env.example`, например
   `NEXT_PUBLIC_API_URL=https://api.eventhub.example.test` и
   `API_INTERNAL_URL=http://api:8080`. Browser suites требуют установленный Chromium.

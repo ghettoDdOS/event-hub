@@ -54,28 +54,36 @@ try {
   const mode = process.argv[2];
   if (!["lint", "test:unit", "test:integration"].includes(mode ?? ""))
     throw new Error("Использование: bun scripts/php.ts lint|test:unit|test:integration");
+  const apps = process.argv.slice(3);
+  if (apps.some((app) => !["api", "cms"].includes(app)))
+    throw new Error("PHP scope: укажите api|cms");
+  const selected = apps.length ? apps : ["api", "cms"];
   run("docker", ["info"], true);
   if (mode === "lint") {
-    vendor("api");
-    vendor("cms");
-    if (!existsSync("apps/api/var/cache/dev/App_KernelDevDebugContainer.xml"))
+    for (const app of selected) vendor(app);
+    if (
+      selected.includes("api") &&
+      !existsSync("apps/api/var/cache/dev/App_KernelDevDebugContainer.xml")
+    )
       throw new Error(
         "API PHPStan: прогрейте dev cache через apps/api/bin/runtime.sh php bin/console cache:warmup --env=dev",
       );
-    cmsRuntime();
-    run("bun", ["run", "--cwd", "apps/api", "lint"]);
-    run("bun", ["run", "--cwd", "apps/cms", "lint"]);
+    if (selected.includes("cms")) cmsRuntime();
+    for (const app of selected) run("bun", ["run", "--cwd", `apps/${app}`, "lint"]);
   } else if (mode === "test:unit") {
-    vendor("api");
-    vendor("cms");
-    for (const app of ["api", "cms"]) run("bun", ["run", "--cwd", `apps/${app}`, "test:unit"]);
+    for (const app of selected) vendor(app);
+    for (const app of selected) run("bun", ["run", "--cwd", `apps/${app}`, "test:unit"]);
   } else {
-    vendor("cms");
-    cmsRuntime();
+    if (selected.includes("cms")) {
+      vendor("cms");
+      cmsRuntime();
+    }
     // API's owner provisions a unique test DB/SMTP project; never use the product DB.
-    run("bun", ["run", "--cwd", "apps/api", "test:isolated"]);
-    run("bun", ["run", "--cwd", "apps/cms", "test:integration"]);
-    run("bun", ["run", "--cwd", "apps/cms", "test:runtime"]);
+    if (selected.includes("api")) run("bun", ["run", "--cwd", "apps/api", "test:isolated"]);
+    if (selected.includes("cms")) {
+      run("bun", ["run", "--cwd", "apps/cms", "test:integration"]);
+      run("bun", ["run", "--cwd", "apps/cms", "test:runtime"]);
+    }
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : "PHP check failed");

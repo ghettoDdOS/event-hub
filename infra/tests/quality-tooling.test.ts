@@ -53,6 +53,8 @@ function repository(filename = "example.ts") {
   mkdirSync(join(dir, "scripts"));
   if (existsSync(join(root, "scripts/check.ts")))
     copyFileSync(join(root, "scripts/check.ts"), join(dir, "scripts/check.ts"));
+  for (const name of ["check-changes.ts", "check-scope.ts"])
+    copyFileSync(join(root, "scripts", name), join(dir, "scripts", name));
   git(dir, "init", "--quiet");
   git(dir, "config", "user.name", "Tooling Test");
   git(dir, "config", "user.email", "tooling@example.test");
@@ -226,12 +228,27 @@ test("uninstall removes installed hooks in disposable repository", () => {
   expect(existsSync(join(dir, ".git/hooks/pre-commit"))).toBe(false);
 });
 
-test("pre-push rejects a failed check without changing index or worktree", () => {
+test("pre-push forwards Git refs and rejects a failed check without changing index or worktree", () => {
   const dir = repository();
+  const base = git(dir, "rev-parse", "HEAD").trim();
+  writeFileSync(join(dir, "README.md"), "# Change\n");
+  git(dir, "add", "README.md");
+  git(dir, "-c", "core.hooksPath=/dev/null", "commit", "--quiet", "-m", "docs: change");
+  const head = git(dir, "rev-parse", "HEAD").trim();
+  writeFileSync(join(dir, "README.md"), "# Unformatted   \n");
   writeFileSync(join(dir, "example.ts"), unstaged);
   const index = git(dir, "diff", "--cached");
   const work = git(dir, "diff");
-  const result = run(dir, join(root, "node_modules/.bin/lefthook"), ["run", "pre-push"]);
+  const result = spawnSync(
+    join(root, "node_modules/.bin/lefthook"),
+    ["run", "pre-push", "--", "origin", "unused"],
+    {
+      cwd: dir,
+      encoding: "utf8",
+      input: `refs/heads/master ${head} refs/heads/master ${base}\n`,
+      env: { ...process.env, LEFTHOOK: "1", LEFTHOOK_VERBOSE: "0", NO_COLOR: "1" },
+    },
+  );
   expect(result.error).toBeUndefined();
   expect(result.status, result.stdout + result.stderr).not.toBe(0);
   expect(result.stdout + result.stderr).toContain("fmt:check");

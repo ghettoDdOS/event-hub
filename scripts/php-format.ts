@@ -7,7 +7,17 @@ if (mode !== "fix" && mode !== "check") {
   console.error("Использование: bun scripts/php-format.ts fix|check [staged paths...]");
   process.exit(1);
 }
-const paths = process.argv.slice(3).filter((path) => path !== "--");
+const args = process.argv.slice(3);
+let selectedApp: string | undefined;
+if (args[0] === "--app") {
+  args.shift();
+  selectedApp = args.shift();
+  if (!selectedApp || !["api", "cms"].includes(selectedApp)) {
+    console.error("PHP formatter scope: укажите --app api|cms");
+    process.exit(1);
+  }
+}
+const paths = args.filter((path) => path !== "--");
 const apps = [
   ["api", process.env.API_IMAGE ?? "eventhub-scaffold-backend-php:8.5.12"],
   [
@@ -18,6 +28,7 @@ const apps = [
 
 try {
   for (const [app, image] of apps) {
+    if (selectedApp && app !== selectedApp) continue;
     const directory = resolve("apps", app);
     const selected: string[] = [];
     for (const path of paths) {

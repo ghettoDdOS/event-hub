@@ -112,9 +112,11 @@ bun run test:unit
 bun run test:browser
 ```
 
-Выбирай проверки по изменённой области. `bun run check:push` — реальный pre-push
-набор, включая PHP checks; `bun run check` добавляет Docker integration,
-product smoke/HTTPS и Web E2E. Их prerequisites перечислены в
+Выбирай проверки по изменённой области. Pre-push выбирает проверки по всем
+отправляемым коммитам/refs и зависимым потребителям; карта — `scripts/check-scope.ts`.
+Ручной `bun run check:push` использует диапазон upstream..HEAD. Markdown не требует
+PHP runtime. `bun run check` выполняет полный набор без фильтра, включая Docker
+integration, product smoke/HTTPS и Web E2E. Их prerequisites перечислены в
 `docs/development.md`; это не автономные JS-only команды.
 
 Не добавляй пустые scripts, `--if-present`, `--passWithNoTests` или suppressions,

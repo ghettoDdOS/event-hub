@@ -1,5 +1,8 @@
 import { spawnSync } from "node:child_process";
 
+import { changedPaths } from "./check-changes";
+import { pushScripts, scopedChecks } from "./check-scope";
+
 const full = process.argv[2] === "full";
 if (full) {
   for (const args of [["info"], ["compose", "version"]]) {
@@ -15,31 +18,28 @@ if (full) {
   }
 }
 
-const checks = [
-  "fmt:check",
-  "fmt:php:check",
-  "lint",
-  "lint:php",
-  "typecheck",
-  "lint:contracts",
-  "generate:check",
-  "test:unit",
-  "test:php:unit",
-  "test:browser",
-];
-// HTTPS smoke covers Web/API; restored CMS acceptance is a separate coordinated gate.
-if (full)
-  checks.push(
-    "test:integration",
-    "test:php:integration",
-    "test:product:smoke",
-    "test:product:https",
-    "test:e2e",
-  );
-for (const script of checks) {
-  const result = spawnSync("bun", ["run", script], { stdio: "inherit" });
-  if (result.error || result.status !== 0) {
-    console.error(`Проверка ${script} не пройдена. См. docs/development.md для prerequisites.`);
-    process.exit(result.status || 1);
+try {
+  const checks = full
+    ? [
+        ...pushScripts,
+        "test:integration",
+        "test:php:integration",
+        "test:product:smoke",
+        "test:product:https",
+        "test:e2e",
+      ].map((name) => ["bun", "run", name])
+    : scopedChecks(changedPaths(process.argv[2] === "--stdin", process.argv[3]));
+  if (!checks.length) console.log("Нет изменений, требующих проверок.");
+  for (const [command, ...args] of checks) {
+    const result = spawnSync(command!, args, { stdio: "inherit" });
+    if (result.error || result.status !== 0) {
+      console.error(
+        `Проверка ${[command, ...args].join(" ")} не пройдена. См. docs/development.md для prerequisites.`,
+      );
+      process.exit(result.status || 1);
+    }
   }
+} catch (error) {
+  console.error(error instanceof Error ? error.message : "Check failed");
+  process.exit(1);
 }

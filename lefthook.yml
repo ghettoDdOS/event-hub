@@ -18,9 +18,13 @@ pre-commit:
       run: bun run fmt:php -- -- {staged_files}
       stage_fixed: true
       priority: 1
-    php-policy:
-      glob: "apps/{api,cms}/{.php-cs-fixer.dist.php,composer.json,composer.lock,phpstan*.neon}"
-      run: bun run fmt:php:check && bun run lint:php
+    api-policy:
+      glob: "apps/api/{.php-cs-fixer.dist.php,composer.json,composer.lock,phpstan*.neon}"
+      run: bun run fmt:php:check --app api && bun run lint:php api
+      priority: 2
+    cms-policy:
+      glob: "apps/cms/{.php-cs-fixer.dist.php,composer.json,composer.lock,phpstan*.neon}"
+      run: bun run fmt:php:check --app cms && bun run lint:php cms
       priority: 2
     lint:
       glob: "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
@@ -32,7 +36,7 @@ pre-commit:
       run: bun run lint
       priority: 2
     contracts:
-      glob: "packages/contracts/**"
+      glob: "packages/contracts/**/*.{yaml,yml,json}"
       run: bun run --cwd packages/contracts lint
       priority: 3
 commit-msg:
@@ -42,4 +46,5 @@ commit-msg:
 pre-push:
   commands:
     check:
-      run: bun run check:push
+      run: bun run check:push --stdin "{1}"
+      use_stdin: true
