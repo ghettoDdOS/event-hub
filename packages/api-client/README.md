@@ -1,0 +1,83 @@
+# @eventhub/api-client
+
+Из каталога пакета:
+
+```sh
+bun run generate
+bun run generate:check
+bun run typecheck
+bun run test:unit
+bun run fmt:check
+```
+
+Зависимости устанавливаются `bun install --frozen-lockfile` из корня worktree.
+`generate` сначала валидирует OpenAPI, затем запускает Kubb v5 и oxfmt.
+`src/generated/` целиком принадлежит генератору, включая `.kubb/`; его output
+хранится в git. Менять его вручную нельзя. Конфиг очищает только эту зону.
+`src/transport/`, scripts и tests написаны вручную и генерацией не затрагиваются.
+
+`generate:check` генерирует и форматирует во временном каталоге ОС, сравнивает
+полный список и байты файлов, включая новые untracked и скрытую `.kubb/`.
+Рабочие файлы не перезаписываются; временный каталог удаляется и при отказе.
+Проверка не зависит от состояния git index или наличия dirty worktree.
+
+## Использование
+
+```ts
+import { createBrowserClient, createServerClient, ApiClientError } from "@eventhub/api-client";
+
+const browser = createBrowserClient({ baseURL: publicApiOrigin });
+const controller = new AbortController();
+const context = await browser.getCsrfContext({ signal: controller.signal });
+await browser.getReadiness({ csrfToken: context.token });
+
+// Создавать в контексте текущего серверного запроса.
+const server = createServerClient({
+  baseURL: internalApiOrigin,
+  cookieHeader: currentRequest.headers.get("cookie") ?? undefined,
+  fetch: (request) => fetch(request),
+});
+await server.getLiveness();
+```
+
+`baseURL` — HTTP(S) origin без пути, query, fragment и URL credentials.
+Browser client задаёт `credentials: include`; server client — `omit` и
+передаёт только `eventhub_session` из входного Cookie. Другие cookie
+отбрасываются; дубли разрешённой cookie отвергаются. Не передавайте весь набор
+входных заголовков как `headers`. Cookie через общие заголовки запрещена.
+Переданный fetch должен соблюдать Request, в частности signal и redirect.
+Автоматические redirects запрещены, финальный чужой origin также отвергается.
+Все запросы используют `cache: no-store`; автоматических retries нет.
+
+В Bun 1.4.4 native `Request` с явным Cookie сообщает `credentials: include`,
+даже если конструктору передан `omit`; в Node v26.13.1 сохраняется `omit`.
+SSR smoke с проверкой этого свойства выполнен под Node. Это наблюдаемое
+различие runtime, а не изменение настройки клиента; Bun не следует считать
+эквивалентным Node для проверки `Request.credentials`.
+
+Методы возвращают проверенные данные либо выбрасывают `ApiClientError`.
+`kind` различает `problem`, `network`, `abort`, `schema`; при наличии сохраняется
+безопасный `requestId` и HTTP `status`. Для `problem` доступны `problem.code`
+и `problem.errors`. Сообщение исключения не содержит raw body, URL, cookie или
+исходного сетевого exception. Переданные API title/field messages — внешние данные;
+показывать их следует по правилам приложения. Не логируйте cookie или CSRF context.
+
+Публичные exports: `.` — безопасный client, ошибки и типы конфигурации;
+`./types` — generated типы; `./schemas` — generated Zod schemas.
+Raw generated operations не являются публичным export: они применяют общий
+success union, который в Kubb не обеспечивает правильный выбор схемы для 200/204.
+Рукописный transport выбирает отдельную generated schema по фактическому HTTP
+статусу, проверяет media type, JSON, заголовки и отсутствие тела пустого ответа
+до передачи результата generated runtime. Объявление контракта находится только
+в `../contracts/eventhub/openapi/openapi.yaml` (`eventhub@v1` в Redocly).
+
+## Передача backend/web/quality
+
+Backend реализует source OpenAPI; web может использовать exports из примера и
+compile-only consumer `tests/consumer.ts`. Приложение передаёт свои env и текущие
+request cookies явно; зависимости от Next.js в пакете нет.
+CORS/CSRF/HTTPS acceptance и подтверждение интеграции другими владельцами
+остаются задачами интеграции. Root hooks/scripts в этой ветке не меняются;
+quality-владельцу доступны локальные команды выше для последовательного подключения.
+Vitest-проект называется `api-client:unit` и выбирается фильтром `--project '*:unit'`
+после подключения локального конфига к root projects.

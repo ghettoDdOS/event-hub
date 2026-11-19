@@ -1,4 +1,6 @@
 apis:
+  eventhub@v1:
+    root: eventhub/openapi/openapi.yaml
   payment-gateway@v1:
     root: payment-gateway/openapi/openapi.yaml
   partner-api@v1:

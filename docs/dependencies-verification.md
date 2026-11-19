@@ -1,5 +1,42 @@
 # Проверка переноса зависимостей
 
+## Текущая Область Проверки
+
+18 ноября 2026 года пользователь исключил проверку доступности callback-порта
+на хосте. Автоматическая приёмка использует только receiver-контейнер
+`webhook:9090` во временной Docker-сети, без входящих подключений к хосту,
+изменения firewall или системной авторизации. Host-проверка заменена проверкой
+подписанного события, ответа 204, внутреннего URL доставки и пустого outbox.
+Остальные сценарии повторов, дублей и лимита попыток сохранены.
+
+Все результаты с UFW, host-портом и `EVENTHUB_TEST_HOST_WEBHOOK_PORT` ниже —
+история прежнего критерия, а не инструкция или действующий prerequisite.
+Обычные defaults/API шлюза и пользовательская конфигурация не изменены.
+
+### Результат После Изменения Критерия
+
+Проверенный checkout: integration/boilerplate, база `ab2b1d3` с текущими правками.
+
+- `bunx --no-install vitest run --project integration apps/payment-gateway/tests/webhooks.test.ts`:
+  4/4 PASS, 65.88 с; signed container callback, повторы, лимит и дубль.
+- `NEXT_PUBLIC_API_URL=https://api.eventhub.example.test API_INTERNAL_URL=http://api-http:8080 bun run test`:
+  210/210 PASS, 33 файла, 342.04 с, без skips/retries; unit/integration/browser.
+- `make smoke`: exit 0, `status: ok`, отдельный project `eventhub-test-6a6f48ca`.
+- Workspace/tooling typecheck с теми же несекретными Web URL, oxlint,
+  Redocly трёх API и strict validation семи OpenSpec changes: exit 0.
+- После полного прогона и smoke списки тестовых контейнеров, сетей и томов
+  `eventhub-test-*` пусты; четыре исходных контейнера `eventhub` healthy.
+
+Ни firewall, ни маршруты, ни Docker daemon configuration не менялись.
+В исполняемых tests/helpers/scripts нет host callback-проверки или переменной
+`EVENTHUB_TEST_HOST_WEBHOOK_PORT`. В API/Compose проверяется только сохранённый
+default URL, без обращения к нему; runtime-оснастка изолирует fallback callbacks.
+Это полный Vitest-прогон, не полный `bun run check` с PHP/product/E2E.
+Общий format-check и независимое review прошли, открытых P1/P2 нет.
+Foundation 7.2/7.3 закрыты: 29/29. Change не архивирован.
+
+## История Проверок
+
 Дата: 17 ноября 2026 года, Europe/Moscow.
 Change: `establish-eventhub-foundation`, схема `spec-driven`.
 Статус: миграция на Vitest выполнена; полный прогон имеет один внешний
@@ -298,42 +335,43 @@ UFW остался активным с `deny incoming`; остальные пр�
 Имена сценариев сохранены из двух спецификаций. PASS ниже относится только
 к указанной проверке, не к готовности EventHub.
 
-| Спецификация / сценарий                                      | Доказательство / статус                                                                                                          |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| external: Create and inspect a payment                       | gateway: create/form/GET, PASS                                                                                                   |
-| external: Reject unauthorized requests                       | gateway: auth/validation, PASS                                                                                                   |
-| external: Concurrent identical payment requests              | gateway: 8 одинаковых запросов, состояние и summary, PASS                                                                        |
-| external: Reuse a key with another body                      | gateway: изменённый JSON и форматирование, PASS                                                                                  |
-| external: Concurrent excessive refunds                       | gateway: 200/409 и остаток 80.00, PASS                                                                                           |
-| external: Simulated payment                                  | gateway: succeed без ключа, PASS                                                                                                 |
-| external: Expired payment                                    | gateway: временный TTL 0.01 минуты, PASS                                                                                         |
-| external: Receiver rejects notification                      | webhooks: 500/500/500/204 и интервалы, PASS                                                                                      |
-| external: Duplicate notification                             | webhooks: forced duplicate, raw body/HMAC/ID, PASS                                                                               |
-| external: Operation committed before timeout                 | gateway: платежи и возвраты, forced commit=1, PASS                                                                               |
-| external: Operation not committed                            | gateway: платежи и возвраты, forced commit=0, PASS                                                                               |
-| external: Existing active ticket without duplicate injection | partner: 409 с прежним ID, PASS                                                                                                  |
-| external: Forced duplicate ticket                            | partner: второй 201 и summary, PASS                                                                                              |
-| external: Repeat cancellation                                | partner: canceled и повтор, PASS                                                                                                 |
-| external: Ticket issued without response                     | partner: forced timeout commit и поиск, PASS                                                                                     |
-| external: Send an observable test message                    | mail: SMTP через smtp и маркер Mailpit, PASS                                                                                     |
-| external: SMTP outage and recovery                           | mail: latency=150, toxicity=1, outage и возврат, PASS                                                                            |
-| external: Restore latency after proxy restart                | mail: restart, slow_restored, ручной disabled сохраняется, PASS                                                                  |
-| external: Restart with pending notification                  | lifecycle: сохранённый outbox и повтор ключа, PASS                                                                               |
-| external: Restart partner                                    | lifecycle: прежний билет после shutdown/start, PASS                                                                              |
-| external: Reset fault configuration                          | lifecycle: reset chaos возвращает окружение, PASS                                                                                |
-| external: Operational reset                                  | lifecycle: make reset и пустые тома после up, PASS                                                                               |
-| environment: First startup                                   | lifecycle: отсутствующий временный env и make up, PASS                                                                           |
-| environment: Repeat startup with custom settings             | lifecycle: неизменный SHA env; environment: порты/URL, PASS                                                                      |
-| environment: Build only payment gateway                      | независимая docker build и проверка содержимого, PASS                                                                            |
-| environment: Payment URL from a container                    | gateway: контейнерный клиент, URL и host HTML, PASS                                                                              |
-| environment: Host and container webhook receivers            | оба PASS; для хоста разрешён выбранный TCP-порт только из тестовой Docker-подсети                                                |
-| environment: Default service bindings                        | environment/prod: только 127.0.0.1, PASS                                                                                         |
-| environment: Public payment page                             | приватные публикации и инструкция allowlist; внешний reverse proxy не создавался и не проверялся                                 |
-| environment: Stop and start                                  | lifecycle: платежи/билеты/письмо после down/up, PASS                                                                             |
-| environment: Dependency not ready                            | lifecycle: отрицательный тест readiness, повтор после исправления matcher PASS                                                   |
-| environment: Verify committed timeout                        | gateway: проверка состояния до повтора, PASS                                                                                     |
-| environment: Restore operator configuration after test       | отдельные env/project, finally/withChaos, fixture failure, PASS                                                                  |
-| environment: New maintainer                                  | README, dependencies.md, Bun/workspace install, два OpenAPI-контракта, SMTP-инструкция, smoke PASS; prerequisite firewall описан |
+| Спецификация / сценарий                                      | Доказательство / статус                                                                                                  |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| external: Create and inspect a payment                       | gateway: create/form/GET, PASS                                                                                           |
+| external: Reject unauthorized requests                       | gateway: auth/validation, PASS                                                                                           |
+| external: Concurrent identical payment requests              | gateway: 8 одинаковых запросов, состояние и summary, PASS                                                                |
+| external: Reuse a key with another body                      | gateway: изменённый JSON и форматирование, PASS                                                                          |
+| external: Concurrent excessive refunds                       | gateway: 200/409 и остаток 80.00, PASS                                                                                   |
+| external: Simulated payment                                  | gateway: succeed без ключа, PASS                                                                                         |
+| external: Expired payment                                    | gateway: временный TTL 0.01 минуты, PASS                                                                                 |
+| external: Receiver rejects notification                      | webhooks: 500/500/500/204 и интервалы, PASS                                                                              |
+| external: Duplicate notification                             | webhooks: forced duplicate, raw body/HMAC/ID, PASS                                                                       |
+| external: Operation committed before timeout                 | gateway: платежи и возвраты, forced commit=1, PASS                                                                       |
+| external: Operation not committed                            | gateway: платежи и возвраты, forced commit=0, PASS                                                                       |
+| external: Existing active ticket without duplicate injection | partner: 409 с прежним ID, PASS                                                                                          |
+| external: Forced duplicate ticket                            | partner: второй 201 и summary, PASS                                                                                      |
+| external: Repeat cancellation                                | partner: canceled и повтор, PASS                                                                                         |
+| external: Ticket issued without response                     | partner: forced timeout commit и поиск, PASS                                                                             |
+| external: Send an observable test message                    | mail: SMTP через smtp и маркер Mailpit, PASS                                                                             |
+| external: SMTP outage and recovery                           | mail: latency=150, toxicity=1, outage и возврат, PASS                                                                    |
+| external: Restore latency after proxy restart                | mail: restart, slow_restored, ручной disabled сохраняется, PASS                                                          |
+| external: Restart with pending notification                  | lifecycle: сохранённый outbox и повтор ключа, PASS                                                                       |
+| external: Restart partner                                    | lifecycle: прежний билет после shutdown/start, PASS                                                                      |
+| external: Reset fault configuration                          | lifecycle: reset chaos возвращает окружение, PASS                                                                        |
+| external: Operational reset                                  | lifecycle: make reset и пустые тома после up, PASS                                                                       |
+| environment: First startup                                   | lifecycle: отсутствующий временный env и make up, PASS                                                                   |
+| environment: Repeat startup with custom settings             | lifecycle: неизменный SHA env; environment: порты/URL, PASS                                                              |
+| environment: Build only payment gateway                      | независимая docker build и проверка содержимого, PASS                                                                    |
+| environment: Payment URL from a container                    | gateway: контейнерный клиент, URL и host HTML, PASS                                                                      |
+| environment: Container webhook receiver                      | Текущий сценарий — получатель в Docker; историческая проверка хоста ниже больше не входит в приёмку                      |
+| environment: Webhook verification without host ingress       | Новый критерий от 18 ноября: callback только внутри временной Docker-сети, без host listener и firewall prerequisites    |
+| environment: Default service bindings                        | environment/prod: только 127.0.0.1, PASS                                                                                 |
+| environment: Public payment page                             | приватные публикации и инструкция allowlist; внешний reverse proxy не создавался и не проверялся                         |
+| environment: Stop and start                                  | lifecycle: платежи/билеты/письмо после down/up, PASS                                                                     |
+| environment: Dependency not ready                            | lifecycle: отрицательный тест readiness, повтор после исправления matcher PASS                                           |
+| environment: Verify committed timeout                        | gateway: проверка состояния до повтора, PASS                                                                             |
+| environment: Restore operator configuration after test       | отдельные env/project, finally/withChaos, fixture failure, PASS                                                          |
+| environment: New maintainer                                  | README, dependencies.md, Bun/workspace install, OpenAPI, SMTP и smoke; firewall не является prerequisite текущей приёмки |
 
 ## Граница Результата
 

@@ -1,0 +1,8 @@
+description: HTTP error; status matches the actual 4xx/5xx response status.
+headers:
+  X-Request-ID:
+    $ref: ../headers/RequestId.yaml
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/Problem.yaml

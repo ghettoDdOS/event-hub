@@ -1,0 +1,7 @@
+{
+  "extends": "@eventhub/typescript-config/node.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["*.mts"]
+}

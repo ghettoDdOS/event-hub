@@ -1,0 +1,64 @@
+import { createHash } from "node:crypto";
+import { createServer } from "node:http";
+
+type Observation = {
+  session: string | null;
+  cookieNames: string[];
+  status: number;
+  instance: string | null;
+};
+const records: Observation[] = [];
+
+// Acceptance-only proxy: record irreversible session fingerprints, never raw cookies or tokens.
+createServer(async (request, response) => {
+  if (request.url === "/_observer/records") {
+    if (request.method === "DELETE") records.length = 0;
+    else if (request.method !== "GET") {
+      response.writeHead(405).end();
+      return;
+    }
+    response.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    response.end(JSON.stringify(records));
+    return;
+  }
+  if (request.method !== "GET" || request.url !== "/api/csrf") {
+    response.writeHead(404).end();
+    return;
+  }
+  const cookies = (request.headers.cookie ?? "")
+    .split(";")
+    .map((cookie) => cookie.trim())
+    .filter(Boolean);
+  const session = cookies.find((cookie) => cookie.startsWith("eventhub_session="));
+  const observation: Observation = {
+    session: session ? createHash("sha256").update(session).digest("hex") : null,
+    cookieNames: cookies.map((cookie) => cookie.split("=", 1)[0]),
+    status: 0,
+    instance: null,
+  };
+  records.push(observation);
+  try {
+    const headers = new Headers();
+    if (request.headers.cookie) headers.set("Cookie", request.headers.cookie);
+    const upstream = await fetch("http://api-http:8080/api/csrf", {
+      headers,
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(10_000),
+    });
+    const body = await upstream.text();
+    observation.status = upstream.status;
+    const instance = upstream.headers.get("X-Acceptance-Upstream")?.split(",").at(-1)?.trim();
+    if (instance) observation.instance = createHash("sha256").update(instance).digest("hex");
+    for (const name of ["Content-Type", "Cache-Control", "X-Request-ID"]) {
+      const value = upstream.headers.get(name);
+      if (value) response.setHeader(name, value);
+    }
+    const cookies = upstream.headers.getSetCookie();
+    if (cookies.length) response.setHeader("Set-Cookie", cookies);
+    response.writeHead(upstream.status).end(body);
+  } catch {
+    observation.status = 502;
+    response.writeHead(502).end();
+  }
+}).listen(8080, "0.0.0.0");

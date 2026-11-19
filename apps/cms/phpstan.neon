@@ -1,0 +1,9 @@
+parameters:
+    level: 6
+    paths:
+        - local/modules/eventhub.content
+        - bootstrap
+        - public
+    scanDirectories:
+        - /var/www/html/bitrix/modules/main
+    tmpDir: .phpstan-cache

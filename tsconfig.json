@@ -1,4 +1,4 @@
 {
   "extends": "@eventhub/typescript-config/node.json",
-  "include": ["vitest.config.ts", "scripts/**/*.ts"]
+  "include": ["*.config.ts", "scripts/**/*.ts"]
 }

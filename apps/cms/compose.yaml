@@ -1,0 +1,88 @@
+services:
+  cms-db:
+    image: quay.io/bitrix24/percona-server@sha256:2f479009a32b200e02687cc5343b4ac05926980a0f8033a1d3d487a3cfc6aa38
+    environment:
+      MYSQL_ROOT_PASSWORD: ${CMS_DB_ROOT_PASSWORD:?required}
+      MYSQL_DATABASE: ${CMS_DB_NAME:?required}
+      MYSQL_USER: ${CMS_DB_USER:?required}
+      MYSQL_PASSWORD: ${CMS_DB_PASSWORD:?required}
+      PERCONA_TELEMETRY_DISABLE: "1"
+    volumes:
+      - cms-database:/var/lib/mysql
+  cms-php:
+    image: quay.io/bitrix24/php@sha256:dd20f8d4cd02252c245e865bb1cc96b8fafae3592d3903c6df84c35e8acec7e2
+    entrypoint:
+      [
+        "php-fpm",
+        "-F",
+        "-d",
+        "short_open_tag=1",
+        "-d",
+        "opcache.revalidate_freq=0",
+        "-d",
+        "memory_limit=512M",
+        "-d",
+        "session.name=EVENTHUB_CMS_SID",
+        "-d",
+        "session.cookie_secure=1",
+        "-d",
+        "session.cookie_httponly=1",
+        "-d",
+        "session.cookie_samesite=Lax",
+      ]
+    user: "${CMS_UID:-1000}:${CMS_GID:-1000}"
+    environment:
+      CMS_DB_HOST: cms-db
+      CMS_DB_NAME: ${CMS_DB_NAME:?required}
+      CMS_DB_USER: ${CMS_DB_USER:?required}
+      CMS_DB_PASSWORD: ${CMS_DB_PASSWORD:?required}
+      CMS_ADMIN_LOGIN: ${CMS_ADMIN_LOGIN:?required}
+      CMS_ADMIN_PASSWORD: ${CMS_ADMIN_PASSWORD:?required}
+      CMS_ADMIN_EMAIL: ${CMS_ADMIN_EMAIL:?required}
+      CMS_HOST: ${CMS_HOST:?required}
+      CMS_ACCEPT_LICENSE: ${CMS_ACCEPT_LICENSE:?set explicitly to yes after accepting the vendor terms}
+      XDEBUG_MODE: "off"
+      TMPDIR: /var/lib/eventhub-cms/tmp
+      COMPOSER_HOME: /var/lib/eventhub-cms/composer
+    volumes:
+      - cms-core:/var/www/html
+      - cms-upload:/var/www/html/upload
+      - cms-state:/var/lib/eventhub-cms
+      - ./local:/var/www/html/local:ro
+      - ./:/app
+    working_dir: /app
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "php",
+          "-d",
+          "short_open_tag=1",
+          "-d",
+          "memory_limit=512M",
+          "/app/bootstrap/cms.php",
+          "ready",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  cms-web:
+    image: quay.io/bitrix24/nginx@sha256:3b37ab19f58645feb10fb9f5c6fb50e7ca37896b7b270b6e47abd0750bcf3909
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    user: "${CMS_UID:-1000}:${CMS_GID:-1000}"
+    ports:
+      - "127.0.0.1:${CMS_HTTP_PORT:?choose a worktree-specific unused port}:8080"
+    volumes:
+      - cms-core:/var/www/html:ro
+      - cms-upload:/var/www/html/upload:ro
+      - cms-state:/var/lib/eventhub-cms:ro
+      - ./local:/var/www/html/local:ro
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      cms-php:
+        condition: service_healthy
+volumes:
+  cms-database:
+  cms-core:
+  cms-upload:
+  cms-state:

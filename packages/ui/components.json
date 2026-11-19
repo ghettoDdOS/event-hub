@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "base-nova",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/globals.css",
+    "baseColor": "neutral",
+    "cssVariables": true
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@eventhub/ui/components",
+    "ui": "@eventhub/ui/components",
+    "utils": "@eventhub/ui/cn",
+    "lib": "@eventhub/ui/lib",
+    "hooks": "@eventhub/ui/hooks"
+  },
+  "registries": {}
+}

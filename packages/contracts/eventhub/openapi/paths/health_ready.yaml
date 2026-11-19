@@ -1,0 +1,24 @@
+get:
+  operationId: getReadiness
+  summary: Check readiness to serve traffic
+  tags: [Operations]
+  security: []
+  description: |
+    Bounded checks of required database, broker and migration state.
+    Does not start a session or disclose individual dependency diagnostics.
+  responses:
+    "200":
+      description: Ready to serve traffic.
+      headers:
+        X-Request-ID:
+          $ref: ../components/headers/RequestId.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Readiness.yaml
+    "503":
+      $ref: ../components/responses/Problem.yaml
+    4XX:
+      $ref: ../components/responses/Problem.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

@@ -1,0 +1,6 @@
+services:
+  web:
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  edge:
+    security_opt: [no-new-privileges:true]

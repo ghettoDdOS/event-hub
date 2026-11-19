@@ -1,0 +1,12 @@
+doctrine:
+  dbal:
+    url: "%env(resolve:DATABASE_URL)%"
+    options:
+      !php/const PDO::ATTR_TIMEOUT: 3
+  orm:
+    auto_mapping: false
+
+when@test:
+  doctrine:
+    dbal:
+      url: "%env(resolve:TEST_DATABASE_URL)%"

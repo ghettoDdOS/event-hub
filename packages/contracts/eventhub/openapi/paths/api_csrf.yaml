@@ -1,0 +1,44 @@
+get:
+  operationId: getCsrfContext
+  summary: Obtain the current session CSRF context
+  tags: [Session]
+  security:
+    - {}
+    - session: []
+  description: |
+    Creates a guest session when none exists, otherwise uses the existing session.
+    Browser fetch must include credentials. Never cache the response.
+    The token is sent in X-CSRF-Token on future state-changing browser requests.
+    Obtaining a token does not authenticate a user. Set-Cookie is managed by the
+    browser and is not exposed to browser JavaScript through CORS.
+  responses:
+    "200":
+      description: Session-bound synchronizer token.
+      headers:
+        X-Request-ID:
+          $ref: ../components/headers/RequestId.yaml
+        Cache-Control:
+          required: true
+          description: |
+            An unqualified no-store directive is mandatory. The safe companion
+            directives private, no-cache, must-revalidate and max-age=0 are allowed
+            in any order. Directive names are case-insensitive.
+          schema:
+            type: string
+            pattern: '^(?=.*(?:^|,)[ \t]*[Nn][Oo]-[Ss][Tt][Oo][Rr][Ee][ \t]*(?:,|$))(?:[ \t]*(?:[Nn][Oo]-[Ss][Tt][Oo][Rr][Ee]|[Pp][Rr][Ii][Vv][Aa][Tt][Ee]|[Nn][Oo]-[Cc][Aa][Cc][Hh][Ee]|[Mm][Uu][Ss][Tt]-[Rr][Ee][Vv][Aa][Ll][Ii][Dd][Aa][Tt][Ee]|[Mm][Aa][Xx]-[Aa][Gg][Ee][ \t]*=[ \t]*0)[ \t]*(?:,|$))+$'
+        Set-Cookie:
+          description: |
+            May set eventhub_session when creating or renewing the session.
+            Production attributes are HttpOnly; Secure; SameSite=Lax; Path=/;
+            Domain=eventhub.<my_domain>.<zone>. Host-local development is an
+            explicit separate configuration, not a production cookie downgrade.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/CsrfContext.yaml
+    4XX:
+      $ref: ../components/responses/Problem.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

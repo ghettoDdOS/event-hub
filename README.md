@@ -30,10 +30,10 @@ make down
 
 ## Планирование
 
-- [Предложение](openspec/changes/establish-eventhub-foundation/proposal.md)
-- [Согласованное ТЗ](openspec/changes/establish-eventhub-foundation/requirements.md)
-- [Архитектура](openspec/changes/establish-eventhub-foundation/design.md)
-- [Контракты исходного стенда](openspec/changes/establish-eventhub-foundation/external-services.md)
-- [Источники и решения](openspec/changes/establish-eventhub-foundation/decision-register.md)
-- [Задачи переноса](openspec/changes/establish-eventhub-foundation/tasks.md)
+- [Предложение](openspec/changes/archive/2026-11-19-establish-eventhub-foundation/proposal.md)
+- [Согласованное ТЗ](openspec/changes/archive/2026-11-19-establish-eventhub-foundation/requirements.md)
+- [Архитектура](openspec/changes/archive/2026-11-19-establish-eventhub-foundation/design.md)
+- [Контракты исходного стенда](openspec/changes/archive/2026-11-19-establish-eventhub-foundation/external-services.md)
+- [Источники и решения](openspec/changes/archive/2026-11-19-establish-eventhub-foundation/decision-register.md)
+- [Задачи переноса](openspec/changes/archive/2026-11-19-establish-eventhub-foundation/tasks.md)
 - [Манифест происхождения](docs/sources/product-test/source-manifest.md)

@@ -1,0 +1,24 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+  App\:
+    resource: "../src/"
+    exclude:
+      - "../src/Kernel.php"
+      - "../src/Integration/Messaging/TechnicalProbe.php"
+
+when@test:
+  services:
+    App\Tests\Support\FixtureController:
+      autowire: true
+      autoconfigure: true
+    test.cms.client:
+      alias: cms.client
+      public: true
+    test.gateway.client:
+      alias: gateway.client
+      public: true
+    test.partner.client:
+      alias: partner.client
+      public: true

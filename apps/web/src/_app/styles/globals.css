@@ -1,0 +1,33 @@
+@import "@eventhub/ui/styles.css";
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #172033;
+  background: #fafafa;
+}
+a {
+  color: #1649a5;
+  text-underline-offset: 0.2em;
+}
+a:focus-visible {
+  outline: 3px solid #1649a5;
+  outline-offset: 3px;
+}
+nav a {
+  display: inline-block;
+  padding: 0.75rem;
+}
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.75rem;
+  background: white;
+}
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
