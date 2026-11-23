@@ -1,0 +1,15 @@
+type: object
+additionalProperties: false
+required: [ru, en]
+description: Both languages are explicitly present; no translation fallback.
+properties:
+  ru:
+    type: string
+    minLength: 1
+    maxLength: 512
+    pattern: '\S'
+  en:
+    type: string
+    minLength: 1
+    maxLength: 512
+    pattern: '\S'

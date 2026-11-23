@@ -1,0 +1,64 @@
+.eventhub-content-admin {
+  width: min(760px, calc(100vw - 48px));
+  max-width: 100%;
+  color: #242824;
+  overflow-wrap: anywhere;
+}
+.eventhub-content-admin nav {
+  margin-block-end: 24px;
+}
+.eventhub-content-admin form {
+  margin-block: 16px 24px;
+}
+.eventhub-content-admin fieldset {
+  padding: 12px;
+  border: 1px solid #767676;
+}
+.eventhub-content-admin fieldset div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.eventhub-content-admin fieldset label {
+  padding-block: 12px;
+  overflow-wrap: anywhere;
+}
+.eventhub-content-admin input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  margin-block: 6px 12px;
+  min-height: 44px;
+  padding: 8px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #767676;
+}
+.eventhub-content-admin button {
+  min-height: 44px;
+  padding: 8px 16px;
+  font: inherit;
+}
+.eventhub-content-admin a:focus-visible,
+.eventhub-content-admin input:focus-visible,
+.eventhub-content-admin button:focus-visible {
+  outline: 3px solid #245c42;
+  outline-offset: 3px;
+}
+.eventhub-content-admin h2 {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.eventhub-content-admin h3 {
+  font-size: 18px;
+}
+.eventhub-content-admin code {
+  overflow-wrap: anywhere;
+}
+.eventhub-content-admin li {
+  margin-block: 12px;
+}
+.eventhub-content-message {
+  padding: 12px;
+  border-inline-start: 4px solid #496b52;
+}

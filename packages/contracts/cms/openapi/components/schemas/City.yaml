@@ -1,0 +1,11 @@
+type: object
+additionalProperties: false
+required: [kind, id, name]
+properties:
+  kind:
+    type: string
+    const: city
+  id:
+    $ref: Uuid.yaml
+  name:
+    $ref: LocalizedText.yaml

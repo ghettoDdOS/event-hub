@@ -71,6 +71,14 @@ success union, который в Kubb не обеспечивает правил
 до передачи результата generated runtime. Объявление контракта находится только
 в `../contracts/eventhub/openapi/openapi.yaml` (`eventhub@v1` в Redocly).
 
+Закрытые операции справочника организаторов объявлены для CMS → EventHub
+в change `add-bitrix-content-module`. Их типы и схемы генерируются из общего
+контракта, но `createBrowserClient`, `createServerClient` и корневой export
+не предоставляют вызовов этих операций. Session/CSRF transport не используется
+для service credentials; ключи не передаются в Web. Сам справочник и IAM
+ещё не реализованы. Будущий backend adapter использует отдельный
+межсервисный transport, а не deep import в обход проверок пакета.
+
 ## Передача backend/web/quality
 
 Backend реализует source OpenAPI; web может использовать exports из примера и

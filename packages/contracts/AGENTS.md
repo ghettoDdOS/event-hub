@@ -5,9 +5,10 @@
 
 ## Источники истины
 
-`redocly.yaml` регистрирует три независимых API:
+`redocly.yaml` регистрирует четыре независимых API:
 
 - `eventhub@v1` → `eventhub/openapi/openapi.yaml`.
+- `cms@v1` → `cms/openapi/openapi.yaml`.
 - `payment-gateway@v1` → `payment-gateway/openapi/openapi.yaml`.
 - `partner-api@v1` → `partner-api/openapi/openapi.yaml`.
 
@@ -21,10 +22,13 @@ EventHub использует OAS 3.1.1 и Problem Details; двойники и�
   Пути и components остаются модульными через `$ref`.
 - Сохраняй operationId и совместимость schemas/status/security, если задача
   явно не требует breaking change. Проверяй все references, не только один YAML.
-- Не придумывай продуктовые endpoints по планам: текущий EventHub contract
-  содержит технический API. CMS HTTP API пока не объявлен.
+- Технический EventHub API реализован отдельно от новых private-контрактов CMS
+  и справочника организаторов. Последние объявлены change
+  `add-bitrix-content-module`, но не означают готовность runtime или IAM.
+  Не добавляй остальные продуктовые endpoints без соответствующей задачи.
 - Не дублируй wire-контракт Markdown-таблицами или рукописными TS типами.
-  `eventhub/coverage.md` — traceability, не альтернативная wire-спецификация.
+  `eventhub/coverage.md` и `cms/coverage.md` — traceability, не альтернативные
+  wire-спецификации.
 - Не отключай `recommended-strict`, `spec-strict-refs`, `no-unused-components`
   и не расширяй lint-ignore ради зелёного результата.
 
@@ -34,7 +38,7 @@ EventHub использует OAS 3.1.1 и Problem Details; двойники и�
 bun run --cwd packages/contracts lint
 ```
 
-Команда проверяет все три API. После EventHub-изменения:
+Команда проверяет все четыре API. После EventHub-изменения:
 
 ```sh
 bun run --cwd packages/api-client generate

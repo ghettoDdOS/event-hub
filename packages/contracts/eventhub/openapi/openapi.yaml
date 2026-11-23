@@ -1,12 +1,14 @@
 openapi: 3.1.1
 info:
-  title: EventHub Technical API
+  title: EventHub API
   version: 0.1.0
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
   description: |
-    Contract for the initial technical API. No business or login operations.
+    Technical API and private organizer-directory contract. No login operations.
+    Private directory operations are authored by add-bitrix-content-module;
+    their presence does not mean IAM or those endpoints are implemented.
     Browser calls use credentialed CORS with an exact configured web origin,
     Access-Control-Allow-Credentials true and Vary Origin; preflight needs no session.
     HTTPS session cookies use HttpOnly, Secure, SameSite=Lax, Path=/ and Domain
@@ -15,6 +17,12 @@ info:
     session-bound synchronizer token in X-CSRF-Token; CORS does not replace CSRF.
     Request IDs are safe opaque correlation values. Supplied IDs must be validated
     by the server or replaced. Secrets and dependency diagnostics are never returned.
+    Private CMS-directory routes use a separate receiver-specific opaque Bearer
+    credential over TLS, configured from the environment. It is not the CMS-read
+    credential, never a browser session or CSRF token. No browser CORS, cookie
+    fallback or credential logging is permitted for these operations. Rotation
+    allows a short, explicitly configured overlap of current and previous keys.
+    Existing browser CORS, CSRF and session behavior is unchanged.
 servers:
   - url: /
     description: API origin is supplied explicitly by the deployment and client configuration.
@@ -23,6 +31,8 @@ tags:
     description: Session-free liveness and bounded readiness.
   - name: Session
     description: Session-bound browser security context.
+  - name: CmsOrganizerDirectory
+    description: Private current organizer lookup for CMS, separate from browser authentication.
 security: []
 paths:
   /health/live:
@@ -31,8 +41,20 @@ paths:
     $ref: paths/health_ready.yaml
   /api/csrf:
     $ref: paths/api_csrf.yaml
+  /internal/cms/v1/organizers:
+    $ref: paths/internal_cms_organizers.yaml
+  /internal/cms/v1/organizers/{organizerId}:
+    $ref: paths/internal_cms_organizer.yaml
 components:
   securitySchemes:
+    cmsOrganizerDirectory:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: |
+        EventHub receiver-specific read-only credential for these private
+        operations. Does not grant browser authentication, role mutations or
+        access to participants. Never send through the browser API client.
     session:
       type: apiKey
       in: cookie

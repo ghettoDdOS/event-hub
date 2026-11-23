@@ -1,0 +1,7 @@
+type: string
+minLength: 1
+maxLength: 128
+pattern: '^\S+$'
+description: |
+  Opaque stable EventHub identity. Not a CMS user ID, e-mail match or grant of a
+  system role. Its format is not assumed to be UUID.

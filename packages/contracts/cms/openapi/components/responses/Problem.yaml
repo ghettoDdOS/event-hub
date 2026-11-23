@@ -1,0 +1,31 @@
+description: |
+  Safe Problem Details with a stable code. Authentication is checked before any
+  content lookup. 401 is SERVICE_AUTH_REQUIRED (missing or invalid Bearer), with
+  WWW-Authenticate Bearer. Invalid parameters use 400 INVALID_REQUEST; a
+  wrong, expired or unknown snapshot handle uses 410 SNAPSHOT_EXPIRED; a missing
+  token header uses 400 INVALID_REQUEST. A never-published or unknown event uses
+  404 EVENT_NOT_AVAILABLE; an unsupported URL API version uses
+  404 UNSUPPORTED_API_VERSION. Request-body limit violations
+  use 413 REQUEST_TOO_LARGE; wrong Content-Type uses 415 UNSUPPORTED_MEDIA_TYPE.
+  429 RATE_LIMITED includes Retry-After. 503 is CONTENT_NOT_READY or
+  CONTENT_LIMIT_EXCEEDED; internal failures use 500 INTERNAL_ERROR.
+headers:
+  X-Request-ID:
+    $ref: ../headers/RequestId.yaml
+  Cache-Control:
+    $ref: ../headers/NoStore.yaml
+  WWW-Authenticate:
+    description: Required on 401, without credential details.
+    schema:
+      type: string
+      const: Bearer
+  Retry-After:
+    description: Required on 429; bounded delay in seconds.
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 60
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/Problem.yaml

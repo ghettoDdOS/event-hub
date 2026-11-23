@@ -21,6 +21,8 @@ x-api: &api
     SESSION_COOKIE_SECURE: "1"
     WEB_ORIGIN: ${WEB_ORIGIN:?Set exact HTTPS web origin}
     CMS_API_URL: ${CMS_API_URL:?Set CMS origin}
+    CMS_READ_KEY: ${CMS_READ_KEY:-}
+    CMS_MEDIA_ORIGIN: ${CMS_MEDIA_ORIGIN:-}
     GATEWAY_API_URL: ${GATEWAY_API_URL:-http://payment-gateway:8080}
     PARTNER_API_URL: ${PARTNER_API_URL:-http://partner-api:8080}
   networks: [product, dependencies]

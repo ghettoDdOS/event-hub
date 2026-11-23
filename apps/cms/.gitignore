@@ -1,4 +1,5 @@
 /vendor/
+/local/modules/sprint.migration/
 /.phpunit.cache/
 /.php-cs-fixer.cache
 /.phpstan-cache/

@@ -29,3 +29,48 @@ Target — JSON Pointer временного JSON bundle `eventhub@v1`.
 по себе не доказывает runtime acceptance. Payload/path tables здесь не дублируются; source OpenAPI —
 единственный wire-контракт. Структура YAML проверяется Redocly, schema unit tests
 для повторения OpenAPI не создаются.
+
+## Закрытый Справочник Организаторов
+
+Добавлен по задаче 1.4 change `add-bitrix-content-module`. Это контракт будущей
+интеграции с IAM, не реализованный справочник. Технические операции и browser
+session/CSRF не изменены. Target — JSON Pointer bundle `eventhub@v1`.
+
+| Requirement | Source                            | Target                                                     | Status          | Reason                                                     |
+| ----------- | --------------------------------- | ---------------------------------------------------------- | --------------- | ---------------------------------------------------------- |
+| IAM-CMS-001 | integration: выбор устойчивого ID | #/paths/~1internal~1cms~1v1~1organizers/get                | represented     | Ограниченный поиск действующих организаторов               |
+| IAM-CMS-002 | integration: текущая роль         | #/paths/~1internal~1cms~1v1~1organizers~1{organizerId}/get | represented     | Проверка выбранного аккаунта, без e-mail inference         |
+| IAM-CMS-003 | design: раздельные credentials    | #/components/securitySchemes/cmsOrganizerDirectory         | represented     | Service-only полномочия, не browser auth                   |
+| IAM-CMS-004 | integration: минимизация данных   | #/components/schemas/Organizer                             | represented     | Только данные выбора, без участников или системных мутаций |
+| IAM-CMS-005 | design: ограниченный поиск        | #/components/schemas/OrganizerSearch                       | represented     | Продолжение не заменяет проверку текущей роли              |
+| IAM-CMS-006 | integration: отказ при сбое IAM   | #/paths/~1internal~1cms~1v1~1organizers/get/responses/503  | represented     | Нет разрешающего fixture или stale fallback                |
+| IAM-CMS-007 | design: изоляция browser          | #/info/description                                         | documented-only | Runtime CORS, TLS и журналирование проверяются отдельно    |
+
+### Требуемый Публичный Интерфейс IAM
+
+Будущий backend adapter должен зависеть от публичного интерфейса модуля IAM,
+не от его таблиц или внутренних repositories. Интерфейс обязан обеспечивать:
+
+- Поиск действующих организаторов по имени или точному устойчивому ID,
+  с ограниченной выдачей и стабильным продолжением.
+- Проверку конкретного устойчивого ID с текущим состоянием аккаунта и ролью
+  организатора. Отзыв роли должен учитываться следующим запросом.
+- Возврат только устойчивого ID и отображаемого имени; e-mail не используется
+  для автоматической привязки и не раскрывается справочником.
+- Различение недоступности IAM и отсутствия подходящего аккаунта внутри
+  backend, с безопасным отображением в ошибки исходного OpenAPI.
+- Ограниченное время выполнения и отсутствие выдачи ролей, создания аккаунтов,
+  SSO или доступа к участникам через этот read-интерфейс.
+
+Названия методов и типы этого внутреннего PHP-интерфейса определит владелец IAM
+при его реализации. Наличие OpenAPI, generated типов или fixture не закрывает
+задачу 4.4 и реальную интеграционную приёмку.
+
+CMS consumer этого контракта проверяется `OrganizerDirectoryTest` через
+certificate-verified HTTPS fixture: ограниченный поиск, exact opaque identity,
+минимальный ответ, текущий отзыв, несовместимый ответ и deadline.
+`OrganizerAssignmentsTest`, `OrganizerPermissionsTest` и
+`OrganizerAdminHttpTest` проверяют локальную привязку и действия CMS без выдачи
+системных ролей. Это доказательство границы CMS adapter, не реализация
+EventHub endpoint или публичного интерфейса IAM. Фактические результаты
+находятся в `openspec/changes/add-bitrix-content-module/verification.md`.

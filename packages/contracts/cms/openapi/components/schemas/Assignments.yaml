@@ -1,0 +1,21 @@
+type: object
+additionalProperties: false
+required: [eventId, organizerIds, checkedAt]
+description: |
+  Current CMS assignments, read without a snapshot or stale permission cache.
+  A successful check is required for every sensitive organizer request together
+  with the caller's current EventHub role; a snapshot copy is not authorization.
+  Revocation affects the next check, even when content snapshots remain cached.
+properties:
+  eventId:
+    $ref: Uuid.yaml
+  organizerIds:
+    type: array
+    uniqueItems: true
+    maxItems: 100
+    items:
+      $ref: OrganizerId.yaml
+  checkedAt:
+    type: string
+    format: date-time
+    pattern: "Z$"

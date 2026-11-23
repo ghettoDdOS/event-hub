@@ -67,7 +67,13 @@ case "$command" in
     down) "${compose[@]}" down ;;
     stop) "${compose[@]}" stop ;;
     ready) "${php[@]}" /app/bootstrap/cms.php ready ;;
+    content-ready) "${php[@]}" /app/bootstrap/cms.php content-ready ;;
     verify-admin) "${php[@]}" /app/bootstrap/cms.php verify-admin ;;
+    migrations)
+        shift
+        "${compose[@]}" exec -T -e CMS_ALLOW_DEMO_CONTENT="${CMS_ALLOW_DEMO_CONTENT:-}" cms-php \
+            php -d short_open_tag=1 -d opcache.revalidate_freq=0 -d memory_limit=512M /app/bootstrap/migrations.php "$@"
+        ;;
     test:unit|test:integration|test:runtime|test|lint|format:check|format)
         "${php[@]}" /var/lib/eventhub-cms/composer.phar "$command"
         ;;
@@ -80,5 +86,5 @@ case "$command" in
         "${compose[@]}" down --volumes
         ;;
     compose) shift; "${compose[@]}" "$@" ;;
-    *) echo 'Commands: bootstrap ARTIFACT, up, ready, verify-admin, stop, down, reset PROJECT, install-tools COMPOSER, test[:unit|:integration|:runtime], lint, format[:check], compose ARGS' ;;
+    *) echo 'Commands: bootstrap ARTIFACT, up, ready, content-ready, verify-admin, migrations install|up|list|config|demo, stop, down, reset PROJECT, install-tools COMPOSER, test[:unit|:integration|:runtime], lint, format[:check], compose ARGS' ;;
 esac

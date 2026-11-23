@@ -7,6 +7,9 @@ for mode in dev prod; do
       (.services | length == 5) and (.volumes | length == 2) and
       (.networks.product.internal == true) and (.networks.dependencies.external == true) and
       (.services.postgres.ports == null) and (.services.rabbitmq.ports == null) and
+      (.services.api.environment | has("CMS_READ_KEY") and has("CMS_MEDIA_ORIGIN")) and
+      (.services.worker.environment.CMS_READ_KEY == .services.api.environment.CMS_READ_KEY) and
+      (.services.worker.environment.CMS_MEDIA_ORIGIN == .services.api.environment.CMS_MEDIA_ORIGIN) and
       (if $mode == "prod" then
         .services.api.build.target == "production" and
         .services.api.environment.APP_ENV == "prod" and

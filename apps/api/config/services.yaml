@@ -7,9 +7,29 @@ services:
     exclude:
       - "../src/Kernel.php"
       - "../src/Integration/Messaging/TechnicalProbe.php"
+      - "../src/Module/Content/ContentEvent.php"
+      - "../src/Module/Content/ContentReadResult.php"
+      - "../src/Module/Content/GenerationChanged.php"
+      - "../src/Module/Content/KnownConditions.php"
+      - "../src/Module/Content/RescheduleCursor.php"
+      - "../src/Module/Content/RescheduleIntent.php"
+      - "../src/Module/Content/ReschedulePage.php"
+      - "../src/Module/Content/UnknownEvent.php"
+      - "../src/Module/Content/VerifiedSnapshot.php"
+      - "../src/Module/Content/SyncFailure.php"
+      - "../src/Module/Content/SyncLease.php"
 
 when@test:
   services:
+    App\Module\Content\EventConditionsProvider:
+      autowire: true
+      public: true
+    App\Module\Content\ContentReadProvider:
+      autowire: true
+      public: true
+    App\Module\Content\RescheduleIntentReader:
+      autowire: true
+      public: true
     App\Tests\Support\FixtureController:
       autowire: true
       autoconfigure: true

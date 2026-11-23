@@ -1,0 +1,41 @@
+parameters:
+  - name: eventId
+    in: path
+    required: true
+    schema:
+      $ref: ../components/schemas/Uuid.yaml
+get:
+  operationId: getCurrentEventOrganizers
+  summary: Check the current organizer assignments of a known event
+  tags: [Assignments]
+  description: |
+    Reads current assignments, not a materialized content snapshot. Includes
+    published, hidden and archived events. Unknown events and never-published
+    drafts return 404. No query parameters are accepted.
+    Consumers fail closed on timeout, authentication, schema or dependency error.
+    This failure does not stop sales using the last accepted content generation.
+    Maximum response is 32 KiB; no participant information or CMS user IDs.
+  responses:
+    "200":
+      description: Current assignments at checkedAt; not a durable grant of access.
+      headers:
+        X-Request-ID:
+          $ref: ../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../components/headers/NoStore.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Assignments.yaml
+    "400":
+      $ref: ../components/responses/Problem.yaml
+    "401":
+      $ref: ../components/responses/Problem.yaml
+    "404":
+      $ref: ../components/responses/Problem.yaml
+    "429":
+      $ref: ../components/responses/Problem.yaml
+    "503":
+      $ref: ../components/responses/Problem.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

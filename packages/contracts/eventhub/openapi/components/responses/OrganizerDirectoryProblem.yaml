@@ -1,0 +1,30 @@
+description: |
+  Safe EventHub Problem Details. 400 INVALID_REQUEST covers invalid parameters
+  and unknown fields; 401 SERVICE_AUTH_REQUIRED covers missing or invalid
+  service Bearer and requires WWW-Authenticate Bearer.
+  404 ORGANIZER_NOT_AVAILABLE treats unknown, disabled and revoked accounts
+  identically, without confirming account existence. 410 CURSOR_EXPIRED requires
+  a new search. 429 RATE_LIMITED requires a bounded Retry-After in seconds.
+  503 ORGANIZER_DIRECTORY_UNAVAILABLE includes IAM not ready or unavailable;
+  no fixture or stale role result substitutes for a live IAM decision.
+  500 INTERNAL_ERROR never exposes exception details.
+headers:
+  X-Request-ID:
+    $ref: ../headers/RequestId.yaml
+  Cache-Control:
+    $ref: ../headers/PrivateNoStore.yaml
+  WWW-Authenticate:
+    description: Required on 401, without credential details.
+    schema:
+      type: string
+      const: Bearer
+  Retry-After:
+    description: Required on 429; seconds before retry.
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 60
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/Problem.yaml

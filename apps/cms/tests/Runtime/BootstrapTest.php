@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bitrix\Main\Application;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\ModuleTable;
+use EventHub\Content\ContentLock;
 use EventHub\Content\Tests\Support\Cms;
 use EventHub\Content\Tests\Support\Runtime;
 
@@ -36,6 +37,8 @@ it('preserves administrator password and unrelated data across repeated configur
     Option::set('eventhub.runtime_test', 'preserve', 'untouched');
     file_put_contents($upload, 'persistent upload');
     try {
+        expect(\Bitrix\Main\Loader::includeModule('eventhub.content'))->toBeTrue();
+        ContentLock::acquire();
         for ($attempt = 0; $attempt < 2; $attempt++) {
             expect(Runtime::cli('preflight')['output'])->toBe("installed\n")
                 ->and(Runtime::run('/app/bootstrap/finalize-files.php')['code'])->toBe(0)

@@ -41,6 +41,11 @@ services:
       CMS_ADMIN_EMAIL: ${CMS_ADMIN_EMAIL:?required}
       CMS_HOST: ${CMS_HOST:?required}
       CMS_ACCEPT_LICENSE: ${CMS_ACCEPT_LICENSE:?set explicitly to yes after accepting the vendor terms}
+      CMS_CONTENT_READ_KEY: ${CMS_CONTENT_READ_KEY:-}
+      CMS_CONTENT_READ_PREVIOUS_KEY: ${CMS_CONTENT_READ_PREVIOUS_KEY:-}
+      CMS_ORGANIZER_DIRECTORY_KEY: ${CMS_ORGANIZER_DIRECTORY_KEY:-}
+      CMS_ORGANIZER_DIRECTORY_URL: ${CMS_ORGANIZER_DIRECTORY_URL:-}
+      CMS_MEDIA_ORIGIN: ${CMS_MEDIA_ORIGIN:-}
       XDEBUG_MODE: "off"
       TMPDIR: /var/lib/eventhub-cms/tmp
       COMPOSER_HOME: /var/lib/eventhub-cms/composer
