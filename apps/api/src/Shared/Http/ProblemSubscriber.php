@@ -70,6 +70,9 @@ final readonly class ProblemSubscriber implements EventSubscriberInterface
         }
         if ($error instanceof HttpExceptionInterface) {
             $headers += array_intersect_key($error->getHeaders(), ['Allow' => true, 'Retry-After' => true]);
+            if (401 === $status && 'Bearer' === ($error->getHeaders()['WWW-Authenticate'] ?? null)) {
+                $headers['WWW-Authenticate'] = 'Bearer';
+            }
         }
         $this->logger->warning('api_request_failed', ['requestId' => $requestId, 'status' => $status, 'code' => $code]);
         $event->setResponse(JsonResponse::fromJsonString($this->serializer->serialize($problem, 'json'), $status, $headers));

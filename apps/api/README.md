@@ -29,7 +29,7 @@ Wire-описания не дублируются в этом README; generated 
 
 | Модуль       | Публичная граница и ответственность                                                                               | Состояние                                                                                      |
 | ------------ | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Identity     | Current principal, подтверждённый адрес, роли и bounded organizer directory для существующего private CMS adapter | Есть lifecycle аккаунта, управление ролями и PHP-справочник; HTTP-сопряжение с CMS открыто   |
+| Identity     | Current principal, подтверждённый адрес, роли и bounded organizer directory для существующего private CMS adapter | Есть lifecycle аккаунта, управление ролями и закрытый receiver; совместный прогон с CMS открыт |
 | Content      | `known/withLocked`, accepted generation, bounded content reader и append-only reschedule intent reader            | Получен согласованный handoff `1cb9e424`; сквозные gates остаются открытыми                    |
 | Catalog      | Локализованные read-only projections через Content, availability через Booking, без второго запроса CMS           | Зависит от реальных Content readers и Booking resolver                                         |
 | Booking      | Атомарные команды мест, owner/attendee/availability resolver и registration periods                               | Зависит от IAM, durable foundation и реального Content lock                                    |
@@ -172,12 +172,24 @@ PHP-граница IAM для служебного CMS receiver:
 `InvalidOrganizerCursor` обозначает недействительное продолжение.
 Методы вызывают вне открытой транзакции; SQL и ожидание блокировки ограничены.
 
-Единственный HTTP receiver должен подключить этот интерфейс по существующему
-[служебному контракту](../../packages/contracts/eventhub/openapi/paths/internal_cms_organizers.yaml)
-с собственным deadline и service credentials, без browser/session fallback.
-Реальный HTTP receiver здесь не добавлен; CMS adapter не изменён. До
-совместного HTTPS-прогона с отзывом реальной роли сопряжение IAM ↔ CMS
-остаётся открытым.
+Единственный [HTTP receiver](src/Module/Identity/Controller/CmsOrganizerDirectoryController.php)
+обслуживает поиск и точную проверку по существующему
+[служебному контракту](../../packages/contracts/eventhub/openapi/paths/internal_cms_organizers.yaml).
+В собственном API runtime настрой `CMS_ORGANIZER_DIRECTORY_KEY` через private
+env FPM, а в CMS передай то же значение через её private env. Это случайный
+ASCII-ключ длиной 32–512, отдельный от `CMS_READ_KEY` и ключа приложения.
+Без действующего ключа маршруты закрыты; browser cookies не используются.
+`CMS_ORGANIZER_DIRECTORY_PREVIOUS_KEY` поддерживает короткое окно ротации на
+receiver; после перевода CMS убери старый ключ. Не передавай заголовки,
+ключи или развёрнутый Compose config в чат и отчёты.
+
+Для CMS `CMS_ORGANIZER_DIRECTORY_URL` указывает HTTPS origin без пути.
+Имя должно разрешаться из CMS PHP, совпадать с SAN, а сертификат должен
+проверяться доверенным CA в выделенном runtime. Не публикуй сырой
+HTTP listener за пределами loopback/внутренней сети. Функциональный
+[Pest-тест](tests/Http/CmsOrganizerDirectoryTest.php) и отдельный HTTPS-прогон
+с реальным PostgreSQL проверяют текущий отзыв роли и различие `404`/`503`.
+CMS adapter не изменён, и эти проверки не заменяют совместный прогон с CMS.
 
 Для Booking сохраняется [D6](../../openspec/changes/add-eventhub-business-api/design.md):
 `withLocked` вызывается без внешней транзакции и владеет независимой транзакцией
