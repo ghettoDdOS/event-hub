@@ -17,7 +17,7 @@ export type PasswordResetInput = {
   proof: ProofSecret;
   /**
    * @description New password, 12..128 Unicode code points, without NUL. Use the exact value without trimming, case folding or normalization.
-   * @pattern ^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\u0000\uD800-\uDFFF]){12,128}(?![\s\S])
+   * @pattern ^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\0\uD800-\uDFFF]){12,128}(?![\s\S])
    * @type string
    */
   password: NewPassword;

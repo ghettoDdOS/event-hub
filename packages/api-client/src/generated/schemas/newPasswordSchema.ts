@@ -7,7 +7,7 @@ import * as z from "zod";
 
 export const newPasswordSchema = z
   .string()
-  .regex(/^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\u0000\uD800-\uDFFF]){12,128}(?![\s\S])/)
+  .regex(/^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\0\uD800-\uDFFF]){12,128}(?![\s\S])/)
   .describe(
     "New password, 12..128 Unicode code points, without NUL. Use the exact value without trimming, case folding or normalization.",
   );

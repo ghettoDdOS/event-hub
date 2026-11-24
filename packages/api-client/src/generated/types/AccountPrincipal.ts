@@ -23,7 +23,7 @@ export type AccountPrincipal = {
   accountId: AccountId;
   /**
    * @description Display name, 1..128 Unicode code points, without control characters; not solely Unicode whitespace.
-   * @pattern ^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\u0000-\u001F\u007F-\u009F\uD800-\uDFFF]){1,128}(?![\s\S])
+   * @pattern ^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u0020-\u007E\u00A0-\uD7FF\uE000-\uFFFF]){1,128}(?![\s\S])
    * @type string
    */
   name: DisplayName;

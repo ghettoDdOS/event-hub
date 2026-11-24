@@ -27,7 +27,7 @@
  * existing account's delivery address. Registration, sign-in, e-mail proofs,
  * booking uniqueness and confirmed matching use the same comparison key.
  *
- * @pattern ^(?=(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\uD800-\uDFFF]){3,512}(?![\s\S]))[ \t]*[^@\s\u0000-\u001F\u007F-\u009F]+@[^@\s\u0000-\u001F\u007F-\u009F]+[ \t]*(?![\s\S])
+ * @pattern ^(?=(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\uD800-\uDFFF]){3,512}(?![\s\S]))[ \t]*(?:(?![@\s])[\u0020-\u007E\u00A0-\uFFFF])+@(?:(?![@\s])[\u0020-\u007E\u00A0-\uFFFF])+[ \t]*(?![\s\S])
  * @example  Имя.Тест+Событие@ДОМЕН.РФ
  * @example user.name+tag@example.test
  * @type string

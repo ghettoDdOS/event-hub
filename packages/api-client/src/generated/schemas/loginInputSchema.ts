@@ -15,7 +15,7 @@ export const loginInputSchema = z.strictObject({
     .meta({ examples: [" Имя.Тест+Событие@ДОМЕН.РФ ", "user.name+tag@example.test"] }),
   password: z
     .string()
-    .regex(/^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\u0000\uD800-\uDFFF]){1,128}(?![\s\S])/)
+    .regex(/^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\0\uD800-\uDFFF]){1,128}(?![\s\S])/)
     .describe(
       "Submitted password, 1..128 Unicode code points, without NUL; use its exact value. New-password policy does not run during sign-in.",
     ),

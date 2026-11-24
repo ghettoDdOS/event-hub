@@ -1,5 +1,5 @@
 type: string
-pattern: '^(?=(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\uD800-\uDFFF]){3,512}(?![\s\S]))[ \t]*[^@\s\u0000-\u001F\u007F-\u009F]+@[^@\s\u0000-\u001F\u007F-\u009F]+[ \t]*(?![\s\S])'
+pattern: '^(?=(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\uD800-\uDFFF]){3,512}(?![\s\S]))[ \t]*(?:(?![@\s])[\u0020-\u007E\u00A0-\uFFFF])+@(?:(?![@\s])[\u0020-\u007E\u00A0-\uFFFF])+[ \t]*(?![\s\S])'
 description: |
   Submitted mailbox, 3..512 Unicode code points before trimming. Strip only
   outer U+0020 SPACE and U+0009 TAB. Accept one unquoted dot-atom local part
