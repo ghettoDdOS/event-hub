@@ -554,8 +554,10 @@ controls помещаются в узкий viewport; native admin shell сох�
 `OrganizerDirectoryTest`, `OrganizerAssignmentsTest`, `OrganizerPermissionsTest`
 и `OrganizerAdminHttpTest` проверяют адаптер и CMS-матрицу с настоящим HTTPS
 fixture counterpart. Browser gate также проверяет RU/EN, клавиатурный выбор,
-native copy, текущий отзыв и отказ при сбое. Это не реальный IAM: задача 4.4
-и сквозная приёмка остаются открыты до его появления.
+native copy, текущий отзыв и отказ при сбое. Отдельный
+[живой прогон 4.4](../../openspec/changes/add-bitrix-content-module/verification.md#живая-проверка-cms--iam-44)
+подтвердил поиск и проверку в IAM, отзыв роли и отказ при недоступном
+справочнике. Он не заменяет сквозную проверку кабинетов, заказов и сайта.
 
 ### Закрытый Контентный API
 
