@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Booking\Service;
 
+use App\Integration\Cms\CurrentOrganizerAssignments;
 use App\Module\Booking\DTO\BookingRejected;
 use App\Module\Content\ContentReadProvider;
 use App\Module\Content\EventConditionsProvider;
@@ -29,6 +30,7 @@ final readonly class BookingViews
         private AccountAccess $accounts,
         private ContentReadProvider $content,
         private EventConditionsProvider $conditions,
+        private CurrentOrganizerAssignments $assignments,
         private PaymentRead $payments,
         #[Autowire('%kernel.secret%')] #[\SensitiveParameter] private string $secret,
     ) {
@@ -111,12 +113,18 @@ final readonly class BookingViews
             $current = $this->accounts->current($actor->id, $actor->credentialVersion)
                 ?? throw new BookingRejected('AUTHENTICATION_REQUIRED');
             $roles = $current->getRoles();
-            if (!\in_array('ROLE_ADMIN', $roles, true)) {
-                // A Content snapshot cannot establish live organizer authorization.
-                throw new BookingRejected(\in_array('ROLE_ORGANIZER', $roles, true) ? 'CMS_ASSIGNMENT_UNAVAILABLE' : 'ORGANIZATIONAL_ACCESS_REQUIRED');
+            $admin = \in_array('ROLE_ADMIN', $roles, true);
+            if (!$admin && !\in_array('ROLE_ORGANIZER', $roles, true)) {
+                throw new BookingRejected('ORGANIZATIONAL_ACCESS_REQUIRED');
             }
             if (1 !== preg_match('/\A'.self::ID.'\z/', $eventId)) {
                 throw new BookingRejected('INVALID_EVENT_ID');
+            }
+            if (!$admin) {
+                $assigned = $this->assignments->includes($eventId, $current->id);
+                if (true !== $assigned) {
+                    throw new BookingRejected(null === $assigned ? 'CMS_ASSIGNMENT_UNAVAILABLE' : 'ORGANIZATIONAL_ACCESS_REQUIRED');
+                }
             }
 
             $scope = "event-participants\0".$actor->id."\0".$eventId."\0".$limit."\0".$status;

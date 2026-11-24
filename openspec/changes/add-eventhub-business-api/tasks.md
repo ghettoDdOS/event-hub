@@ -81,7 +81,7 @@
 
 - [x] 9.1 Расширить source OpenAPI своих заказов/записей, organizational participant lists и admin safe retry; закрепить bounded pagination, fields/filters, no-store/noindex и отсутствие CSV; выполнить lint/generate/freshness.
 - [x] 9.2 Реализовать раздельные owner/attendee projections и разрешённые действия; проверить IDOR прямого UUID, cursor scope, коллегу после подтверждения, owner без участия и отсутствие чужих адресов/payment URL в attendee выдаче.
-- [ ] 9.3 Реализовать organizer authorization через current IAM и live CMS assignment с bounded fail-closed, admin current role отдельно; проверить реальной private CMS API отзыв назначения/роли, outage, непрозрачный ID и отсутствие ACL fallback на Content snapshot.
+- [x] 9.3 Реализовать organizer authorization через current IAM и live CMS assignment с bounded fail-closed, admin current role отдельно; проверить реальной private CMS API отзыв назначения/роли, outage, непрозрачный ID и отсутствие ACL fallback на Content snapshot.
 - [ ] 9.4 Реализовать participant lists, capacity warning, admin diagnostics и audited safe retry исходной операции; проверить event/cursor подмену, pagination/status filters, current admin revoke и отсутствие ручного paid/restore/capacity override.
 - [x] 9.5 Описать матрицу owner/attendee/organizer/admin, unavailable policy и safe retry в API README; сверить с HTTP permission tests и убедиться, что CSV endpoints/таблицы/workers не появились.
 

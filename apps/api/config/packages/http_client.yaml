@@ -11,3 +11,10 @@ framework:
         base_uri: "%env(GATEWAY_API_URL)%"
       partner.client:
         base_uri: "%env(PARTNER_API_URL)%"
+
+when@test:
+  framework:
+    http_client:
+      scoped_clients:
+        cms.client:
+          cafile: "%env(default::CMS_TEST_CA_FILE)%"

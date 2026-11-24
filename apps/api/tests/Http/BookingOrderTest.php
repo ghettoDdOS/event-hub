@@ -18,6 +18,8 @@ use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\HttpCache\HttpCache;
@@ -76,6 +78,96 @@ function bookingHttpBody(int $price = 19900): string
         'participants' => [['name' => 'Colleague', 'email' => 'colleague@booking-http.example.test']],
     ], JSON_THROW_ON_ERROR);
 }
+
+it('rechecks a live organizer assignment before returning participants on every request', function (): void {
+    $client = self::createClient();
+    $client->disableReboot();
+    $db = self::getContainer()->get(Connection::class);
+    $id = seedBookingHttp($db, true);
+    $db->executeStatement("INSERT INTO identity_account_role (account_id, role) VALUES (?, 'organizer')", [$id]);
+    $items = Fixture::items();
+    $items[2]['organizerIds'] = [$id];
+    $items[2]['startsAt'] = gmdate('Y-m-d\TH:i:s\Z', time() + 7200);
+    $items[2]['registrationOpensAt'] = gmdate('Y-m-d\TH:i:s\Z', time() - 7200);
+    $consumer = new SnapshotConsumer(Fixture::client(Fixture::snapshot($items)), new SnapshotSchema('https://cms.example.test'), 'test-read-key');
+    expect((new ContentSynchronizer($db, $consumer, new SnapshotStore($db)))->once())->toBe('applied');
+
+    $key = 'fixture-private-cms-assignment-read-key';
+    $oldEnv = $_ENV['CMS_READ_KEY'] ?? null;
+    $oldServer = $_SERVER['CMS_READ_KEY'] ?? null;
+    $_ENV['CMS_READ_KEY'] = $_SERVER['CMS_READ_KEY'] = $key;
+    try {
+        $status = 200;
+        $response = ['eventId' => Fixture::EVENT, 'organizerIds' => ['Opaque/Organizer-X', $id], 'checkedAt' => '2026-11-24T12:00:00Z'];
+        $padding = '';
+        $cms = new MockHttpClient(static function (string $method, string $url, array $options) use ($key, &$status, &$response, &$padding): MockResponse {
+            expect($method)->toBe('GET')
+                ->and($url)->toBe('https://cms.example.test/internal/content/v1/events/'.Fixture::EVENT.'/organizers')
+                ->and($options['headers'])->toContain('Authorization: Bearer '.$key)
+                ->and($options['max_redirects'])->toBe(0)
+                ->and($options['max_duration'])->toBe(2.0);
+
+            return new MockResponse($padding.json_encode($response, JSON_THROW_ON_ERROR), [
+                'http_code' => $status,
+                'response_headers' => ['content-type: application/json', 'cache-control: no-store'],
+            ]);
+        });
+        self::getContainer()->set('test.cms.client', $cms);
+        $csrf = bookingHttpLogin($client, 'original fixture password');
+        expect(bookingHttpRequest($client, 'orders', $csrf, bookingHttpBody(), ['HTTP_IDEMPOTENCY_KEY' => 'assignment-order'])
+            ->getStatusCode())->toBe(201);
+        $read = static function () use ($client): Response {
+            $client->request('GET', 'https://api.eventhub.example.test/api/events/'.Fixture::EVENT.'/participants');
+
+            return $client->getResponse();
+        };
+
+        $result = $read();
+        expect($result->getStatusCode())->toBe(200)
+            ->and($result->headers->hasCacheControlDirective('no-store'))->toBeTrue()
+            ->and(json_decode($result->getContent(), true, flags: JSON_THROW_ON_ERROR)['items'][0]['email'])
+            ->toBe('colleague@booking-http.example.test');
+        $response['organizerIds'] = ['Opaque/Organizer-X', strtoupper($id)];
+        $denied = $read();
+        expect($denied->getStatusCode())->toBe(403)
+            ->and($denied->getContent())->not->toContain('colleague@booking-http.example.test');
+
+        $response['organizerIds'] = [$id];
+        $response['eventId'] = '00000000-0000-4000-8000-000000000099';
+        expect($read()->getStatusCode())->toBe(503);
+        $response['eventId'] = Fixture::EVENT;
+        $response['organizerIds'] = [$id, 'not a valid ID'];
+        expect($read()->getStatusCode())->toBe(503);
+        $response['organizerIds'] = [$id];
+        $padding = str_repeat(' ', 32768);
+        expect($read()->getStatusCode())->toBe(503);
+        $padding = '';
+        foreach ([302, 401] as $upstreamFailure) {
+            $status = $upstreamFailure;
+            expect($read()->getStatusCode())->toBe(503);
+        }
+        $status = 503;
+        $failed = $read();
+        expect($failed->getStatusCode())->toBe(503)
+            ->and(json_decode($failed->getContent(), true, flags: JSON_THROW_ON_ERROR)['code'])->toBe('CMS_ASSIGNMENT_UNAVAILABLE');
+
+        $db->executeStatement("INSERT INTO identity_account_role (account_id, role) VALUES (?, 'admin')", [$id]);
+        $requests = $cms->getRequestsCount();
+        expect($read()->getStatusCode())->toBe(200)
+            ->and($cms->getRequestsCount())->toBe($requests);
+        $db->executeStatement("DELETE FROM identity_account_role WHERE account_id = ? AND role IN ('organizer', 'admin')", [$id]);
+        expect($read()->getStatusCode())->toBe(403)
+            ->and($cms->getRequestsCount())->toBe($requests);
+    } finally {
+        unset($_ENV['CMS_READ_KEY'], $_SERVER['CMS_READ_KEY']);
+        if (null !== $oldEnv) {
+            $_ENV['CMS_READ_KEY'] = $oldEnv;
+        }
+        if (null !== $oldServer) {
+            $_SERVER['CMS_READ_KEY'] = $oldServer;
+        }
+    }
+});
 
 it('lists only the requested event for a current admin and reports capacity independently of the page filter', function (): void {
     $client = self::createClient();
