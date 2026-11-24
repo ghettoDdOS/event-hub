@@ -25,7 +25,8 @@ properties:
           $ref: BookingPrice.yaml
         paymentStatus:
           type: string
-          enum: [notRequired, preparing, awaitingPayment, reconciling, succeeded, canceled, unavailable]
+          enum:
+            [notRequired, preparing, awaitingPayment, reconciling, succeeded, canceled, unavailable]
         refundProcessing:
           type: boolean
           description: At least one refund is unresolved. Released registrations remain released.

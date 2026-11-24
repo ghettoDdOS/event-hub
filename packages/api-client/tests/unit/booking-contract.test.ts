@@ -169,7 +169,13 @@ it("reports admission throttling as a problem without resending the command", as
     fetch: async () => {
       calls++;
       return response(
-        { type: "about:blank", title: "Too Many Requests", status: 429, code: "RATE_LIMITED", requestId },
+        {
+          type: "about:blank",
+          title: "Too Many Requests",
+          status: 429,
+          code: "RATE_LIMITED",
+          requestId,
+        },
         429,
         { "Retry-After": "50" },
       );

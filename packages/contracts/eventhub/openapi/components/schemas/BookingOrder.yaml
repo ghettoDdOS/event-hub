@@ -1,5 +1,16 @@
 type: object
-required: [orderId, eventId, createdAt, serverNow, state, price, eventStartsAt, allowedActions, participants]
+required:
+  [
+    orderId,
+    eventId,
+    createdAt,
+    serverNow,
+    state,
+    price,
+    eventStartsAt,
+    allowedActions,
+    participants,
+  ]
 properties:
   orderId:
     $ref: BookingId.yaml

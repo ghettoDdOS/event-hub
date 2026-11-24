@@ -8,7 +8,17 @@ properties:
     items:
       type: object
       additionalProperties: false
-      required: [registrationId, orderId, eventId, status, createdAt, eventStartsAt, allowedActions, refundStatus]
+      required:
+        [
+          registrationId,
+          orderId,
+          eventId,
+          status,
+          createdAt,
+          eventStartsAt,
+          allowedActions,
+          refundStatus,
+        ]
       properties:
         registrationId:
           $ref: BookingId.yaml
