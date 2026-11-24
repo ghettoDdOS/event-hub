@@ -30,8 +30,16 @@ try {
       ].map((name) => ["bun", "run", name])
     : scopedChecks(changedPaths(process.argv[2] === "--stdin", process.argv[3]));
   if (!checks.length) console.log("Нет изменений, требующих проверок.");
+  const env = { ...process.env };
+  if (checks.length) {
+    // A Git hook's repository settings must not escape into test repositories.
+    const git = spawnSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" });
+    if (git.error || git.status !== 0)
+      throw new Error("Не удалось определить локальные переменные Git для изоляции проверок.");
+    for (const name of git.stdout.trim().split(/\s+/)) delete env[name];
+  }
   for (const [command, ...args] of checks) {
-    const result = spawnSync(command!, args, { stdio: "inherit" });
+    const result = spawnSync(command!, args, { stdio: "inherit", env });
     if (result.error || result.status !== 0) {
       console.error(
         `Проверка ${[command, ...args].join(" ")} не пройдена. См. docs/development.md для prerequisites.`,
