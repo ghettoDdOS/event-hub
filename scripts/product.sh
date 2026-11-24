@@ -64,13 +64,18 @@ case "$action" in
         }'
     fi
     PROJECT="$dependency_project" ENV_FILE="${DEPENDENCY_ENV_FILE:-.env}" MODE="$mode" bash scripts/dependencies.sh up
-    "${dc[@]}" build
+    images=(api)
+    if [[ "$stack" == full ]]; then
+      images+=(web cms-php)
+    fi
+    "${dc[@]}" build "${images[@]}"
     "${dc[@]}" up -d --wait postgres rabbitmq
     if [[ "$mode" == dev ]]; then
       "${dc[@]}" run --rm --no-deps api composer install --no-interaction --prefer-dist
     fi
     "${dc[@]}" run --rm --no-deps api php bin/console doctrine:migrations:migrate --no-interaction
-    "${dc[@]}" up -d api worker api-http
+    "${dc[@]}" run --rm --no-deps relay php bin/console app:background:setup --no-interaction
+    "${dc[@]}" up -d --no-build api worker api-http relay booking-expiry-scheduler booking-expiry booking-reschedules payments notifications
     if [[ "$stack" == full ]]; then
       "${dc[@]}" up -d cms-db cms-php
       "${dc[@]}" up -d --wait cms-web

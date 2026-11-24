@@ -1,0 +1,39 @@
+type: object
+additionalProperties: false
+required: [items, nextCursor]
+properties:
+  items:
+    type: array
+    maxItems: 100
+    items:
+      type: object
+      additionalProperties: false
+      required: [registrationId, orderId, eventId, status, createdAt, eventStartsAt, allowedActions, refundStatus]
+      properties:
+        registrationId:
+          $ref: BookingId.yaml
+        orderId:
+          $ref: BookingId.yaml
+          description: Reference for the allowed cancellation action; it does not grant order access.
+        eventId:
+          $ref: BookingId.yaml
+        status:
+          $ref: RegistrationStatus.yaml
+        createdAt:
+          $ref: BookingInstant.yaml
+        eventStartsAt:
+          $ref: BookingInstant.yaml
+        allowedActions:
+          type: array
+          maxItems: 1
+          items:
+            type: string
+            enum: [cancelRegistration]
+        refundStatus:
+          type: string
+          enum: [none, processing, succeeded]
+          description: Only the refund state related to this registration, without the payer or amount.
+  nextCursor:
+    oneOf:
+      - $ref: WorkspaceCursor.yaml
+      - type: "null"

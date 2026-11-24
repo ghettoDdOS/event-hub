@@ -174,6 +174,17 @@ test("EventHub contract changes check API and client consumers, but not CMS", ()
   expect(checks.flat()).not.toContain("cms");
 });
 
+test("gateway payload schema changes also check EventHub's signed callback contract", () => {
+  const checks = scopedChecks([
+    "packages/contracts/payment-gateway/openapi/components/schemas/Money.yaml",
+  ]);
+  expect(checks).toContainEqual(["bun", "run", "lint:contracts"]);
+  expect(checks).toContainEqual(["bun", "run", "generate:check"]);
+  expect(checks).toContainEqual(["bun", "run", "lint:php", "api"]);
+  expect(checks).toContainEqual(["bun", "run", "test:integration", "apps/payment-gateway"]);
+  expect(checks.flat()).not.toContain("cms");
+});
+
 test("API client transport changes check web as well as the client", () => {
   const checks = scopedChecks(["packages/api-client/src/transport.ts"]);
   expect(checks).toContainEqual(["bun", "run", "test:unit", "apps/web", "packages/api-client"]);

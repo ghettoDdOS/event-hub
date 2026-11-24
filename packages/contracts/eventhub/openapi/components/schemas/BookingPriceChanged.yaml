@@ -1,0 +1,14 @@
+allOf:
+  - $ref: Problem.yaml
+  - type: object
+    required: [code, status, currentPrice]
+    properties:
+      code:
+        type: string
+        const: PRICE_CHANGED
+      status:
+        type: integer
+        const: 409
+      currentPrice:
+        $ref: BookingPrice.yaml
+        description: Current price for the requested group, not an accepted order. Explicit reconfirmation requires a new key.

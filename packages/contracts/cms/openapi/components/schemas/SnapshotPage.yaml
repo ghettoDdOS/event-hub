@@ -1,0 +1,33 @@
+type: object
+additionalProperties: false
+required: [items]
+description: |
+  Immutable UTF-8 JSON bytes, no BOM. SHA-256 of the entire decoded HTTP entity
+  (after Content-Encoding decompression, before JSON parsing) must equal this
+  page's manifest digest. Do not reserialize JSON to check its digest.
+  The complete stream is ordered by kind in city, topic, venue, speaker, event
+  order, then by lowercase UUID byte order within each kind. IDs are unique
+  across the snapshot, references resolve within it, and only dependencies used
+  by exported events are included. Pages never repeat or omit stream items.
+  No per-request timestamp or random value is embedded in page bytes; unchanged
+  content with the same page size yields the same page bytes and checksums.
+properties:
+  items:
+    type: array
+    minItems: 1
+    maxItems: 100
+    items:
+      oneOf:
+        - $ref: City.yaml
+        - $ref: Topic.yaml
+        - $ref: Venue.yaml
+        - $ref: Speaker.yaml
+        - $ref: Event.yaml
+      discriminator:
+        propertyName: kind
+        mapping:
+          city: City.yaml
+          topic: Topic.yaml
+          venue: Venue.yaml
+          speaker: Speaker.yaml
+          event: Event.yaml

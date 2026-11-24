@@ -1,0 +1,35 @@
+get:
+  operationId: listOwnOrders
+  summary: List orders placed by the authenticated account
+  tags: [Workspaces]
+  security:
+    - session: []
+  description: |
+    Includes orders placed for other people. Ownership is rechecked even
+    on continuation. Pages use creation time and ID descending. The list
+    never includes payment URLs or participant addresses.
+  parameters:
+    - $ref: ../../components/parameters/WorkspacePageSize.yaml
+    - $ref: ../../components/parameters/WorkspaceCursor.yaml
+  responses:
+    "200":
+      description: Page of owned orders, including independent booking and financial states.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/OwnOrderPage.yaml
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid page options or a cursor outside the current scope.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml

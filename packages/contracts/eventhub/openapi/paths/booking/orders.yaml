@@ -1,0 +1,104 @@
+post:
+  operationId: createBookingOrder
+  summary: Book places for a group in one atomic order
+  tags: [Booking]
+  security:
+    - session: []
+  description: |
+    Requires a current active account with verified e-mail, a trusted Origin,
+    and session-bound CSRF. Creates no accounts for colleagues. Uses the latest
+    accepted Content conditions and live occupied places, independently of CMS
+    availability. Creates the whole group or nothing. Free orders confirm
+    immediately; paid orders hold places for 900 seconds. A hold does not
+    confirm payment. Payment preparation runs in the background; after a
+    paid hold is accepted the owning account can read its payment status
+    without waiting for the gateway.
+
+    A deliberate retry with the same key and normalized intent returns the
+    original 201 result, including its price, server time and hold deadline. Use the read
+    operation for current state. Never retry an unaccepted price conflict as
+    an accepted purchase; confirm the new price explicitly with a fresh key.
+  parameters:
+    - $ref: ../../components/parameters/IdentityCsrf.yaml
+    - $ref: ../../components/parameters/IdempotencyKey.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/BookingOrderInput.yaml
+  responses:
+    "201":
+      description: Original accepted order, for both initial acceptance and deliberate replay.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/BookingAcceptance.yaml
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Malformed JSON or missing, duplicated or invalid idempotency key.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account. Problem.code is AUTHENTICATION_REQUIRED.
+    "403":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Browser security check failed or the current account must verify its e-mail (EMAIL_VERIFICATION_REQUIRED).
+    "404":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No accepted event could be found. Problem.code is EVENT_NOT_FOUND.
+    "409":
+      description: Booking conflict. No part of the requested group is booked by the rejected command.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/problem+json:
+          schema:
+            oneOf:
+              - $ref: ../../components/schemas/BookingPriceChanged.yaml
+              - allOf:
+                  - $ref: ../../components/schemas/Problem.yaml
+                  - type: object
+                    required: [code, status]
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - BOOKING_CLOSED
+                          - INSUFFICIENT_CAPACITY
+                          - ATTENDEE_ALREADY_REGISTERED
+                          - IDEMPOTENCY_KEY_REUSED
+                          - COMMAND_IN_PROGRESS
+                      status:
+                        type: integer
+                        const: 409
+    "413":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Request body exceeds the product limit.
+    "422":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: |
+        Invalid fields or duplicate canonical address within the submitted group,
+        with field errors; or ORDER_TOTAL_TOO_HIGH when the current price times
+        the requested group size exceeds the maximum amount of a single payment.
+        Reject an unpayable group before returning a quote for reconfirmation,
+        reserving places, writing an accepted receipt or preparing a payment.
+    "429":
+      $ref: ../../components/responses/IdentityThrottled.yaml
+      description: Account or network admission limit reached for a new booking. An accepted replay with the same normalized intent is not a new booking.
+    "503":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Bounded event lock wait or temporary booking storage unavailability. An unconfirmed attempt can be retried with the same key.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml

@@ -1,0 +1,70 @@
+CREATE TABLE IF NOT EXISTS b_eventhub_content_protection (
+    ELEMENT_ID INT NOT NULL,
+    IBLOCK_ID INT NOT NULL,
+    EVENT_UUID CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    PROTECTED_AT DATETIME NOT NULL,
+    PRIMARY KEY (ELEMENT_ID),
+    UNIQUE KEY ux_eventhub_content_protection_uuid (EVENT_UUID),
+    KEY ix_eventhub_content_protection_iblock (IBLOCK_ID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS b_eventhub_content_snapshot (
+    TOKEN_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    SCHEMA_VERSION SMALLINT UNSIGNED NOT NULL,
+    CREATED_AT DATETIME NOT NULL,
+    EXPIRES_AT DATETIME NOT NULL,
+    CHECKSUM CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    ITEM_COUNT INT UNSIGNED NOT NULL,
+    PRIMARY KEY (TOKEN_HASH),
+    KEY ix_eventhub_content_snapshot_expiry (EXPIRES_AT)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS b_eventhub_content_snapshot_item (
+    TOKEN_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    ITEM_UUID CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    DOCUMENT LONGTEXT NOT NULL,
+    PRIMARY KEY (TOKEN_HASH, ITEM_UUID),
+    CONSTRAINT fk_eventhub_content_snapshot_item
+        FOREIGN KEY (TOKEN_HASH) REFERENCES b_eventhub_content_snapshot (TOKEN_HASH)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS b_eventhub_content_organizer_binding (
+    CMS_USER_ID INT NOT NULL,
+    ORGANIZER_ID VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+    BOUND_AT DATETIME NOT NULL,
+    PRIMARY KEY (CMS_USER_ID),
+    KEY ix_eventhub_content_binding_organizer (ORGANIZER_ID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS b_eventhub_content_revision (
+    SINGLETON_ID TINYINT UNSIGNED NOT NULL,
+    REVISION BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (SINGLETON_ID)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO b_eventhub_content_revision (SINGLETON_ID, REVISION) VALUES (1, 0);
+
+CREATE TABLE IF NOT EXISTS b_eventhub_content_snapshot_delivery (
+    TOKEN_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    SNAPSHOT_UUID CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    PAGE_SIZE TINYINT UNSIGNED NOT NULL,
+    REVISION BIGINT UNSIGNED NOT NULL,
+    CACHE_UNTIL DATETIME NOT NULL,
+    MANIFEST LONGTEXT NOT NULL,
+    PRIMARY KEY (TOKEN_HASH),
+    UNIQUE KEY ux_eventhub_content_delivery_uuid (SNAPSHOT_UUID),
+    CONSTRAINT fk_eventhub_content_snapshot_delivery
+        FOREIGN KEY (TOKEN_HASH) REFERENCES b_eventhub_content_snapshot (TOKEN_HASH)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS b_eventhub_content_snapshot_page (
+    TOKEN_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    PAGE_INDEX SMALLINT UNSIGNED NOT NULL,
+    DOCUMENT LONGTEXT NOT NULL,
+    PRIMARY KEY (TOKEN_HASH, PAGE_INDEX),
+    CONSTRAINT fk_eventhub_content_snapshot_page
+        FOREIGN KEY (TOKEN_HASH) REFERENCES b_eventhub_content_snapshot (TOKEN_HASH)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

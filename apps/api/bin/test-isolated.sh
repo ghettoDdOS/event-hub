@@ -38,6 +38,7 @@ trap cleanup EXIT
   composer check-platform-reqs
   php -r '"'"'foreach (["amqp", "pdo_pgsql", "intl", "mbstring", "pcntl", "ctype", "dom", "xml", "xmlwriter"] as $extension) { if (!extension_loaded($extension)) { throw new RuntimeException("Missing extension: ".$extension); } }'"'"'
   php bin/console doctrine:migrations:migrate --no-interaction
+  php bin/console doctrine:migrations:execute "DoctrineMigrations\Version20261123120000" --down --no-interaction
   php bin/console doctrine:migrations:execute "DoctrineMigrations\Version20261117143000" --down --no-interaction
   php bin/console doctrine:migrations:migrate --no-interaction
   composer test
@@ -47,3 +48,9 @@ trap cleanup EXIT
   composer format:check
   composer tooling:negative
 '
+"${dc[@]}" run --rm -T --no-deps -e APP_ENV=test -e API_TEST_INFRASTRUCTURE=1 api \
+  php tests/Support/background-broker-restart.php seed isolated
+"${dc[@]}" restart rabbitmq
+"${dc[@]}" up -d --wait --no-recreate rabbitmq
+"${dc[@]}" run --rm -T --no-deps -e APP_ENV=test -e API_TEST_INFRASTRUCTURE=1 api \
+  php tests/Support/background-broker-restart.php verify isolated

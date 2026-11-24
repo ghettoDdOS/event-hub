@@ -6,7 +6,7 @@ x-api: &api
     context: ./apps/api
     target: production
   env_file: ./apps/api/.env.example
-  environment:
+  environment: &api-environment
     APP_ENV: prod
     APP_DEBUG: "0"
     APP_RUNTIME_OPTIONS: '{"disable_dotenv":true}'
@@ -15,13 +15,27 @@ x-api: &api
     TEST_DATABASE_URL: ${TEST_DATABASE_URL:-postgresql://eventhub:local-example@postgres:5432/eventhub_test?serverVersion=17&charset=utf8&connect_timeout=3}
     MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:?Set MESSENGER_TRANSPORT_DSN in product env}
     MAILER_DSN: ${MAILER_DSN:-smtp://smtp:1025}
+    NOTIFICATION_FROM: ${NOTIFICATION_FROM:-eventhub@example.test}
+    NOTIFICATION_PROOF_ACTIVE_KEY: ${NOTIFICATION_PROOF_ACTIVE_KEY:-}
+    NOTIFICATION_PROOF_KEYS: ${NOTIFICATION_PROOF_KEYS:-{}}
+    IDENTITY_VERIFICATION_TTL: ${IDENTITY_VERIFICATION_TTL:-86400}
+    IDENTITY_RESET_TTL: ${IDENTITY_RESET_TTL:-3600}
+    API_RATE_LIMIT_PROFILES: ${API_RATE_LIMIT_PROFILES:-}
+    API_TECHNICAL_LOG_RETENTION_DAYS: ${API_TECHNICAL_LOG_RETENTION_DAYS:-30}
     SESSION_LIFETIME: ${SESSION_LIFETIME:-3600}
     SESSION_CLEANUP_BATCH_SIZE: ${SESSION_CLEANUP_BATCH_SIZE:-1000}
     SESSION_COOKIE_DOMAIN: ${SESSION_COOKIE_DOMAIN:?Set eventhub cookie domain}
     SESSION_COOKIE_SECURE: "1"
     WEB_ORIGIN: ${WEB_ORIGIN:?Set exact HTTPS web origin}
     CMS_API_URL: ${CMS_API_URL:?Set CMS origin}
+    CMS_READ_KEY: ${CMS_READ_KEY:-}
+    CMS_MEDIA_ORIGIN: ${CMS_MEDIA_ORIGIN:-}
     GATEWAY_API_URL: ${GATEWAY_API_URL:-http://payment-gateway:8080}
+    GATEWAY_SHOP_ID: ${GATEWAY_SHOP_ID:-}
+    GATEWAY_SECRET: ${GATEWAY_SECRET:-}
+    GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-}
+    PAYMENT_NOTIFICATION_URL: ${PAYMENT_NOTIFICATION_URL:-}
+    PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
     PARTNER_API_URL: ${PARTNER_API_URL:-http://partner-api:8080}
   networks: [product, dependencies]
   depends_on:
@@ -29,6 +43,26 @@ x-api: &api
     rabbitmq: { condition: service_healthy }
   restart: unless-stopped
   stop_grace_period: 45s
+
+x-business-worker-environment: &business-worker-environment
+  APP_ENV: prod
+  APP_DEBUG: "0"
+  APP_RUNTIME_OPTIONS: '{"disable_dotenv":true}'
+  APP_SECRET: ${APP_SECRET:?Set APP_SECRET in product env}
+  DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in product env}
+  MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:?Set MESSENGER_TRANSPORT_DSN in product env}
+  API_TECHNICAL_LOG_RETENTION_DAYS: ${API_TECHNICAL_LOG_RETENTION_DAYS:-30}
+
+x-payment-worker-environment: &payment-worker-environment
+  <<: *business-worker-environment
+  GATEWAY_API_URL: ${GATEWAY_API_URL:-http://payment-gateway:8080}
+  GATEWAY_SHOP_ID: ${GATEWAY_SHOP_ID:-}
+  GATEWAY_SECRET: ${GATEWAY_SECRET:-}
+  GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-}
+
+x-business-worker: &business-worker
+  <<: *api
+  environment: *business-worker-environment
 
 services:
   postgres:
@@ -62,6 +96,10 @@ services:
 
   api:
     <<: *api
+    environment:
+      <<: *api-environment
+      UNLEASH_API_URL: ${UNLEASH_API_URL:-}
+      UNLEASH_API_TOKEN: ${UNLEASH_API_TOKEN:-}
 
   worker:
     <<: *api
@@ -75,6 +113,38 @@ services:
         --memory-limit=128M,
         --no-interaction,
       ]
+
+  relay:
+    <<: *business-worker
+    command: [php, bin/console, "app:background:relay-once", --loop, --no-interaction]
+
+  booking-expiry-scheduler:
+    <<: *business-worker
+    command: [php, bin/console, "app:booking:schedule-expiry", --loop, --no-interaction]
+
+  booking-expiry:
+    <<: *business-worker
+    environment: *payment-worker-environment
+    command: [php, bin/console, "app:booking:consume-expiry", --no-interaction]
+
+  booking-reschedules:
+    <<: *business-worker
+    command: [php, bin/console, "app:booking:consume-reschedules", --no-interaction]
+
+  payments:
+    <<: *business-worker
+    environment: *payment-worker-environment
+    command: [php, bin/console, "app:payments:consume", --no-interaction]
+
+  notifications:
+    <<: *business-worker
+    environment:
+      <<: *business-worker-environment
+      MAILER_DSN: ${MAILER_DSN:-smtp://smtp:1025}
+      NOTIFICATION_FROM: ${NOTIFICATION_FROM:-eventhub@example.test}
+      NOTIFICATION_PROOF_ACTIVE_KEY: ${NOTIFICATION_PROOF_ACTIVE_KEY:-}
+      NOTIFICATION_PROOF_KEYS: ${NOTIFICATION_PROOF_KEYS:-{}}
+    command: [php, bin/console, "app:notifications:consume", --no-interaction]
 
   api-http:
     image: nginx:1.27-alpine

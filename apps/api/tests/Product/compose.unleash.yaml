@@ -1,0 +1,114 @@
+services:
+  unleash-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: unleash
+      POSTGRES_USER: unleash
+      POSTGRES_PASSWORD: ${UNLEASH_TEST_DB_PASSWORD:?Use a dedicated test credential}
+    volumes: ["unleash-data:/var/lib/postgresql/data"]
+    networks: [flag-test]
+    healthcheck:
+      test: [CMD, pg_isready, -U, unleash, -d, unleash]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  unleash:
+    image: unleashorg/unleash-server:8.3.1@sha256:025cd8b003a70cceb88427ca393c377ca6503a210d95fdee54d21610d51f7ed0
+    environment:
+      DATABASE_URL: postgres://unleash:${UNLEASH_TEST_DB_PASSWORD:?Use a dedicated test credential}@unleash-db:5432/unleash
+      DATABASE_SSL: "false"
+      INIT_ADMIN_API_TOKENS: ${UNLEASH_TEST_ADMIN_TOKEN:?Use a dedicated admin test token}
+      INIT_BACKEND_API_TOKENS: ${UNLEASH_API_TOKEN:?Use a dedicated SDK test token}
+    networks: [flag-test]
+    depends_on:
+      unleash-db: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, wget, -q, --spider, "http://127.0.0.1:4242/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  flags-probe: &flags-probe
+    image: ${UNLEASH_TEST_PHP_IMAGE:-eventhub-scaffold-backend-php:8.5.12}
+    user: "${UNLEASH_TEST_UID:?Set test UID}:${UNLEASH_TEST_GID:?Set test GID}"
+    environment: &flags-env
+      UNLEASH_API_URL: http://unleash:4242/api
+      UNLEASH_API_TOKEN: ${UNLEASH_API_TOKEN:?Use a dedicated SDK test token}
+      UNLEASH_CACHE_DIR: /flag-cache
+    volumes: ["../..:/app:ro", "${UNLEASH_TEST_CACHE:?Set unique test cache}:/flag-cache"]
+    networks: [flag-test]
+  api-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: eventhub_flag_test
+      POSTGRES_USER: eventhub
+      POSTGRES_PASSWORD: ${FLAG_TEST_API_PASSWORD:?Set dedicated API test password}
+    volumes: ["api-data:/var/lib/postgresql/data"]
+    networks: [flag-test]
+    healthcheck:
+      test: [CMD, pg_isready, -U, eventhub, -d, eventhub_flag_test]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: eventhub
+      RABBITMQ_DEFAULT_PASS: ${FLAG_TEST_API_PASSWORD:?Set dedicated API test password}
+    volumes: ["broker-data:/var/lib/rabbitmq"]
+    networks: [flag-test]
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_running]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+  payment-gateway:
+    build:
+      context: ../../../..
+      dockerfile: apps/payment-gateway/Dockerfile
+    environment:
+      PORT: "8080"
+      STATE_FILE: /data/gateway.json
+      GATEWAY_SHOP_ID: flag-test
+      GATEWAY_SECRET: ${FLAG_TEST_GATEWAY_SECRET:?Set dedicated gateway test secret}
+      GATEWAY_PUBLIC_URL: https://payments.example.test
+      GATEWAY_LATENCY_MAX_MS: "0"
+      GATEWAY_ERROR_RATE: "0"
+      GATEWAY_TIMEOUT_RATE: "0"
+    volumes: ["gateway-data:/data"]
+    networks: [flag-test]
+    healthcheck:
+      test: [CMD, wget, -q, --spider, "http://127.0.0.1:8080/health"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  api-probe:
+    <<: *flags-probe
+    working_dir: /app
+    env_file: ../../.env.example
+    environment:
+      <<: *flags-env
+      APP_ENV: test
+      APP_DEBUG: "0"
+      APP_RUNTIME_OPTIONS: '{"dotenv_path":".env.example"}'
+      APP_SECRET: ${FLAG_TEST_API_PASSWORD:?Set dedicated API test password}
+      TEST_DATABASE_URL: postgresql://eventhub:${FLAG_TEST_API_PASSWORD:?Set dedicated API test password}@api-db:5432/eventhub_flag_test?serverVersion=17
+      MESSENGER_TRANSPORT_DSN: amqp://eventhub:${FLAG_TEST_API_PASSWORD:?Set dedicated API test password}@rabbitmq:5672/%2f/technical
+      GATEWAY_API_URL: http://payment-gateway:8080
+      GATEWAY_SHOP_ID: flag-test
+      GATEWAY_SECRET: ${FLAG_TEST_GATEWAY_SECRET:?Set dedicated gateway test secret}
+      GATEWAY_PUBLIC_URL: https://payments.example.test
+      PAYMENT_NOTIFICATION_URL: https://api.eventhub.example.test/webhooks/gateway
+      ACCEPTANCE_ACCOUNT_PASSWORD: ${FLAG_TEST_API_PASSWORD:?Set dedicated API test password}
+    volumes:
+      - ../..:/app:ro
+      - ${UNLEASH_TEST_CACHE:?Set unique test cache}:/flag-cache
+      - ${UNLEASH_TEST_CACHE:?Set unique test cache}/api-var:/app/var
+
+networks:
+  flag-test:
+    internal: true
+volumes:
+  unleash-data:
+  api-data:
+  broker-data:
+  gateway-data:

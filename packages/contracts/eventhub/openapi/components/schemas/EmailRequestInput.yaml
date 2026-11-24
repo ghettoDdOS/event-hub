@@ -1,0 +1,8 @@
+type: object
+additionalProperties: false
+required: [email, locale]
+properties:
+  email:
+    $ref: EmailAddress.yaml
+  locale:
+    $ref: NotificationLocale.yaml

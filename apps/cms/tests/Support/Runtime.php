@@ -15,6 +15,9 @@ final class Runtime
     /** @return array{code: int, output: string, errors: string} */
     public static function run(string $script, array $arguments = [], array $environment = []): array
     {
+        if (class_exists(\EventHub\Content\ContentLock::class)) {
+            \EventHub\Content\ContentLock::finish();
+        }
         $process = proc_open(
             [PHP_BINARY, '-d', 'short_open_tag=1', '-d', 'opcache.revalidate_freq=0', '-d', 'memory_limit=512M', $script, ...$arguments],
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],

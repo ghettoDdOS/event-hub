@@ -1,0 +1,57 @@
+parameters:
+  - name: snapshotId
+    in: path
+    required: true
+    schema:
+      $ref: ../components/schemas/Uuid.yaml
+  - name: page
+    in: path
+    required: true
+    schema:
+      type: integer
+      minimum: 0
+      maximum: 4095
+  - name: X-Snapshot-Token
+    in: header
+    required: true
+    description: Exact opaque handle from this snapshot's manifest. Never include in access logs.
+    schema:
+      type: string
+      minLength: 32
+      maxLength: 256
+      pattern: "^[A-Za-z0-9_-]+$"
+get:
+  operationId: getContentSnapshotPage
+  summary: Read one byte-stable page of an issued snapshot
+  tags: [Snapshots]
+  description: |
+    Requires both CMS-read Bearer and the snapshot token. Wrong, expired or
+    unknown handles return 410 without indicating which token was valid.
+    A missing token header or an invalid page index returns 400.
+    Expiration requires starting a new complete snapshot, not merging pages.
+    No query parameters are accepted. Decode Content-Encoding before verifying
+    the raw JSON entity against its SHA-256 in the manifest.
+  responses:
+    "200":
+      description: Immutable page, at most 4 MiB after decoding Content-Encoding.
+      headers:
+        X-Request-ID:
+          $ref: ../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../components/headers/NoStore.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/SnapshotPage.yaml
+    "400":
+      $ref: ../components/responses/Problem.yaml
+    "401":
+      $ref: ../components/responses/Problem.yaml
+    "410":
+      $ref: ../components/responses/Problem.yaml
+    "429":
+      $ref: ../components/responses/Problem.yaml
+    "503":
+      $ref: ../components/responses/Problem.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

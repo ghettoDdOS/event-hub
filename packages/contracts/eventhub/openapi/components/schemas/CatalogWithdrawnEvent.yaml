@@ -1,0 +1,9 @@
+type: object
+additionalProperties: false
+required: [visibility, eventId]
+properties:
+  visibility:
+    type: string
+    enum: [withdrawn]
+  eventId:
+    $ref: BookingId.yaml

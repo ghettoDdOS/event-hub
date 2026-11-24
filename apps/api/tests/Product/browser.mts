@@ -19,9 +19,7 @@ function assertPublicHtml(html: string, sessions: string[]) {
   );
   assert.ok(!csrfFormat.test(html), "SSR must not serialize a randomized CSRF token");
 }
-const browser = await chromium.launch({
-  args: ["--no-proxy-server", "--host-resolver-rules=MAP *.example.test 127.0.0.1"],
-});
+const browser = await chromium.launch({ args: ["--no-proxy-server"] });
 try {
   const context = await browser.newContext({ ignoreHTTPSErrors: true });
   const page = await context.newPage();

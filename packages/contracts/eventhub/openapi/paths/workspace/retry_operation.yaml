@@ -1,0 +1,64 @@
+post:
+  operationId: retryOriginalOperation
+  summary: Request an audited retry of an existing eligible operation
+  tags: [Workspaces]
+  security:
+    - session: []
+  description: |
+    Requires current EventHub admin, trusted Origin, session-bound CSRF and a
+    deliberate idempotency key. Resumes only an existing eligible operation
+    using its original identity, payload and financial key. Does not allow
+    supplying prices, statuses or replacement inputs. Records the actor,
+    operation and result in the audit trail. Acceptance is not execution.
+  parameters:
+    - name: operationId
+      in: path
+      required: true
+      schema:
+        $ref: ../../components/schemas/BookingId.yaml
+    - $ref: ../../components/parameters/IdentityCsrf.yaml
+    - $ref: ../../components/parameters/IdempotencyKey.yaml
+  responses:
+    "202":
+      description: The retry request was durably accepted. A replay returns the same acceptance.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [operationId, retryId, status]
+            properties:
+              operationId:
+                $ref: ../../components/schemas/BookingId.yaml
+              retryId:
+                $ref: ../../components/schemas/BookingId.yaml
+              status:
+                type: string
+                enum: [accepted]
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid operation ID, headers or unexpected body.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account.
+    "403":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Current admin permission is missing or browser security checks failed.
+    "404":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Operation does not exist.
+    "409":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Operation cannot be retried in its current state or the idempotency key is in conflict.
+    "503":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Acceptance or its audit record could not be stored durably.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml

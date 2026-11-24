@@ -1,0 +1,10 @@
+description: Safe callback rejection without the signature, raw body or provider diagnostics.
+headers:
+  X-Request-ID:
+    $ref: ../headers/RequestId.yaml
+  Cache-Control:
+    $ref: ../headers/NoStore.yaml
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/Problem.yaml

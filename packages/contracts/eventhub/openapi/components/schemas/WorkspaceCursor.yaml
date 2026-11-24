@@ -1,0 +1,5 @@
+type: string
+minLength: 1
+maxLength: 2048
+pattern: '^[A-Za-z0-9._~-]+(?![\s\S])'
+description: Opaque continuation scoped to the current actor, projection, filters and stable sort. It does not grant access.

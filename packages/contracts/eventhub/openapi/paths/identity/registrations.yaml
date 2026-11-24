@@ -1,0 +1,29 @@
+post:
+  operationId: registerAccount
+  summary: Register a participant and request e-mail verification
+  tags: [Identity]
+  security:
+    - session: []
+  description: |
+    Requires the current guest or authenticated browser session, trusted Origin
+    and its CSRF token. Only a participant account may be created. A new account
+    and its first verification mail intent are committed together, without
+    waiting for SMTP. An existing comparison key does not change the account
+    password, roles, employee status or delivery address. Return the same
+    accepted result regardless of whether the address already exists. This
+    operation does not sign in.
+  parameters:
+    - $ref: ../../components/parameters/IdentityCsrf.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/RegistrationInput.yaml
+  responses:
+    "202":
+      $ref: ../../components/responses/IdentityAccepted.yaml
+    "429":
+      $ref: ../../components/responses/IdentityThrottled.yaml
+    default:
+      $ref: ../../components/responses/IdentityProblem.yaml

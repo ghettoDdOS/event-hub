@@ -1,0 +1,40 @@
+type: object
+additionalProperties: false
+required: [orderId, serverNow, holdExpiresAt, state]
+properties:
+  orderId:
+    $ref: BookingId.yaml
+  serverNow:
+    $ref: BookingInstant.yaml
+  holdExpiresAt:
+    $ref: BookingInstant.yaml
+    description: Original absolute hold deadline. Payment preparation and retries never extend it.
+  state:
+    oneOf:
+      - type: object
+        additionalProperties: false
+        required: [status, redirectUrl]
+        properties:
+          status:
+            type: string
+            enum: [awaitingPayment]
+          redirectUrl:
+            type: string
+            maxLength: 2048
+            pattern: '^https?://[^/\s@?#]+/pay/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![\s\S])'
+            description: |
+              Validated URL from the configured gateway public origin.
+              Only supplied for a payable hold before the server deadline.
+      - type: object
+        additionalProperties: false
+        required: [status]
+        properties:
+          status:
+            type: string
+            enum: [preparing, reconciling, succeeded, canceled, unavailable]
+            description: |
+              preparing: the accepted order has a durable creation intent.
+              reconciling: a provider outcome is unknown or under verification.
+              succeeded and canceled describe a verified payment outcome,
+              not registration or refund status. unavailable means no payment
+              can be started from EventHub for this hold.

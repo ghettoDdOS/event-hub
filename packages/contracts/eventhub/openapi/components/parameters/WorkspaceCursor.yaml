@@ -1,0 +1,4 @@
+name: cursor
+in: query
+schema:
+  $ref: ../schemas/WorkspaceCursor.yaml

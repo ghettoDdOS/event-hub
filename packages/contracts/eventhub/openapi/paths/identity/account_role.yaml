@@ -1,0 +1,65 @@
+parameters:
+  - name: accountId
+    in: path
+    required: true
+    schema:
+      $ref: ../../components/schemas/AccountId.yaml
+  - name: role
+    in: path
+    required: true
+    schema:
+      $ref: ../../components/schemas/ManagedAccountRole.yaml
+  - $ref: ../../components/parameters/IdentityCsrf.yaml
+put:
+  operationId: grantAccountRole
+  summary: Grant a managed system role
+  tags: [Identity]
+  security:
+    - session: []
+  description: |
+    Requires the current admin role. The target must be active with a verified
+    email address. Audit an effective grant. A role already present on an eligible
+    account is a no-op; no duplicate grant is created. An administrator cannot
+    add a new role to their own account. No request body is sent.
+  responses:
+    "204":
+      $ref: ../../components/responses/IdentityNoContent.yaml
+    "401":
+      $ref: ../../components/responses/IdentityProblem.yaml
+      description: Authentication required. Problem.code is AUTHENTICATION_REQUIRED.
+    "403":
+      $ref: ../../components/responses/IdentityProblem.yaml
+      description: Browser security check failed, current administrator privileges are absent, or the administrator attempted to add a new role to their own account.
+    "404":
+      $ref: ../../components/responses/IdentityProblem.yaml
+      description: Account not found after access checks. Problem.code is ACCOUNT_NOT_FOUND.
+    "409":
+      $ref: ../../components/responses/IdentityProblem.yaml
+      description: The target account is inactive or its address is unverified. Problem.code is ACCOUNT_NOT_ELIGIBLE.
+    default:
+      $ref: ../../components/responses/IdentityProblem.yaml
+delete:
+  operationId: revokeAccountRole
+  summary: Revoke a managed system role
+  tags: [Identity]
+  security:
+    - session: []
+  description: |
+    Requires the current admin role. Audit an effective revoke, including
+    for an inactive target. An absent role is a no-op; the next sensitive
+    access check sees the current roles even for existing sessions.
+    No request body is sent.
+  responses:
+    "204":
+      $ref: ../../components/responses/IdentityNoContent.yaml
+    "401":
+      $ref: ../../components/responses/IdentityProblem.yaml
+      description: Authentication required. Problem.code is AUTHENTICATION_REQUIRED.
+    "403":
+      $ref: ../../components/responses/IdentityProblem.yaml
+      description: Browser security check failed or current administrator privileges are absent.
+    "404":
+      $ref: ../../components/responses/IdentityProblem.yaml
+      description: Account not found after access checks. Problem.code is ACCOUNT_NOT_FOUND.
+    default:
+      $ref: ../../components/responses/IdentityProblem.yaml

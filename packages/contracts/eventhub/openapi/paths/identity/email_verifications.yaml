@@ -1,0 +1,30 @@
+post:
+  operationId: verifyAccountEmail
+  summary: Verify an account e-mail using a one-time proof
+  tags: [Identity]
+  security:
+    - session: []
+  description: |
+    Guest or authenticated browser session. Only this POST consumes the
+    verification proof; opening the Web link does not. Consume the proof,
+    confirm the address, replace the initial password with the submitted
+    password and increment the credential version in one transaction.
+    This does not sign in or grant a new role.
+  parameters:
+    - $ref: ../../components/parameters/IdentityCsrf.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/EmailVerificationInput.yaml
+  responses:
+    "204":
+      $ref: ../../components/responses/IdentityNoContent.yaml
+    "422":
+      $ref: ../../components/responses/IdentityProblem.yaml
+      description: Invalid fields or an unknown, expired, used or wrong-purpose proof. Use INVALID_PROOF for all unusable, well-formed proofs.
+    "429":
+      $ref: ../../components/responses/IdentityThrottled.yaml
+    default:
+      $ref: ../../components/responses/IdentityProblem.yaml

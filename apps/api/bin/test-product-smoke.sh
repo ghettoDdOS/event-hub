@@ -24,11 +24,10 @@ cleanup() {
   trap - EXIT
   if [[ "$result" == 0 && "${KEEP_PRODUCT_SMOKE:-0}" == 1 ]]; then
     printf 'Retained isolated projects: %s %s\n' "$project" "$deps"
-    printf 'Cleanup product: docker compose --env-file apps/api/.env.product.example -p %s -f compose.product.yaml -f compose.product.prod.yaml down --volumes\n' "$project"
-    printf 'Cleanup dependencies: docker compose --env-file .env.example -p %s -f compose.yaml -f compose.override.yaml down --volumes\n' "$deps"
   else
-    "${dc[@]}" down --volumes --remove-orphans || true
-    "${dd[@]}" down --volumes --remove-orphans || true
+    "${dc[@]}" down --remove-orphans || true
+    "${dd[@]}" down --remove-orphans || true
+    printf 'Stopped isolated projects; volumes retained: %s %s\n' "$project" "$deps"
   fi
   rm -rf "$test_root"
   exit "$result"
@@ -38,7 +37,8 @@ trap cleanup EXIT
 "${dc[@]}" build api
 "${dc[@]}" up -d --wait postgres rabbitmq
 "${dc[@]}" run --rm -T --no-deps api php bin/console doctrine:migrations:migrate --no-interaction
-"${dc[@]}" up -d api worker api-http
+"${dc[@]}" run --rm -T --no-deps relay php bin/console app:background:setup --no-interaction
+"${dc[@]}" up -d --no-build api worker api-http relay booking-expiry-scheduler booking-expiry booking-reschedules payments notifications
 address="$("${dc[@]}" port api-http 8080)"
 origin="http://$address"
 curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 "$origin/health/ready" |
@@ -59,9 +59,21 @@ status="$(curl --silent --show-error -o "$test_root/problem.json" -w '%{http_cod
 [[ "$status" == 404 ]]
 jq -e '.status == 404 and .code == "not_found" and (.requestId | length > 0)' "$test_root/problem.json"
 "${dc[@]}" ps --format json |
-  jq -se 'map(select(.Service == "api" or .Service == "worker")) | length == 2 and all(.State == "running")'
+  jq -se '
+    map(select(.Service != "postgres" and .Service != "rabbitmq")) |
+    (map(.Service) | sort) == ["api", "api-http", "booking-expiry", "booking-expiry-scheduler", "booking-reschedules",
+      "notifications", "payments", "relay", "worker"] and
+    all(.State == "running")
+  '
+for service in relay booking-expiry-scheduler booking-expiry booking-reschedules payments notifications; do
+  [[ "$(docker inspect --format '{{.RestartCount}}' "$("${dc[@]}" ps -q "$service")")" == 0 ]]
+done
+"${dc[@]}" exec -T api php bin/console app:operations:status --no-interaction |
+  jq -e '.background.unpublished == 0 and .booking.expiryLagSeconds == 0 and .finance.unresolvedPayments == 0'
+"${dc[@]}" exec -T api php bin/console app:operations:logs-cleanup --no-interaction |
+  jq -e '.removed == 0'
 if [[ "${KEEP_PRODUCT_SMOKE:-0}" != 1 ]]; then
   "${dc[@]}" down
-  [[ "$(docker volume ls --filter "label=com.docker.compose.project=$project" --format '{{.Name}}' | wc -l)" == 2 ]]
+  [[ "$(docker volume ls --filter "label=com.docker.compose.project=$project" --format '{{.Name}}' | wc -l)" == 4 ]]
 fi
 printf 'Production HTTP smoke passed: %s\n' "$origin"

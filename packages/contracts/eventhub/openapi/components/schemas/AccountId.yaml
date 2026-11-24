@@ -1,0 +1,5 @@
+type: string
+format: uuid
+minLength: 36
+maxLength: 36
+description: EventHub account key for public Identity operations. It is not the private CMS OrganizerId.

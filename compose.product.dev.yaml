@@ -1,22 +1,23 @@
+x-api-dev: &api-dev
+  user: "${API_UID:-1000}:${API_GID:-1000}"
+  build: { target: development }
+  volumes: ["./apps/api:/app"]
+  environment:
+    APP_ENV: dev
+    APP_DEBUG: "1"
+    COMPOSER_HOME: /tmp/composer
+    APP_RUNTIME_OPTIONS: '{"dotenv_path":".env.example"}'
+
 services:
   api:
-    user: "${API_UID:-1000}:${API_GID:-1000}"
-    build: { target: development }
-    volumes: ["./apps/api:/app"]
-    environment:
-      APP_ENV: dev
-      APP_DEBUG: "1"
-      COMPOSER_HOME: /tmp/composer
-      APP_RUNTIME_OPTIONS: '{"dotenv_path":".env.example"}'
+    <<: *api-dev
     command: [php-fpm, -d, opcache.validate_timestamps=1]
-  worker:
-    user: "${API_UID:-1000}:${API_GID:-1000}"
-    build: { target: development }
-    volumes: ["./apps/api:/app"]
-    environment:
-      APP_ENV: dev
-      APP_DEBUG: "1"
-      COMPOSER_HOME: /tmp/composer
-      APP_RUNTIME_OPTIONS: '{"dotenv_path":".env.example"}'
+  worker: *api-dev
+  relay: *api-dev
+  booking-expiry-scheduler: *api-dev
+  booking-expiry: *api-dev
+  booking-reschedules: *api-dev
+  payments: *api-dev
+  notifications: *api-dev
   api-http:
     ports: ["127.0.0.1:${API_HTTP_PORT:-8083}:8080"]

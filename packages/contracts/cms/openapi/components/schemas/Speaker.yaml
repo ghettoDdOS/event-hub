@@ -1,0 +1,26 @@
+type: object
+additionalProperties: false
+required: [kind, id, name, biography, position, photo]
+description: |
+  Speaker used by an exported event. Optional biography and position are null
+  when absent in both languages, otherwise explicitly contain both translations.
+properties:
+  kind:
+    type: string
+    const: speaker
+  id:
+    $ref: Uuid.yaml
+  name:
+    $ref: LocalizedText.yaml
+  biography:
+    oneOf:
+      - $ref: LocalizedRichText.yaml
+      - type: "null"
+  position:
+    oneOf:
+      - $ref: LocalizedText.yaml
+      - type: "null"
+  photo:
+    oneOf:
+      - $ref: Media.yaml
+      - type: "null"

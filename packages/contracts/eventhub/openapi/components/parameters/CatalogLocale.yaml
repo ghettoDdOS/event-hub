@@ -1,0 +1,7 @@
+name: locale
+in: query
+required: true
+description: Requested content language. Never silently falls back to another language.
+schema:
+  type: string
+  enum: [ru, en]

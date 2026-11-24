@@ -1,0 +1,7 @@
+required: true
+description: Safe opaque correlation ID; supplied values are validated or replaced.
+schema:
+  type: string
+  minLength: 1
+  maxLength: 128
+  pattern: "^[A-Za-z0-9._-]+$"

@@ -3,6 +3,7 @@ export type {
   ClientOptions,
   ServerClientOptions,
   CallOptions,
+  BookingCommandOptions,
   EventHubClient,
 } from "./transport/client";
 export { ApiClientError } from "./transport/errors";

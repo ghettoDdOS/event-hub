@@ -1,0 +1,73 @@
+type: object
+additionalProperties: false
+required:
+  [schemaVersion, snapshotId, token, createdAt, expiresAt, pageSize, totalItems, checksum, pages]
+description: |
+  Only a fully built, internally validated snapshot is made visible. Snapshot
+  creation is serialized and cached for at most 5 seconds; changes to any of
+  the five entity kinds invalidate only the current cache, never issued pages.
+  Token lifetime is 300 seconds from createdAt; reuse does not extend expiresAt.
+  Page size is fixed at creation. All pages except the last contain pageSize
+  items. totalItems equals the sum of page itemCount values. Indices are unique
+  and contiguous from zero; the page count is ceil(totalItems / pageSize).
+  An empty catalog has zero pages, zero items and SHA-256 of the empty string.
+  Consumers reject any missing, repeated, expired, incompatible or corrupted
+  page and preserve their previous generation. Disappearance of a previously
+  accepted event is an integrity error, never an instruction to delete it.
+properties:
+  schemaVersion:
+    type: string
+    const: "1"
+  snapshotId:
+    $ref: Uuid.yaml
+  token:
+    type: string
+    minLength: 32
+    maxLength: 256
+    pattern: "^[A-Za-z0-9_-]+$"
+    description: |
+      Opaque snapshot-scoped handle, sent only in X-Snapshot-Token, never in a URL.
+      Does not replace Bearer auth. Treat as sensitive; never log or cache publicly.
+  createdAt:
+    type: string
+    format: date-time
+    pattern: "Z$"
+  expiresAt:
+    type: string
+    format: date-time
+    pattern: "Z$"
+  pageSize:
+    type: integer
+    minimum: 1
+    maximum: 100
+  totalItems:
+    type: integer
+    minimum: 0
+    maximum: 409600
+  checksum:
+    type: string
+    pattern: "^[0-9a-f]{64}$"
+    description: |
+      SHA-256 of concatenated page sha256 values in index order, each lowercase
+      hexadecimal digest followed by one LF byte (0x0a), including the last.
+      For zero pages hash zero bytes. This binds the entire ordered page set;
+      the consumer also validates page indices, counts, schemas and references.
+  pages:
+    type: array
+    maxItems: 4096
+    items:
+      type: object
+      additionalProperties: false
+      required: [index, itemCount, sha256]
+      properties:
+        index:
+          type: integer
+          minimum: 0
+          maximum: 4095
+        itemCount:
+          type: integer
+          minimum: 1
+          maximum: 100
+        sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"

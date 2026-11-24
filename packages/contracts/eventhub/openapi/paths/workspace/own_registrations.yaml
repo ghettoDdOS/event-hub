@@ -1,0 +1,36 @@
+get:
+  operationId: listOwnRegistrations
+  summary: List registrations associated with the account's verified e-mail
+  tags: [Workspaces]
+  security:
+    - session: []
+  description: |
+    Matches only the current verified canonical e-mail, including colleague
+    bookings without an account at purchase time. Pages use creation time
+    and ID descending. Does not expose other attendees, order price, payer
+    or payment link. An account without a verified e-mail has no matches.
+  parameters:
+    - $ref: ../../components/parameters/WorkspacePageSize.yaml
+    - $ref: ../../components/parameters/WorkspaceCursor.yaml
+  responses:
+    "200":
+      description: Page of the caller's registrations and current permitted actions.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/OwnRegistrationPage.yaml
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid page options or a cursor outside the current scope.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml

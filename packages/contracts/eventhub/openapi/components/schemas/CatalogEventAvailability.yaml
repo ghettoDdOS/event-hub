@@ -1,0 +1,43 @@
+type: object
+required:
+  [
+    visibility,
+    eventId,
+    serverNow,
+    timeZone,
+    startsAt,
+    registrationOpensAt,
+    registrationClosesAt,
+    registrationState,
+    remainingPlaces,
+  ]
+additionalProperties: false
+properties:
+  visibility:
+    type: string
+    enum: [full]
+  eventId:
+    $ref: BookingId.yaml
+  serverNow:
+    $ref: BookingInstant.yaml
+  timeZone:
+    type: string
+    minLength: 1
+    maxLength: 64
+    description: IANA venue time zone, separate from all absolute instants.
+  startsAt:
+    $ref: BookingInstant.yaml
+  registrationOpensAt:
+    $ref: BookingInstant.yaml
+  registrationClosesAt:
+    $ref: BookingInstant.yaml
+    description: Exclusive deadline. For paid events it is 900 seconds before start; for free events it is the start.
+  registrationState:
+    type: string
+    enum: [notOpen, open, soldOut, closed, withdrawn]
+    description: Server decision for new orders. An authorized view of a withdrawn event still cannot accept new orders.
+  remainingPlaces:
+    type: integer
+    minimum: 0
+    maximum: 2147483647
+    description: Capacity less occupied held and confirmed places, clamped at zero. Reading never reserves a place.

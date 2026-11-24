@@ -1,0 +1,20 @@
+type: object
+additionalProperties: false
+required: [items, nextCursor]
+description: |
+  Bounded current directory results, ordered by stable identity. A cursor is
+  bound to the search query and page size, expires after 300 seconds and must
+  not be used as a role cache. Role revocation takes effect on the next request.
+properties:
+  items:
+    type: array
+    maxItems: 50
+    items:
+      $ref: Organizer.yaml
+  nextCursor:
+    oneOf:
+      - type: string
+        minLength: 1
+        maxLength: 256
+        pattern: "^[A-Za-z0-9_-]+$"
+      - type: "null"

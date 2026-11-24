@@ -1,0 +1,50 @@
+type: object
+description: RFC 9457 problem; never includes credentials, tokens or exception diagnostics.
+required: [type, title, status, code, requestId]
+properties:
+  type:
+    type: string
+    format: uri
+  title:
+    type: string
+    minLength: 1
+    maxLength: 256
+  status:
+    type: integer
+    minimum: 400
+    maximum: 599
+  code:
+    type: string
+    enum:
+      - INVALID_REQUEST
+      - UNSUPPORTED_API_VERSION
+      - SERVICE_AUTH_REQUIRED
+      - EVENT_NOT_AVAILABLE
+      - SNAPSHOT_EXPIRED
+      - REQUEST_TOO_LARGE
+      - UNSUPPORTED_MEDIA_TYPE
+      - RATE_LIMITED
+      - CONTENT_NOT_READY
+      - CONTENT_LIMIT_EXCEEDED
+      - INTERNAL_ERROR
+  requestId:
+    type: string
+    minLength: 1
+    maxLength: 128
+    pattern: "^[A-Za-z0-9._-]+$"
+  detail:
+    type: string
+    maxLength: 1024
+    description: Safe explanation, not raw dependency output.
+  instance:
+    type: string
+    format: uri-reference
+  errors:
+    type: object
+    maxProperties: 20
+    additionalProperties:
+      type: array
+      maxItems: 10
+      items:
+        type: string
+        maxLength: 256

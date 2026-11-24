@@ -1,0 +1,12 @@
+type: object
+additionalProperties: false
+required: [name, email, password, locale]
+properties:
+  name:
+    $ref: DisplayName.yaml
+  email:
+    $ref: EmailAddress.yaml
+  password:
+    $ref: NewPassword.yaml
+  locale:
+    $ref: NotificationLocale.yaml

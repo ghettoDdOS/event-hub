@@ -4,14 +4,46 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 for mode in dev prod; do
   docker compose --env-file apps/api/.env.product.example -p eventhub-backend-configcheck -f compose.product.yaml -f "compose.product.$mode.yaml" config --format json |
     jq -e --arg mode "$mode" '
-      (.services | length == 5) and (.volumes | length == 2) and
+      (.services | keys == [
+        "api", "api-http", "booking-expiry", "booking-expiry-scheduler", "booking-reschedules",
+        "notifications", "payments", "postgres", "rabbitmq", "relay", "worker"
+      ]) and
+      (.volumes | keys == (if $mode == "prod" then ["api-postgres", "api-rabbitmq", "api-technical-logs", "api-unleash-cache"] else ["api-postgres", "api-rabbitmq"] end)) and
       (.networks.product.internal == true) and (.networks.dependencies.external == true) and
       (.services.postgres.ports == null) and (.services.rabbitmq.ports == null) and
+      (.services.api.environment | has("CMS_READ_KEY") and has("CMS_MEDIA_ORIGIN")) and
+      (.services.worker.environment.CMS_READ_KEY == .services.api.environment.CMS_READ_KEY) and
+      (.services.worker.environment.CMS_MEDIA_ORIGIN == .services.api.environment.CMS_MEDIA_ORIGIN) and
+      (.services.api.environment.PAYMENT_NOTIFICATION_URL | endswith("/webhooks/gateway")) and
+      (.services.worker.environment.PAYMENT_NOTIFICATION_URL == .services.api.environment.PAYMENT_NOTIFICATION_URL) and
+      (.services as $services | [
+        ["relay", "app:background:relay-once", "--loop"],
+        ["booking-expiry-scheduler", "app:booking:schedule-expiry", "--loop"],
+        ["booking-expiry", "app:booking:consume-expiry"],
+        ["booking-reschedules", "app:booking:consume-reschedules"],
+        ["payments", "app:payments:consume"],
+        ["notifications", "app:notifications:consume"]
+      ] | all(. as [$name, $command, $option] |
+        $services[$name].command == (["php", "bin/console", $command] +
+          (if $option == null then [] else [$option] end) + ["--no-interaction"]) and
+        $services[$name].stop_grace_period == "45s" and
+        $services[$name].ports == null and
+        $services[$name].environment.APP_ENV == $services.api.environment.APP_ENV and
+        ($services[$name].environment | has("UNLEASH_API_TOKEN") | not) and
+        (if $mode == "prod" then $services[$name].read_only and
+          $services[$name].volumes == $services.worker.volumes else
+          $services[$name].build.target == "development" end)
+      )) and
       (if $mode == "prod" then
         .services.api.build.target == "production" and
         .services.api.environment.APP_ENV == "prod" and
         .services.api.environment.APP_DEBUG == "0" and
-        .services.api.volumes == null and
+        (.services.api.volumes | any(.source == "api-technical-logs" and .target == "/app/technical-logs")) and
+        (.services.api.volumes | any(.source == "api-unleash-cache" and .target == "/app/unleash-cache")) and
+        (.services.worker.volumes | all(.source != "api-unleash-cache")) and
+        (.services.worker.environment | has("UNLEASH_API_TOKEN") | not) and
+        (.services.api.environment.API_TECHNICAL_LOG_DIR == "/app/technical-logs") and
+        (.services.worker.environment.API_TECHNICAL_LOG_RETENTION_DAYS == .services.api.environment.API_TECHNICAL_LOG_RETENTION_DAYS) and
         .services.api.tmpfs == ["/tmp", "/app/var:uid=33,gid=33,mode=0750"] and
         .services.worker.tmpfs == ["/tmp", "/app/var:uid=33,gid=33,mode=0750"]
       else
@@ -26,8 +58,12 @@ for mode in dev prod; do
     -p eventhub-backend-configcheck -f compose.product.yaml -f "compose.product.$mode.yaml" \
     -f compose.product.full.yaml -f "compose.product.full.$mode.yaml" config --format json |
     jq -e --arg mode "$mode" --arg root "$PWD" '
-      (.services | keys == ["api", "api-http", "cms-db", "cms-php", "cms-web", "edge", "postgres", "rabbitmq", "web", "worker"]) and
-      (.volumes | keys == ["api-postgres", "api-rabbitmq", "cms-core", "cms-database", "cms-state", "cms-upload"]) and
+      (.services | keys == [
+        "api", "api-http", "booking-expiry", "booking-expiry-scheduler", "booking-reschedules",
+        "cms-db", "cms-php", "cms-web", "edge", "notifications", "payments", "postgres", "rabbitmq", "relay", "web", "worker"
+      ]) and
+      (.volumes | keys == (["api-postgres", "api-rabbitmq", "cms-core", "cms-database", "cms-state", "cms-upload"] +
+        (if $mode == "prod" then ["api-technical-logs", "api-unleash-cache"] else [] end) | sort)) and
       (.services.api.deploy.replicas == 2) and
       (.services["api-http"].ports == null) and (.services["cms-web"].ports == null) and
       (.services["cms-db"].networks | keys == ["cms"]) and
@@ -41,7 +77,7 @@ for mode in dev prod; do
       (if $mode == "prod" then
         .services.api.build.target == "production" and
         .services.api.environment.APP_ENV == "prod" and
-        .services.api.volumes == null and
+        (.services.api.volumes | any(.source == "api-technical-logs" and .target == "/app/technical-logs")) and
         .services.web.build.target == "production" and
         .services.web.volumes == null
       else

@@ -46,6 +46,67 @@ it("never retries a write after an unknown network outcome", async () => {
   expect(attempts).toBe(1);
 });
 
+it("preserves the original idempotency key and CSRF on a deliberate retry", async () => {
+  const requests: Request[] = [];
+  const send = transport(async (request) => {
+    requests.push(request);
+    if (requests.length === 1) throw new Error("unknown-outcome");
+    return new Response('{"status":"ready"}', {
+      headers: { "Content-Type": "application/json", "X-Request-ID": "req-1" },
+    });
+  });
+  const command = {
+    url: baseURL + "/probe",
+    method: "POST",
+    headers: { "Idempotency-Key": "command.original-1", "X-CSRF-Token": "session-token" },
+    body: "original-payload",
+  };
+  await expect(send(command)).rejects.toMatchObject({ kind: "network" });
+  expect(requests).toHaveLength(1);
+  await expect(send(command)).resolves.toMatchObject({ status: 200, data: { status: "ready" } });
+  expect(requests).toHaveLength(2);
+  for (const request of requests) {
+    expect(request.headers.get("Idempotency-Key")).toBe("command.original-1");
+    expect(request.headers.get("X-CSRF-Token")).toBe("session-token");
+    expect(request.cache).toBe("no-store");
+    expect(request.redirect).toBe("error");
+    expect(await request.text()).toBe("original-payload");
+  }
+});
+
+it("validates a conflict by its actual status without retrying the command", async () => {
+  let attempts = 0;
+  const send = transport(async () => {
+    attempts++;
+    return new Response(
+      JSON.stringify({
+        type: "about:blank",
+        title: "Conflict",
+        status: 409,
+        code: "IDEMPOTENCY_KEY_REUSED",
+        requestId: "req-1",
+      }),
+      {
+        status: 409,
+        headers: { "Content-Type": "application/problem+json", "X-Request-ID": "req-1" },
+      },
+    );
+  });
+  await expect(
+    send({
+      url: baseURL + "/probe",
+      method: "POST",
+      headers: { "Idempotency-Key": "command.original-1" },
+      body: "payload",
+    }),
+  ).rejects.toMatchObject({
+    kind: "problem",
+    status: 409,
+    problem: { code: "IDEMPOTENCY_KEY_REUSED" },
+  });
+  expect(attempts).toBe(1);
+});
+
 it("rejects an empty-status response carrying a body", async () => {
   // A native Response prohibits bodies on 204; this fake represents a faulty custom fetch.
   const faulty = new Response("unexpected", { headers: { "X-Request-ID": "req-1" } });

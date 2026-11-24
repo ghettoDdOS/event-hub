@@ -1,0 +1,8 @@
+description: Accepted without a response body. The result does not indicate whether an account or a new mail intent exists.
+headers:
+  X-Request-ID:
+    $ref: ../headers/RequestId.yaml
+  Cache-Control:
+    $ref: ../headers/NoStore.yaml
+  X-Robots-Tag:
+    $ref: ../headers/NoIndex.yaml

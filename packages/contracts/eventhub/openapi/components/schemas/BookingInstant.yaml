@@ -1,0 +1,4 @@
+type: string
+format: date-time
+description: Absolute server instant serialized in UTC with a Z suffix.
+pattern: 'Z(?![\s\S])'

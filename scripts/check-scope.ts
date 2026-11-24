@@ -73,8 +73,15 @@ export function scopedChecks(files: string[]): Check[] {
     }
     if (file.startsWith("packages/contracts/")) {
       contracts = true;
-      if (file.startsWith("packages/contracts/payment-gateway/")) areas.add("apps/payment-gateway");
-      else if (file.startsWith("packages/contracts/partner-api/")) areas.add("apps/partner-api");
+      if (file.startsWith("packages/contracts/payment-gateway/")) {
+        areas.add("apps/payment-gateway");
+        // EventHub receives the gateway notification using its upstream schema.
+        if (file.startsWith("packages/contracts/payment-gateway/openapi/components/")) {
+          generation = true;
+          areas.add("apps/api");
+          areas.add("packages/api-client");
+        }
+      } else if (file.startsWith("packages/contracts/partner-api/")) areas.add("apps/partner-api");
       else {
         generation = true;
         areas.add("apps/api");

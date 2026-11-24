@@ -1,0 +1,44 @@
+get:
+  operationId: getCatalogEvent
+  summary: Read localized event details or the safe withdrawn representation
+  tags: [Catalog]
+  security:
+    - {}
+    - session: []
+  description: |
+    Published content is readable without a session. Hidden and archived
+    events return the withdrawn stub with HTTP 200 unless a current session
+    has qualifying owner or attendee access through a confirmed registration
+    or a held booking before its absolute deadline. A cancelled or expired
+    registration is not sufficient. Hidden content and personal responses
+    are noindex and never shared-cached. Unknown event UUIDs return 404.
+  parameters:
+    - $ref: ../../components/parameters/CatalogEventId.yaml
+    - $ref: ../../components/parameters/CatalogLocale.yaml
+  responses:
+    "200":
+      description: Full localized event from one generation, or a non-personal withdrawn stub.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          description: Required for hidden, archived or personalized responses; omitted for public details.
+          schema:
+            type: string
+            enum: [noindex]
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: ../../components/schemas/CatalogEventDetails.yaml
+              - $ref: ../../components/schemas/CatalogWithdrawnEvent.yaml
+    "400":
+      $ref: ../../components/responses/CatalogProblem.yaml
+    "404":
+      $ref: ../../components/responses/CatalogProblem.yaml
+    "503":
+      $ref: ../../components/responses/CatalogProblem.yaml
+    default:
+      $ref: ../../components/responses/CatalogProblem.yaml

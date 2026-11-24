@@ -8,8 +8,6 @@ services:
     command: [/observer.mts]
     volumes:
       - ./apps/api/tests/Product/ssr-observer.mts:/observer.mts:ro
-    ports:
-      - "127.0.0.1::8080"
     networks: [edge]
     read_only: true
     cap_drop: [ALL]
@@ -22,3 +20,28 @@ services:
   api-http:
     volumes:
       - ./apps/api/tests/Product/nginx-headers.conf:/etc/nginx/conf.d/acceptance.conf:ro
+  edge:
+    networks:
+      edge:
+        aliases: [eventhub.example.test, api.eventhub.example.test, cms.example.test]
+  browser:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+    init: true
+    user: "${API_UID:?Set test UID}:${API_GID:?Set test GID}"
+    entrypoint: [node, --experimental-strip-types]
+    working_dir: /workspace
+    environment:
+      HTTPS_PORT: "8443"
+      SSR_OBSERVER_URL: http://ssr-observer:8080
+      ACCEPTANCE_BROWSER_STATE: /artifacts/browser-state.json
+      HOME: /tmp
+    volumes:
+      - ./apps/api/tests/Product:/workspace/tests:ro
+      - ./node_modules:/workspace/node_modules:ro
+      - ${ACCEPTANCE_BROWSER_ARTIFACTS:?Set unique browser artifact directory}:/artifacts
+    shm_size: 256m
+    networks: [edge]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

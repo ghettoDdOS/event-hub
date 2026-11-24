@@ -1,3 +1,4 @@
+import type { BookingPrice } from "../generated/types/BookingPrice";
 import type { Problem } from "../generated/types/Problem";
 
 export type ApiErrorKind = "problem" | "network" | "abort" | "schema";
@@ -12,10 +13,16 @@ export class ApiClientError extends Error {
   readonly status?: number;
   readonly requestId?: string;
   readonly problem?: PublicProblem;
+  declare readonly currentPrice?: BookingPrice;
 
   constructor(
     kind: ApiErrorKind,
-    context: { status?: number; requestId?: string; problem?: PublicProblem } = {},
+    context: {
+      status?: number;
+      requestId?: string;
+      problem?: PublicProblem;
+      currentPrice?: BookingPrice;
+    } = {},
   ) {
     super(`API ${kind} error`);
     this.name = "ApiClientError";
@@ -23,5 +30,6 @@ export class ApiClientError extends Error {
     this.status = context.status;
     this.requestId = context.requestId;
     this.problem = context.problem;
+    if (context.currentPrice !== undefined) this.currentPrice = context.currentPrice;
   }
 }

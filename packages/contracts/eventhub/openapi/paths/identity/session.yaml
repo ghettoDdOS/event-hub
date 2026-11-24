@@ -1,0 +1,96 @@
+get:
+  operationId: getIdentitySession
+  summary: Read the current authenticated account and CSRF context
+  tags: [Identity]
+  security:
+    - session: []
+  description: Requires an active authenticated account. Resolve its current roles and credential version on each request, not from serialized privileges.
+  responses:
+    "200":
+      description: Current account and session-bound CSRF context.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/IdentitySession.yaml
+    "401":
+      $ref: ../../components/responses/IdentityProblem.yaml
+      description: No current authenticated account. Problem.code is AUTHENTICATION_REQUIRED.
+    default:
+      $ref: ../../components/responses/IdentityProblem.yaml
+post:
+  operationId: loginAccount
+  summary: Authenticate and rotate the browser session
+  tags: [Identity]
+  security:
+    - session: []
+  description: |
+    Requires an existing guest or authenticated browser session.
+    On success, rotate the session ID and token. The previous session ID
+    cannot authorize requests and the previous CSRF token is no longer valid.
+  parameters:
+    - $ref: ../../components/parameters/IdentityCsrf.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/LoginInput.yaml
+  responses:
+    "200":
+      description: Authenticated account and new CSRF context.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+        Set-Cookie:
+          $ref: ../../components/headers/IdentitySessionCookie.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/IdentitySession.yaml
+    "401":
+      $ref: ../../components/responses/IdentityProblem.yaml
+      description: Identical credential failure for unknown accounts, ineligible accounts and wrong passwords. Problem.code is INVALID_CREDENTIALS.
+    "429":
+      $ref: ../../components/responses/IdentityThrottled.yaml
+    default:
+      $ref: ../../components/responses/IdentityProblem.yaml
+delete:
+  operationId: logoutAccount
+  summary: End the current browser session
+  tags: [Identity]
+  security:
+    - session: []
+  description: |
+    Requires a trusted Origin and valid CSRF even while signed out.
+    Invalidates the current session and expires the cookie. Obtain a new
+    CSRF context before the next browser mutation. No request body is sent.
+  parameters:
+    - $ref: ../../components/parameters/IdentityCsrf.yaml
+  responses:
+    "204":
+      description: Session ended; no response body.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+        Set-Cookie:
+          $ref: ../../components/headers/IdentitySessionCookie.yaml
+    "403":
+      $ref: ../../components/responses/IdentityProblem.yaml
+      description: Trusted Origin or a valid session-bound CSRF token is missing.
+    default:
+      $ref: ../../components/responses/IdentityProblem.yaml

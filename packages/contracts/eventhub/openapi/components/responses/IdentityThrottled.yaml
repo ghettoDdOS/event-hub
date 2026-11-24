@@ -1,0 +1,18 @@
+description: Request limit reached, independent of whether an eligible account exists. Problem.code is RATE_LIMITED.
+headers:
+  X-Request-ID:
+    $ref: ../headers/RequestId.yaml
+  Cache-Control:
+    $ref: ../headers/NoStore.yaml
+  X-Robots-Tag:
+    $ref: ../headers/NoIndex.yaml
+  Retry-After:
+    required: true
+    description: Whole seconds until another attempt is permitted.
+    schema:
+      type: integer
+      minimum: 1
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/Problem.yaml

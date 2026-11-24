@@ -95,7 +95,7 @@ try {
         }
         $installer->DoInstall();
     }
-    if (!in_array($action, ['ready', 'configure', 'verify-admin'], true)) {
+    if (!in_array($action, ['ready', 'content-ready', 'configure', 'verify-admin'], true)) {
         throw new RuntimeException('Unknown CMS operation');
     }
     if (!Loader::includeModule('eventhub.content')
@@ -111,7 +111,14 @@ try {
     if ($admins === false) {
         throw new RuntimeException('CMS has no active administrator');
     }
-    echo "CMS ready: main " . SM_VERSION . "; module eventhub.content; database connected\n";
+    if ($action === 'content-ready') {
+        if (!\EventHub\Content\ContentReadiness::isReady()) {
+            throw new RuntimeException('CMS content structure is not ready');
+        }
+        echo "CMS content structure ready\n";
+    } else {
+        echo "CMS ready: main " . SM_VERSION . "; module eventhub.content; database connected\n";
+    }
 } catch (Throwable $error) {
     // Vendor exceptions can contain connection credentials. Only our diagnostics are emitted.
     $message = $error->getFile() === __FILE__ || $error->getFile() === __DIR__ . '/Artifact.php'

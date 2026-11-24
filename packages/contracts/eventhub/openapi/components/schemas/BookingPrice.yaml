@@ -1,0 +1,11 @@
+type: object
+required: [unitPriceMinor, totalMinor, currency]
+properties:
+  unitPriceMinor:
+    $ref: BookingAmountMinor.yaml
+  totalMinor:
+    $ref: BookingAmountMinor.yaml
+    description: Unit price multiplied by the original group size, in integer kopecks.
+  currency:
+    type: string
+    const: RUB

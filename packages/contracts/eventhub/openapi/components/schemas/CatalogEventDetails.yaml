@@ -1,0 +1,50 @@
+type: object
+additionalProperties: false
+required: [visibility, card, description, program, venueAddress, speakers]
+properties:
+  visibility:
+    type: string
+    enum: [full]
+  card:
+    $ref: CatalogEventCard.yaml
+  description:
+    type: string
+    minLength: 1
+    maxLength: 131072
+    description: Localized sanitized rich text from the accepted generation.
+  program:
+    type: string
+    minLength: 1
+    maxLength: 131072
+    description: Localized sanitized rich text from the accepted generation.
+  venueAddress:
+    type: string
+    minLength: 1
+    maxLength: 512
+  speakers:
+    type: array
+    maxItems: 100
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, name, position, biography, photo]
+      properties:
+        id:
+          $ref: BookingId.yaml
+        name:
+          type: string
+          minLength: 1
+          maxLength: 512
+        position:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 512
+        biography:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 131072
+          description: Localized sanitized rich text when provided.
+        photo:
+          oneOf:
+            - $ref: CatalogImage.yaml
+            - type: "null"

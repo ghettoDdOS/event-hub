@@ -44,11 +44,13 @@ async function fixture() {
     await cp(path.join(packageRoot, name), path.join(client, name), { recursive: true });
   }
   await cp(path.join(workspaceRoot, ".oxfmtrc.json"), path.join(root, ".oxfmtrc.json"));
-  await cp(
-    path.join(workspaceRoot, "packages/contracts/eventhub"),
-    path.join(root, "packages/contracts/eventhub"),
-    { recursive: true },
-  );
+  for (const contract of ["eventhub", "payment-gateway"]) {
+    await cp(
+      path.join(workspaceRoot, "packages/contracts", contract),
+      path.join(root, "packages/contracts", contract),
+      { recursive: true },
+    );
+  }
   await symlink(path.join(workspaceRoot, "node_modules"), path.join(root, "node_modules"), "dir");
   await symlink(path.join(packageRoot, "node_modules"), path.join(client, "node_modules"), "dir");
   await appendFile(

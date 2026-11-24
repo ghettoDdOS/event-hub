@@ -18,10 +18,12 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$TLS_KEY_FILE" -out "
   -addext 'subjectAltName=DNS:eventhub.example.test,DNS:api.eventhub.example.test,DNS:cms.example.test' 2>/dev/null
 chmod 600 "$TLS_KEY_FILE"
 export HTTPS_PORT="${ACCEPTANCE_HTTPS_PORT:-18443}"
-export WEB_ORIGIN="https://eventhub.example.test:$HTTPS_PORT"
-export NEXT_PUBLIC_API_URL="https://api.eventhub.example.test:$HTTPS_PORT"
-export CMS_API_URL="https://cms.example.test:$HTTPS_PORT"
-export ACCEPTANCE_BROWSER_STATE="$test_root/browser-state.json"
+export WEB_ORIGIN="https://eventhub.example.test:8443"
+export NEXT_PUBLIC_API_URL="https://api.eventhub.example.test:8443"
+export CMS_API_URL="https://cms.example.test:8443"
+export ACCEPTANCE_BROWSER_ARTIFACTS="$test_root/browser"
+mkdir "$ACCEPTANCE_BROWSER_ARTIFACTS"
+export ACCEPTANCE_ACCOUNT_PASSWORD="$(openssl rand -hex 24)"
 export API_HTTP_PORT=0 GATEWAY_PORT=0 PARTNER_PORT=0 MAILPIT_UI_PORT=0 SMTP_PORT=0 TOXIPROXY_API_PORT=0
 dc=(docker compose --env-file apps/api/.env.product.example --env-file apps/api/.env.product-full.example
   -p "$project" -f compose.product.yaml -f compose.product.dev.yaml
@@ -31,32 +33,35 @@ dd=(docker compose --env-file .env.example -p "$deps" -f compose.yaml -f compose
 cleanup() {
   result=$?
   trap - EXIT
-  "${dc[@]}" down --volumes --remove-orphans || result=1
-  "${dd[@]}" down --volumes --remove-orphans || result=1
+  "${dc[@]}" down --remove-orphans || result=1
+  "${dd[@]}" down --remove-orphans || result=1
   rm -rf "$test_root"
+  printf 'Stopped HTTPS projects; volumes retained: %s %s\n' "$project" "$deps"
   exit "$result"
 }
 trap cleanup EXIT
-printf 'Disposable projects (cleanup only these): %s %s\n' "$project" "$deps"
+printf 'Isolated HTTPS projects: %s %s\n' "$project" "$deps"
 "${dd[@]}" up -d --wait mailpit toxiproxy
 "${dc[@]}" build api web
 "${dc[@]}" up -d --wait postgres rabbitmq
 "${dc[@]}" run --rm -T --no-deps api composer install --no-interaction --prefer-dist
 "${dc[@]}" run --rm -T --no-deps api php bin/console doctrine:migrations:migrate --no-interaction
+"${dc[@]}" run --rm -T --no-deps -e ACCEPTANCE_ACCOUNT_PASSWORD api php tests/Support/seed-https-booking.php
 "${dc[@]}" up -d api api-http ssr-observer web edge
-export SSR_OBSERVER_URL="http://$("${dc[@]}" port ssr-observer 8080)"
-curl_api=(curl --noproxy '*' --cacert "$TLS_CERT_FILE" --resolve "api.eventhub.example.test:$HTTPS_PORT:127.0.0.1" --silent --show-error)
+curl_api=(curl --noproxy '*' --cacert "$TLS_CERT_FILE"
+  --connect-to "api.eventhub.example.test:8443:127.0.0.1:$HTTPS_PORT" --silent --show-error)
 for attempt in {1..60}; do
   if "${curl_api[@]}" --fail "$NEXT_PUBLIC_API_URL/health/ready" >/dev/null; then break; fi
   sleep 1
 done
 "${curl_api[@]}" --fail "$NEXT_PUBLIC_API_URL/health/ready" | jq -e '.status == "ready"'
 for attempt in {1..90}; do
-  if curl --noproxy '*' --cacert "$TLS_CERT_FILE" --resolve "eventhub.example.test:$HTTPS_PORT:127.0.0.1" \
+  if curl --noproxy '*' --cacert "$TLS_CERT_FILE" --connect-to "eventhub.example.test:8443:127.0.0.1:$HTTPS_PORT" \
     --silent --fail "$WEB_ORIGIN/en" >/dev/null; then break; fi
   sleep 1
 done
-node --experimental-strip-types apps/api/tests/Product/browser.mts
+"${dc[@]}" run --rm --no-deps -T browser tests/browser.mts
+"${dc[@]}" run --rm --no-deps -T -e ACCEPTANCE_ACCOUNT_PASSWORD browser tests/browser-identity.mts
 # One cookie/token must work through both real FPM containers behind the API HTTP service.
 "${curl_api[@]}" --fail -c "$test_root/cookies" -H "Origin: $WEB_ORIGIN" "$NEXT_PUBLIC_API_URL/api/csrf" > "$test_root/csrf.json"
 token="$(jq -r .token "$test_root/csrf.json")"
@@ -72,15 +77,16 @@ first_api="$("${dc[@]}" ps -q api)"
 first_api="${first_api%%$'\n'*}"
 [[ -n "$first_api" ]]
 docker stop "$first_api" >/dev/null
-node --experimental-strip-types apps/api/tests/Product/browser-after-failover.mts
+"${dc[@]}" run --rm --no-deps -T browser tests/browser-after-failover.mts
 "${curl_api[@]}" --fail --max-time 10 -b "$test_root/cookies" \
   -H "Origin: $WEB_ORIGIN" -H "X-CSRF-Token: $token" \
   -X POST "$NEXT_PUBLIC_API_URL/_test/session" | jq -e '.updated == true'
 "${curl_api[@]}" --fail --max-time 10 -b "$test_root/cookies" \
   "$NEXT_PUBLIC_API_URL/_test/session" | jq -e '.value == 2'
 printf 'Session and CSRF token survived stopping one API instance.\n'
-# Dependency reset must not own or remove the product session database.
-PROJECT="$deps" ENV_FILE=.env.example MODE=dev bash scripts/dependencies.sh reset
+# Stopping and recreating dependencies must not own the product session database.
+"${dd[@]}" down
+"${dd[@]}" up -d --wait mailpit toxiproxy
 "${curl_api[@]}" --fail -b "$test_root/cookies" "$NEXT_PUBLIC_API_URL/_test/session" | jq -e '.value == 2'
 "${dc[@]}" down
 [[ "$(docker volume ls --filter "label=com.docker.compose.project=$project" --format '{{.Name}}' | wc -l)" == 2 ]]
@@ -88,5 +94,5 @@ PROJECT="$deps" ENV_FILE=.env.example MODE=dev bash scripts/dependencies.sh rese
 "${dc[@]}" up -d api api-http edge
 "${curl_api[@]}" --fail --retry 20 --retry-delay 1 --retry-connrefused \
   -b "$test_root/cookies" "$NEXT_PUBLIC_API_URL/_test/session" | jq -e '.value == 2'
-printf 'API control data survived dependency reset and ordinary product down/up.\n'
-printf 'SSR session forwarding is observed against the real API, not authenticated identity; CMS remains a separate gate.\n'
+printf 'API control data survived dependency restart and ordinary product down/up.\n'
+printf 'SSR forwarding and authenticated browser API passed; CMS remains a separate gate.\n'

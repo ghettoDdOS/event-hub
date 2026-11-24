@@ -1,18 +1,73 @@
 openapi: 3.1.1
 info:
-  title: EventHub Technical API
+  title: EventHub API
   version: 0.1.0
   license:
     name: Proprietary
     identifier: LicenseRef-Proprietary
   description: |
-    Contract for the initial technical API. No business or login operations.
+    Product contracts are added incrementally under the following rules.
+    A declared operation does not by itself establish runtime availability.
+
     Browser calls use credentialed CORS with an exact configured web origin,
     Access-Control-Allow-Credentials true and Vary Origin; preflight needs no session.
     HTTPS session cookies use HttpOnly, Secure, SameSite=Lax, Path=/ and Domain
     eventhub.<my_domain>.<zone>. CMS origins are not implicitly trusted.
-    Future state-changing browser operations must check the trusted Origin and
-    session-bound synchronizer token in X-CSRF-Token; CORS does not replace CSRF.
+    State-changing browser operations, including login and logout, must check
+    the trusted Origin and session-bound synchronizer token in X-CSRF-Token;
+    CORS and Idempotency-Key do not replace authentication or CSRF. Only
+    Content-Type, X-CSRF-Token, X-Request-ID and Idempotency-Key are allowed
+    as non-safelisted browser request headers. Only X-Request-ID is exposed.
+    Service credentials must never be sent through the browser client.
+
+    Private CMS-directory routes use a separate receiver-specific opaque Bearer
+    credential over TLS. It is not the CMS-read credential, a browser session
+    or a CSRF token. These operations have no browser CORS, cookie fallback
+    or credential logging. Rotation permits a short, explicitly configured
+    overlap of current and previous keys.
+
+    Product JSON request bodies are limited to 65536 UTF-8 bytes, including
+    whitespace, regardless of Content-Length. Oversized bodies are rejected
+    with 413 before parsing. Malformed JSON or invalid request parameters
+    receive 400; invalid field values receive 422 with Problem.errors.
+    Each operation must declare closed input objects, required fields and
+    explicit string/array limits before implementation. String lengths count
+    Unicode code points, not UTF-8 bytes. Values must not be silently truncated.
+    Passwords, proofs and opaque identifiers are never trimmed or case-folded.
+    E-mail normalization is specified by the identity operation schemas and
+    must be shared by booking and access checks.
+
+    All product success and Problem responses use Cache-Control: no-store.
+    Personal and hidden representations additionally use X-Robots-Tag: noindex.
+    The existing technical health responses retain their operation-specific rules.
+    Product timestamps are RFC 3339 date-time strings with an explicit UTC
+    offset or Z, never local timestamps without an offset. The server decides
+    deadlines; responses involving eligibility include serverNow and absolute
+    deadlines. A venue IANA time zone is separate presentation data.
+
+    Product lists have bounded page sizes declared by each operation. A cursor
+    is an opaque, case-sensitive string of 1..2048 ASCII URL-safe characters
+    [A-Za-z0-9._~-]. It binds the operation, filters, sort and locale, and the
+    principal or accepted content generation when relevant. A cursor never
+    grants access. Invalid or mismatched scope receives 400; an expired content
+    generation receives 409 and requires restarting from the first page.
+
+    Booking creation and cancellation require exactly one Idempotency-Key
+    header, a case-sensitive opaque string matching [A-Za-z0-9._~-]{1,128}.
+    Its scope is the current actor and operation, not the HTTP connection.
+    An accepted command and its receipt are committed atomically. Repeating
+    the same key and normalized command returns the original accepted result
+    without reevaluating price, publication or the hold deadline. Reusing the
+    key with different content receives 409 IDEMPOTENCY_KEY_REUSED. An in-flight
+    claim exceeding the bounded wait receives 409 COMMAND_IN_PROGRESS.
+    Missing or invalid keys receive 400. Rejected uncommitted commands do not
+    create an accepted receipt. Accepted receipts belong to business history,
+    not the technical log retention period. Clients never automatically retry
+    mutations or follow redirects; a deliberate retry preserves the original key.
+
+    Product failures use application/problem+json and the shared Problem
+    schema. The HTTP status must equal Problem.status; Problem.requestId must
+    equal X-Request-ID. Field errors are external data, not ready-to-render UI text.
     Request IDs are safe opaque correlation values. Supplied IDs must be validated
     by the server or replaced. Secrets and dependency diagnostics are never returned.
 servers:
@@ -23,6 +78,18 @@ tags:
     description: Session-free liveness and bounded readiness.
   - name: Session
     description: Session-bound browser security context.
+  - name: Identity
+    description: Registration, e-mail proofs, authenticated sessions and administrative role changes.
+  - name: Booking
+    description: Atomic group orders and owner-only order details.
+  - name: Catalog
+    description: Localized accepted content and current place availability.
+  - name: Payments
+    description: Owner-only payment status and the signed gateway receiver.
+  - name: Workspaces
+    description: Personal bookings, current organizational access and audited recovery.
+  - name: CmsOrganizerDirectory
+    description: Private current organizer lookup for CMS, separate from browser authentication.
 security: []
 paths:
   /health/live:
@@ -31,10 +98,65 @@ paths:
     $ref: paths/health_ready.yaml
   /api/csrf:
     $ref: paths/api_csrf.yaml
+  /api/identity/registrations:
+    $ref: paths/identity/registrations.yaml
+  /api/identity/email-verifications:
+    $ref: paths/identity/email_verifications.yaml
+  /api/identity/email-verification-requests:
+    $ref: paths/identity/email_verification_requests.yaml
+  /api/identity/session:
+    $ref: paths/identity/session.yaml
+  /api/identity/password-recovery-requests:
+    $ref: paths/identity/password_recovery_requests.yaml
+  /api/identity/password-resets:
+    $ref: paths/identity/password_resets.yaml
+  /api/identity/accounts/{accountId}/roles/{role}:
+    $ref: paths/identity/account_role.yaml
+  /api/orders:
+    $ref: paths/booking/orders.yaml
+  /api/orders/{orderId}:
+    $ref: paths/booking/order.yaml
+  /api/orders/{orderId}/payment:
+    $ref: paths/payment/status.yaml
+  /api/orders/{orderId}/cancellations:
+    $ref: paths/booking/cancellations.yaml
+  /api/me/orders:
+    $ref: paths/workspace/own_orders.yaml
+  /api/me/registrations:
+    $ref: paths/workspace/own_registrations.yaml
+  /api/events/{eventId}/participants:
+    $ref: paths/workspace/event_participants.yaml
+  /api/admin/operations/{operationId}/retry:
+    $ref: paths/workspace/retry_operation.yaml
+  /api/events:
+    $ref: paths/catalog/events.yaml
+  /api/events/{eventId}:
+    $ref: paths/catalog/event.yaml
+  /api/events/{eventId}/availability:
+    $ref: paths/catalog/availability.yaml
+  /internal/cms/v1/organizers:
+    $ref: paths/internal_cms_organizers.yaml
+  /internal/cms/v1/organizers/{organizerId}:
+    $ref: paths/internal_cms_organizer.yaml
+  /webhooks/gateway:
+    $ref: paths/payment/gateway_webhook.yaml
 components:
   securitySchemes:
+    gatewaySignature:
+      type: apiKey
+      in: header
+      name: X-Gateway-Signature
+      description: HMAC-SHA256 over the unmodified request body, not a static API key.
+    cmsOrganizerDirectory:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: |
+        EventHub receiver-specific read-only credential for these private
+        operations. Does not grant browser authentication, role mutations or
+        access to participants. Never send through the browser API client.
     session:
       type: apiKey
       in: cookie
       name: eventhub_session
-      description: Optional existing session; a guest can obtain a new one from the CSRF operation.
+      description: Browser session cookie. Guests obtain a session from the CSRF operation; only authenticated sessions satisfy account and role access checks.
