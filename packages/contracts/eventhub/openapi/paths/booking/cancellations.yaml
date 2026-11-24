@@ -1,0 +1,84 @@
+post:
+  operationId: cancelBookingOrder
+  summary: Cancel the whole remainder of an order or selected registrations
+  tags: [Booking]
+  security:
+    - session: []
+  description: |
+    Requires current authentication, trusted Origin and session-bound CSRF.
+    Only the owner may cancel an unpaid hold, and only as a whole. For
+    confirmed orders, the owner may cancel the remaining group or select one
+    to three active registrations; a verified attendee may select only their
+    own confirmed registration. No permitted cancellation depends on a live
+    CMS response or on the event still being published.
+
+    The server evaluates the latest accepted event start under its lock.
+    Cancellation is not allowed at or after that instant. For confirmed paid
+    places cancelled at least 24 hours before the start, the original price
+    of the cancelled places is refunded to the payer without a fee. Later
+    cancellations release the places without a refund. A free order never
+    creates a provider refund. An unresolved payment on a cancelled hold
+    is reconciled for compensation rather than reinstating places.
+
+    A 200 records the committed release of places, not gateway settlement.
+    Retrying the same key and normalized intent returns the original result,
+    even if the event moves or the provider later reports a refund. This
+    operation never discloses other registrations or payment details to an
+    attendee.
+  parameters:
+    - name: orderId
+      in: path
+      required: true
+      schema:
+        $ref: ../../components/schemas/BookingId.yaml
+    - $ref: ../../components/parameters/IdentityCsrf.yaml
+    - $ref: ../../components/parameters/IdempotencyKey.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/BookingCancellationInput.yaml
+  responses:
+    "200":
+      description: Immutable acceptance, including the places released and the refund decision at acceptance.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/BookingCancellation.yaml
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Malformed JSON, invalid order ID, or missing, duplicated or invalid idempotency key.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account.
+    "403":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Browser security check failed.
+    "404":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: The order or requested registrations are not accessible to the caller.
+    "409":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: The requested cancellation cannot be applied to the current state, or the key is in use or was reused for a different intent.
+    "413":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Body exceeds 64 KiB.
+    "415":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Only application/json is accepted.
+    "422":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid fields, scope or registration selection.
+    "503":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Bounded event lock wait or temporary cancellation storage unavailability.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml

@@ -1,0 +1,72 @@
+type: object
+required:
+  [
+    orderId,
+    eventId,
+    createdAt,
+    serverNow,
+    state,
+    price,
+    eventStartsAt,
+    allowedActions,
+    participants,
+  ]
+properties:
+  orderId:
+    $ref: BookingId.yaml
+  eventId:
+    $ref: BookingId.yaml
+  createdAt:
+    $ref: BookingInstant.yaml
+  serverNow:
+    $ref: BookingInstant.yaml
+  state:
+    oneOf:
+      - $ref: BookingState.yaml
+      - type: object
+        required: [status, holdExpiresAt]
+        properties:
+          status:
+            type: string
+            const: expired
+          holdExpiresAt:
+            $ref: BookingInstant.yaml
+      - type: object
+        required: [status]
+        properties:
+          status:
+            type: string
+            const: cancelled
+  price:
+    $ref: BookingPrice.yaml
+  eventStartsAt:
+    $ref: BookingInstant.yaml
+    description: Latest accepted start time, or the time at booking if current conditions are missing.
+  allowedActions:
+    type: array
+    maxItems: 1
+    description: Current actions for the whole order; the server rechecks eligibility when an action is attempted.
+    items:
+      type: string
+      const: cancelOrder
+  participants:
+    type: array
+    minItems: 1
+    maxItems: 3
+    items:
+      type: object
+      required: [registrationId, name, email, allowedActions]
+      properties:
+        registrationId:
+          $ref: BookingId.yaml
+        name:
+          $ref: DisplayName.yaml
+        email:
+          $ref: EmailAddress.yaml
+        allowedActions:
+          type: array
+          maxItems: 1
+          description: Current actions on this individual registration. An unpaid hold cannot be cancelled per participant.
+          items:
+            type: string
+            const: cancelRegistration

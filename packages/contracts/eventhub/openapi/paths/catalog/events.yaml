@@ -1,0 +1,80 @@
+get:
+  operationId: listCatalogEvents
+  summary: List localized published events from the accepted Content generation
+  tags: [Catalog]
+  security: []
+  description: |
+    Reads one accepted generation, without a CMS request. Search matches
+    localized title and description text case-insensitively. Both dates include
+    the whole calendar day in each venue's IANA time zone; the upper bound is the
+    start of the day after toDate. One-sided intervals are allowed.
+    fromDate later than toDate, repeated or unknown filters return 400.
+    The continuation preserves a stable event UUID order for the same locale,
+    filters, and accepted generation. It does not freeze live occupancy.
+  parameters:
+    - $ref: ../../components/parameters/CatalogLocale.yaml
+    - name: q
+      in: query
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+        pattern: '\S'
+    - name: cityId
+      in: query
+      schema:
+        $ref: ../../components/schemas/BookingId.yaml
+    - name: topicId
+      in: query
+      schema:
+        $ref: ../../components/schemas/BookingId.yaml
+    - name: fromDate
+      in: query
+      schema:
+        type: string
+        format: date
+    - name: toDate
+      in: query
+      schema:
+        type: string
+        format: date
+    - name: onlyAvailable
+      in: query
+      description: Keep events with strictly positive live remaining places.
+      schema:
+        type: boolean
+        default: false
+    - name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    - name: cursor
+      in: query
+      schema:
+        $ref: ../../components/schemas/CatalogCursor.yaml
+  responses:
+    "200":
+      description: Localized selection, with an opaque continuation or null at the end.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/CatalogEventPage.yaml
+    "400":
+      $ref: ../../components/responses/CatalogProblem.yaml
+      description: Invalid filter, invalid cursor or mismatched cursor scope.
+    "409":
+      $ref: ../../components/responses/CatalogProblem.yaml
+      description: The cursor refers to an older accepted generation. Restart without a cursor.
+    "503":
+      $ref: ../../components/responses/CatalogProblem.yaml
+      description: Accepted content or live occupancy cannot be read consistently after a bounded retry.
+    default:
+      $ref: ../../components/responses/CatalogProblem.yaml

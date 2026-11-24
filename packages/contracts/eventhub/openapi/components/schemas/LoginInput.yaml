@@ -1,0 +1,11 @@
+type: object
+additionalProperties: false
+required: [email, password]
+properties:
+  email:
+    $ref: EmailAddress.yaml
+  password:
+    type: string
+    pattern: '^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\0\uD800-\uDFFF]){1,128}(?![\s\S])'
+    description: Submitted password, 1..128 Unicode code points, without NUL; use its exact value. New-password policy does not run during sign-in.
+    writeOnly: true

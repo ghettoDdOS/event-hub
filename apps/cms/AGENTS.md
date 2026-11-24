@@ -62,10 +62,16 @@ Unit suite требует app-local vendor, но не ядро, DB или privat
 symbols ядра, но анализирует только свой код.
 Integration допускает только отдельную БД с суффиксом `_test` или `cms_gate`;
 Runtime дополнительно требует работающий `cms-web`. Product DB запрещена.
+HTTP compatibility suite временно даёт файловое право только своей тестовой
+группе и восстанавливает исходный ACL в `finally`. Запускай её только в
+выделенном согласованном runtime; не применяй этот helper к продуктовой CMS.
 
 Тесты: `tests/Unit`, `tests/Integration`, `tests/Runtime`, функциональный Pest.
 При bootstrap/recovery правках проверь guard/artifact сценарии; реальные
 interruption/recovery acceptance выполняй только на согласованном disposable runtime.
 Не включай ядро в форматирование, coverage или исходники Git.
+Сторонний `sprint.migration` поставляется Composer по app-local lock;
+используется для discovery symbols, но не анализируется и не форматируется
+как собственный код. Обычный bootstrap не должен требовать установленный vendor.
 Неверный `tests/Fixtures/invalid-return.php` — намеренная negative fixture,
 не исправляй его ради общего зелёного прогона.

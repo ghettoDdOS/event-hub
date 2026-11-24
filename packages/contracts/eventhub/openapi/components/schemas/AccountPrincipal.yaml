@@ -1,0 +1,20 @@
+type: object
+additionalProperties: false
+required: [accountId, name, emailVerified, roles, employee]
+properties:
+  accountId:
+    $ref: AccountId.yaml
+  name:
+    $ref: DisplayName.yaml
+  emailVerified:
+    type: boolean
+  roles:
+    type: array
+    minItems: 1
+    maxItems: 3
+    uniqueItems: true
+    items:
+      $ref: AccountRole.yaml
+  employee:
+    type: boolean
+description: Current account context; an unconfirmed participant may sign in but may not book or access records by matching e-mail.

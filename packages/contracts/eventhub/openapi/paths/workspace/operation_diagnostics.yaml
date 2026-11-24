@@ -1,0 +1,49 @@
+get:
+  operationId: getOperationDiagnostics
+  summary: Inspect the stage and recent delivery history of a financial operation
+  tags: [Workspaces]
+  security:
+    - session: []
+  description: |
+    Requires current EventHub admin permission. Read-only view of an existing
+    payment creation or refund. The history contains the most recent original
+    or operator-requested deliveries, newest first. An entry shows the latest
+    durable state of that delivery, not every internal attempt or transition.
+    Provider payloads, credentials and personal data are not returned.
+  parameters:
+    - name: operationId
+      in: path
+      required: true
+      schema:
+        $ref: ../../components/schemas/BookingId.yaml
+  responses:
+    "200":
+      description: Current financial stage and bounded delivery history.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/OperationDiagnostics.yaml
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid operation ID.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account.
+    "403":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Current admin permission is missing.
+    "404":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Financial operation does not exist.
+    "503":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: A required local dependency failed.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml

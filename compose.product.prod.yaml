@@ -1,13 +1,28 @@
+x-api-prod: &api-prod
+  read_only: true
+  environment: { API_TECHNICAL_LOG_DIR: /app/technical-logs }
+  volumes: ["api-technical-logs:/app/technical-logs"]
+  tmpfs: [/tmp, "/app/var:uid=33,gid=33,mode=0750"]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
 services:
   api:
-    read_only: true
-    tmpfs: [/tmp, "/app/var:uid=33,gid=33,mode=0750"]
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-  worker:
-    read_only: true
-    tmpfs: [/tmp, "/app/var:uid=33,gid=33,mode=0750"]
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
+    <<: *api-prod
+    environment:
+      API_TECHNICAL_LOG_DIR: /app/technical-logs
+      UNLEASH_CACHE_DIR: /app/unleash-cache
+    volumes: ["api-technical-logs:/app/technical-logs", "api-unleash-cache:/app/unleash-cache"]
+  worker: *api-prod
+  relay: *api-prod
+  booking-expiry-scheduler: *api-prod
+  booking-expiry: *api-prod
+  booking-reschedules: *api-prod
+  payments: *api-prod
+  notifications: *api-prod
   api-http:
     ports: ["127.0.0.1:${API_HTTP_PORT:-8083}:8080"]
+
+volumes:
+  api-technical-logs:
+  api-unleash-cache:

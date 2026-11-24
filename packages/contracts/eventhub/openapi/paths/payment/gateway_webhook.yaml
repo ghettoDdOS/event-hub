@@ -1,0 +1,66 @@
+post:
+  operationId: receiveGatewayNotification
+  summary: Durably acknowledge an authenticated payment gateway notification
+  tags: [Payments]
+  security:
+    - gatewaySignature: []
+  description: |
+    Service-only operation authenticated by X-Gateway-Signature, not by
+    cookies, Origin or CSRF. Exactly one of each declared header is required.
+    Verify the constant-time HMAC-SHA256 comparison against the original raw
+    body, at most 65536 bytes, before decoding JSON. The event ID header must
+    match the body ID. Return success only once the inbox and processing
+    intention are durable. Identical bytes under the same event ID are
+    acknowledged without a second effect; different bytes are rejected.
+  parameters:
+    - name: X-Gateway-Event-Id
+      in: header
+      required: true
+      schema:
+        $ref: ../../components/schemas/BookingId.yaml
+    - name: X-Gateway-Signature
+      in: header
+      required: true
+      description: Lowercase hexadecimal HMAC-SHA256 of the original body bytes under the configured secret.
+      schema:
+        type: string
+        minLength: 71
+        maxLength: 71
+        pattern: '^sha256=[0-9a-f]{64}(?![\s\S])'
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../../../payment-gateway/openapi/components/schemas/Notification.yaml
+  responses:
+    "204":
+      description: The exact event has been durably accepted, including an identical retry.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+    "400":
+      $ref: ../../components/responses/GatewayNotificationProblem.yaml
+      description: Malformed JSON, invalid event ID header or header/body event ID mismatch.
+    "403":
+      $ref: ../../components/responses/GatewayNotificationProblem.yaml
+      description: Missing, repeated, malformed or incorrect signature.
+    "409":
+      $ref: ../../components/responses/GatewayNotificationProblem.yaml
+      description: Event ID already accepted with different body bytes. Original event is not changed.
+    "413":
+      $ref: ../../components/responses/GatewayNotificationProblem.yaml
+      description: Raw body exceeds the byte limit.
+    "415":
+      $ref: ../../components/responses/GatewayNotificationProblem.yaml
+      description: Unsupported media type.
+    "422":
+      $ref: ../../components/responses/GatewayNotificationProblem.yaml
+      description: Invalid notification schema or unsupported event type.
+    "503":
+      $ref: ../../components/responses/GatewayNotificationProblem.yaml
+      description: The event could not be durably accepted. Acknowledge nothing.
+    default:
+      $ref: ../../components/responses/GatewayNotificationProblem.yaml

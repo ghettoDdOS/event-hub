@@ -116,17 +116,26 @@ Pre-push получает от Git все отправляемые refs и вы�
 `test:product:preflight` проверяет готовность restore set на четырёх изолированных
 PHP-сценариях без CMS. `test:product:smoke` добавляет этот preflight и настоящий
 API HTTP smoke владельца backend.
+Он запускает раздельные API workers в своём проекте, проверяет операторские
+команды и останавливает стенд без удаления томов. Отдельный
+`bash apps/api/bin/test-unleash.sh` требует OpenSSL и API vendor из закреплённого
+lockfile; он проверяет настоящий Unleash в собственной сети и PostgreSQL.
+Порядок выпуска, резервного копирования и ограничения приёмки см. в
+[API release runbook](../apps/api/docs/release-runbook.md).
 `test:e2e` собирает Web и запускает его Playwright suite с fixture API.
 `test:product:https` запускает переданный backend runner в одноразовых projects:
 настоящий production Web с generated клиентом формы, SSR двух независимых
 сессий и гостя, CORS/CSRF/cookie checks, две API replicas,
-failover и сохранность API после dependency reset/down/up. Test-only observer
+failover и сохранность API после обычного dependency и product down/up. Test-only observer
 сравнивает SHA-256 переданных session cookies и реальных FPM upstream;
 проверяется та же браузерная сессия при SSR после остановки одного API.
 Raw SID/token не сохраняются в observer; browser state живёт только в закрытом
-одноразовом каталоге runner. Это не проверка
-authenticated identity: публичный контракт её пока не содержит. По умолчанию нужен
-свободный TLS port 18443; другой задаётся через `ACCEPTANCE_HTTPS_PORT`.
+одноразовом каталоге runner. Chromium из закреплённого Playwright image работает
+в собственной edge-сети. Для подтверждённого тестового аккаунта проверяются
+login rotation, отклонение старого CSRF, браузерный preflight с `Idempotency-Key`
+и повтор принятого заказа. Fixture снимка не заменяет CMS. По умолчанию нужен
+свободный loopback TLS port 18443; другой задаётся через `ACCEPTANCE_HTTPS_PORT`.
+Тома после остановки не удаляются.
 Runner не запускает и не устанавливает CMS. Проверка восстановленной CMS,
 её login/logout и persistence требует согласованного окна с владельцем.
 Успех smoke/fixture E2E **не** закрывает общую Web/API/CMS acceptance.

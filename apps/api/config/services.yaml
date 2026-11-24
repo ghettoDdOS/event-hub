@@ -7,9 +7,117 @@ services:
     exclude:
       - "../src/Kernel.php"
       - "../src/Integration/Messaging/TechnicalProbe.php"
+      - "../src/Integration/Mail/NotificationSmtp.php"
+      - "../src/Module/Background/DTO/"
+      - "../src/Module/Booking/DTO/"
+      - "../src/Module/Content/ContentEvent.php"
+      - "../src/Module/Content/ContentReadResult.php"
+      - "../src/Module/Content/GenerationChanged.php"
+      - "../src/Module/Content/KnownConditions.php"
+      - "../src/Module/Content/RescheduleCursor.php"
+      - "../src/Module/Content/RescheduleIntent.php"
+      - "../src/Module/Content/ReschedulePage.php"
+      - "../src/Module/Content/UnknownEvent.php"
+      - "../src/Module/Content/VerifiedSnapshot.php"
+      - "../src/Module/Content/SyncFailure.php"
+      - "../src/Module/Content/SyncLease.php"
+      - "../src/Module/Identity/AccountId.php"
+      - "../src/Module/Identity/AccountPrincipal.php"
+      - "../src/Module/Identity/AccountProofPurpose.php"
+      - "../src/Module/Identity/CanonicalEmail.php"
+      - "../src/Module/Identity/ManagedRole.php"
+      - "../src/Module/Identity/RoleChangeResult.php"
+      - "../src/Module/Notification/DTO/"
+      - "../src/Module/Operations/Service/RetryRejected.php"
+  App\Integration\Messaging\BackgroundAmqp:
+    arguments:
+      $dsn: "%env(MESSENGER_TRANSPORT_DSN)%"
+  App\Integration\FeatureFlags\UnleashFlags:
+    arguments:
+      $http: "@eventhub.unleash.http"
+      $url: "%env(default:operations.unleash_empty:UNLEASH_API_URL)%"
+      $token: "%env(default:operations.unleash_empty:UNLEASH_API_TOKEN)%"
+      $cacheDirectory: "%env(default:operations.unleash_cache:UNLEASH_CACHE_DIR)%"
+  eventhub.unleash.http:
+    class: Symfony\Contracts\HttpClient\HttpClientInterface
+    factory: [Symfony\Component\HttpClient\HttpClient, create]
+  App\Module\Operations\Service\RateLimitKey:
+    arguments:
+      $secret: "%kernel.secret%"
+  App\Shared\Logging\TechnicalLogCleanup:
+    arguments:
+      $directory: "%env(default:operations.log_directory:API_TECHNICAL_LOG_DIR)%"
+      $retentionDays: "%env(default:operations.retention_days:int:API_TECHNICAL_LOG_RETENTION_DAYS)%"
+  App\Module\Payment\Service\PaymentCreationIntent:
+    arguments:
+      $notificationUrl: "%env(default:payment.missing_notification_url:PAYMENT_NOTIFICATION_URL)%"
+  App\Integration\Payment\GatewayPayments:
+    arguments:
+      $shopId: "%env(default:payment.empty:GATEWAY_SHOP_ID)%"
+      $secret: "%env(default:payment.empty:GATEWAY_SECRET)%"
+      $publicOrigin: "%env(default:payment.empty:GATEWAY_PUBLIC_URL)%"
+  eventhub.identity.password_hasher:
+    class: Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher
+    arguments:
+      $algorithm: argon2id
+  App\Module\Notification\Service\ProofKeys:
+    arguments:
+      $activeKeyId: "%env(default:notification.empty_key_id:NOTIFICATION_PROOF_ACTIVE_KEY)%"
+      $encodedKeys: "%env(default:notification.empty_keys:json:NOTIFICATION_PROOF_KEYS)%"
+  App\Module\Notification\Service\NotificationSender:
+    arguments:
+      $smtp: "@eventhub.notification.smtp"
+      $from: "%env(default:notification.default_sender:NOTIFICATION_FROM)%"
+  eventhub.notification.smtp:
+    class: Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport
+    factory: [App\Integration\Mail\NotificationSmtp, create]
+    arguments: ["%env(MAILER_DSN)%"]
+
+parameters:
+  operations.log_directory: "%kernel.logs_dir%/technical"
+  operations.retention_days: 30
+  operations.unleash_cache: "%kernel.project_dir%/var/unleash-cache"
+  operations.unleash_empty: ""
+  rate_limit.empty: "{}"
+  payment.empty: ""
+  payment.missing_notification_url: ""
+  payment.missing_webhook_secret: ""
+  identity.default_verification_ttl: 86400
+  identity.default_reset_ttl: 3600
+  notification.empty_key_id: ""
+  notification.empty_keys: []
+  notification.default_sender: "eventhub@example.test"
 
 when@test:
   services:
+    App\Module\Payment\Service\PaymentCreationIntent:
+      autowire: true
+      arguments:
+        $notificationUrl: "%env(default:payment.test_notification_url:PAYMENT_NOTIFICATION_URL)%"
+    App\Module\Payment\Service\CreatePayment:
+      autowire: true
+      public: true
+    App\Module\Payment\Service\ReconcileGatewayEvent:
+      autowire: true
+      public: true
+    App\Module\Booking\Service\CreateBooking:
+      autowire: true
+      public: true
+    App\Module\Booking\Service\ScheduleBookingExpiry:
+      autowire: true
+      public: true
+    App\Module\Identity\OrganizerDirectory:
+      autowire: true
+      public: true
+    App\Module\Content\EventConditionsProvider:
+      autowire: true
+      public: true
+    App\Module\Content\ContentReadProvider:
+      autowire: true
+      public: true
+    App\Module\Content\RescheduleIntentReader:
+      autowire: true
+      public: true
     App\Tests\Support\FixtureController:
       autowire: true
       autoconfigure: true
@@ -22,3 +130,12 @@ when@test:
     test.partner.client:
       alias: partner.client
       public: true
+    App\Module\Operations\Service\RateLimit:
+      autowire: true
+      public: true
+    App\Module\Operations\Service\RateLimitKey:
+      public: true
+      arguments:
+        $secret: "%kernel.secret%"
+  parameters:
+    payment.test_notification_url: "https://api.eventhub.example.test/webhooks/gateway"

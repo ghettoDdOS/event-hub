@@ -1,0 +1,52 @@
+get:
+  operationId: listEventParticipants
+  summary: List participants and capacity for an authorized event
+  tags: [Workspaces]
+  security:
+    - session: []
+  description: |
+    An active organizer must have a current assignment confirmed by private
+    CMS for this event on each request. A current EventHub admin does not
+    depend on CMS assignment. Unavailable authorization fails closed. A
+    continuation binds the event and status filter and never grants access.
+    Pages use creation time and registration ID descending.
+  parameters:
+    - $ref: ../../components/parameters/CatalogEventId.yaml
+    - $ref: ../../components/parameters/WorkspacePageSize.yaml
+    - $ref: ../../components/parameters/WorkspaceCursor.yaml
+    - name: status
+      in: query
+      description: Filter the rows to one registration status. Omit to include all statuses.
+      schema:
+        $ref: ../../components/schemas/RegistrationStatus.yaml
+  responses:
+    "200":
+      description: Authorized page with the event's current capacity warning.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/EventParticipantPage.yaml
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid event ID, filter, page options or cursor scope.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account.
+    "403":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Current account lacks organizational permissions for the request.
+    "404":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No accessible event exists for the supplied ID.
+    "503":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Current CMS assignment could not be verified or a required local dependency failed.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml

@@ -1,0 +1,123 @@
+services:
+  api-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: eventhub_journey
+      POSTGRES_USER: eventhub
+      POSTGRES_PASSWORD: ${JOURNEY_PASSWORD:?Set dedicated database password}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, eventhub, -d, eventhub_journey]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: eventhub
+      RABBITMQ_DEFAULT_PASS: ${JOURNEY_PASSWORD:?Set dedicated broker password}
+    volumes: [broker:/var/lib/rabbitmq]
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_running]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+  payment-gateway:
+    build:
+      context: ../../../..
+      dockerfile: apps/payment-gateway/Dockerfile
+    environment:
+      PORT: "8080"
+      STATE_FILE: /data/gateway.json
+      GATEWAY_SHOP_ID: journey
+      GATEWAY_SECRET: ${JOURNEY_GATEWAY_SECRET:?Set dedicated gateway secret}
+      GATEWAY_PUBLIC_URL: https://payments.example.test
+      GATEWAY_LATENCY_MAX_MS: "0"
+      GATEWAY_ERROR_RATE: "0"
+      GATEWAY_TIMEOUT_RATE: "0"
+      GATEWAY_WEBHOOK_DELAY_MAX_SECONDS: "0"
+      GATEWAY_WEBHOOK_LATE_RATE: "0"
+      GATEWAY_WEBHOOK_DUPLICATE_RATE: "0"
+    volumes: [gateway:/data]
+    healthcheck:
+      test: [CMD, wget, -q, --spider, "http://127.0.0.1:8080/health"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  mailpit:
+    image: axllent/mailpit:v1.32.0
+    volumes: [mail:/data]
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    healthcheck:
+      test: [CMD, wget, -q, --spider, "http://127.0.0.1:8025/api/v1/info"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes: [../../../../infra/docker/toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro]
+    depends_on:
+      mailpit: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, /toxiproxy-cli, -h, "http://127.0.0.1:8474", list]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  webhook-inbox:
+    image: ${JOURNEY_PHP_IMAGE:-eventhub-scaffold-backend-php:8.5.12}
+    user: "${JOURNEY_UID:?Set test UID}:${JOURNEY_GID:?Set test GID}"
+    working_dir: /app
+    command: [php, -S, "0.0.0.0:8080", tests/Support/journey-webhooks.php]
+    volumes:
+      - ../..:/app:ro
+      - ${JOURNEY_TMP:?Set isolated artifact directory}/webhooks:/webhooks
+    healthcheck:
+      test:
+        [
+          CMD,
+          php,
+          -r,
+          "exit(false === @file_get_contents('http://127.0.0.1:8080/health') ? 1 : 0);",
+        ]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  api-probe:
+    image: ${JOURNEY_PHP_IMAGE:-eventhub-scaffold-backend-php:8.5.12}
+    user: "${JOURNEY_UID:?Set test UID}:${JOURNEY_GID:?Set test GID}"
+    working_dir: /app
+    env_file: ../../.env.example
+    environment:
+      APP_ENV: test
+      APP_DEBUG: "0"
+      APP_RUNTIME_OPTIONS: '{"dotenv_path":".env.example"}'
+      APP_SECRET: ${JOURNEY_PASSWORD:?Set dedicated app secret}
+      TEST_DATABASE_URL: postgresql://eventhub:${JOURNEY_PASSWORD:?Set dedicated database password}@api-db:5432/eventhub_journey?serverVersion=17
+      MESSENGER_TRANSPORT_DSN: amqp://eventhub:${JOURNEY_PASSWORD:?Set dedicated broker password}@rabbitmq:5672/%2f/technical
+      CMS_API_URL: https://127.0.0.1:1
+      CMS_READ_KEY: fixture-cms-down
+      MAILER_DSN: smtp://toxiproxy:1025
+      NOTIFICATION_PROOF_ACTIVE_KEY: journey
+      NOTIFICATION_PROOF_KEYS: '{"journey":"${JOURNEY_PROOF_KEY:?Set dedicated notification key}"}'
+      GATEWAY_API_URL: http://payment-gateway:8080
+      GATEWAY_SHOP_ID: journey
+      GATEWAY_SECRET: ${JOURNEY_GATEWAY_SECRET:?Set dedicated gateway secret}
+      GATEWAY_PUBLIC_URL: https://payments.example.test
+      PAYMENT_NOTIFICATION_URL: http://webhook-inbox:8080/webhooks/gateway
+      PAYMENT_WEBHOOK_SECRET: ${JOURNEY_GATEWAY_SECRET:?Set dedicated gateway secret}
+      JOURNEY_ACCOUNT_PASSWORD: ${JOURNEY_ACCOUNT_PASSWORD:?Set dedicated test account password}
+    volumes:
+      - ../..:/app:ro
+      - ${JOURNEY_TMP:?Set isolated artifact directory}/api-var:/app/var
+      - ${JOURNEY_TMP:?Set isolated artifact directory}/webhooks:/webhooks:ro
+
+networks:
+  default:
+    internal: true
+volumes:
+  database:
+  broker:
+  gateway:
+  mail:

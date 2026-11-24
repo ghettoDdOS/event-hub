@@ -1,0 +1,45 @@
+parameters:
+  - name: organizerId
+    in: path
+    required: true
+    schema:
+      $ref: ../components/schemas/OrganizerId.yaml
+get:
+  operationId: verifyCmsOrganizer
+  summary: Verify that a selected account is still an active organizer
+  tags: [CmsOrganizerDirectory]
+  security:
+    - cmsOrganizerDirectory: []
+  description: |
+    Checks the current EventHub role and account state through IAM for this
+    exact stable ID. No cookie fallback, stale role cache or e-mail matching.
+    Unknown, inactive and no-longer-organizer accounts all return 404.
+    Any failure to verify must deny a new CMS assignment or organizer mutation;
+    the previous assignment remains unchanged. CMS administrator permission
+    does not bypass this EventHub identity check.
+    No query parameters are accepted. Maximum decoded response is 4 KiB and
+    server work is bounded to 2 seconds, including dependency checks.
+  responses:
+    "200":
+      description: Currently active organizer at the time of this request, not a durable authorization grant.
+      headers:
+        X-Request-ID:
+          $ref: ../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../components/headers/PrivateNoStore.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Organizer.yaml
+    "400":
+      $ref: ../components/responses/OrganizerDirectoryProblem.yaml
+    "401":
+      $ref: ../components/responses/OrganizerDirectoryProblem.yaml
+    "404":
+      $ref: ../components/responses/OrganizerDirectoryProblem.yaml
+    "429":
+      $ref: ../components/responses/OrganizerDirectoryProblem.yaml
+    "503":
+      $ref: ../components/responses/OrganizerDirectoryProblem.yaml
+    default:
+      $ref: ../components/responses/OrganizerDirectoryProblem.yaml

@@ -1,0 +1,7 @@
+required: true
+description: |
+  Writes the rotated eventhub_session cookie on sign-in or expires it on
+  logout. Production uses HttpOnly; Secure; SameSite=Lax; Path=/;
+  Domain=eventhub.<my_domain>.<zone>. Browser JavaScript cannot read Set-Cookie.
+schema:
+  type: string

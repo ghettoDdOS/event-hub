@@ -1,0 +1,8 @@
+name: X-CSRF-Token
+in: header
+required: true
+description: Send the exact token from the current guest or authenticated session with the configured trusted Origin.
+schema:
+  type: string
+  minLength: 1
+  maxLength: 512

@@ -33,12 +33,13 @@ final readonly class ProblemSubscriber implements EventSubscriberInterface
         $validation = $error instanceof ValidationFailedException ? $error : $error->getPrevious();
         $status = $validation instanceof ValidationFailedException ? 422 : ($error instanceof HttpExceptionInterface ? $error->getStatusCode() : 500);
         $status = $status >= 400 && $status <= 599 ? $status : 500;
-        $code = match ($status) {
+        $code = $error instanceof ProblemHttpException ? $error->publicCode : match ($status) {
             400 => 'bad_request',
             403 => 'forbidden',
             404 => 'not_found',
             405 => 'method_not_allowed',
             422 => 'validation_failed',
+            429 => 'RATE_LIMITED',
             503 => 'not_ready',
             default => $status >= 500 ? 'internal_error' : 'request_failed',
         };
@@ -60,9 +61,18 @@ final readonly class ProblemSubscriber implements EventSubscriberInterface
             }
             $problem['errors'] = (object) $errors;
         }
+        if ($error instanceof ProblemHttpException) {
+            $problem += $error->publicExtensions;
+        }
         $headers = ['Content-Type' => 'application/problem+json', 'Cache-Control' => 'no-store'];
+        if (true === $event->getRequest()->attributes->get('_identity_noindex')) {
+            $headers['X-Robots-Tag'] = 'noindex';
+        }
         if ($error instanceof HttpExceptionInterface) {
             $headers += array_intersect_key($error->getHeaders(), ['Allow' => true, 'Retry-After' => true]);
+            if (401 === $status && 'Bearer' === ($error->getHeaders()['WWW-Authenticate'] ?? null)) {
+                $headers['WWW-Authenticate'] = 'Bearer';
+            }
         }
         $this->logger->warning('api_request_failed', ['requestId' => $requestId, 'status' => $status, 'code' => $code]);
         $event->setResponse(JsonResponse::fromJsonString($this->serializer->serialize($problem, 'json'), $status, $headers));

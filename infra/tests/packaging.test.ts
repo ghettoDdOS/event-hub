@@ -41,6 +41,6 @@ test("independent CommonJS applications copy only their own source and the share
       .filter((entry) => entry.isFile())
       .map((entry) => entry.name)
       .sort(),
-    ["common.js", "package.json", "tsconfig.json"],
+    ["AGENTS.md", "common.js", "package.json", "tsconfig.json"],
   );
 });

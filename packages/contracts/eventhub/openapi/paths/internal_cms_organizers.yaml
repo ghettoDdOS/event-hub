@@ -1,0 +1,63 @@
+get:
+  operationId: searchCmsOrganizers
+  summary: Find active organizers for CMS selection
+  tags: [CmsOrganizerDirectory]
+  security:
+    - cmsOrganizerDirectory: []
+  description: |
+    Service-only search through the future public IAM interface, never direct
+    CMS access to EventHub tables. Search matches display names or exact stable
+    IDs, not an e-mail-based identity inference. Only active current organizers
+    are returned. Unknown query parameters are rejected.
+    This endpoint cannot create accounts, grant roles, bind a CMS user or
+    authorize a browser. CMS must verify selected IDs again when assigning them.
+    Maximum decoded response is 64 KiB. Server work is bounded to 2 seconds;
+    dependency failure returns 503, never a permissive or stale result.
+  parameters:
+    - name: query
+      in: query
+      required: true
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 128
+        pattern: '\S'
+    - name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    - name: cursor
+      in: query
+      description: Opaque query-bound continuation, never an offset or proof of a current role.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 256
+        pattern: "^[A-Za-z0-9_-]+$"
+  responses:
+    "200":
+      description: Current minimal selection data, or an empty list when no account matches.
+      headers:
+        X-Request-ID:
+          $ref: ../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../components/headers/PrivateNoStore.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/OrganizerSearch.yaml
+    "400":
+      $ref: ../components/responses/OrganizerDirectoryProblem.yaml
+    "401":
+      $ref: ../components/responses/OrganizerDirectoryProblem.yaml
+    "410":
+      $ref: ../components/responses/OrganizerDirectoryProblem.yaml
+    "429":
+      $ref: ../components/responses/OrganizerDirectoryProblem.yaml
+    "503":
+      $ref: ../components/responses/OrganizerDirectoryProblem.yaml
+    default:
+      $ref: ../components/responses/OrganizerDirectoryProblem.yaml

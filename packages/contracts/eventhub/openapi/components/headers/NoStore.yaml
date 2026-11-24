@@ -1,0 +1,8 @@
+required: true
+description: |
+  An unqualified no-store directive is mandatory. The safe companion
+  directives private, no-cache, must-revalidate and max-age=0 are allowed
+  in any order. Directive names are case-insensitive.
+schema:
+  type: string
+  pattern: '^(?=.*(?:^|,)[ \t]*[Nn][Oo]-[Ss][Tt][Oo][Rr][Ee][ \t]*(?:,|$))(?:[ \t]*(?:[Nn][Oo]-[Ss][Tt][Oo][Rr][Ee]|[Pp][Rr][Ii][Vv][Aa][Tt][Ee]|[Nn][Oo]-[Cc][Aa][Cc][Hh][Ee]|[Mm][Uu][Ss][Tt]-[Rr][Ee][Vv][Aa][Ll][Ii][Dd][Aa][Tt][Ee]|[Mm][Aa][Xx]-[Aa][Gg][Ee][ \t]*=[ \t]*0)[ \t]*(?:,|$))+$'

@@ -1,0 +1,35 @@
+type: object
+additionalProperties: false
+required: [cancellationId, orderId, cancelledAt, releasedRegistrationIds, refund]
+properties:
+  cancellationId:
+    $ref: BookingId.yaml
+  orderId:
+    $ref: BookingId.yaml
+  cancelledAt:
+    $ref: BookingInstant.yaml
+  releasedRegistrationIds:
+    type: array
+    minItems: 1
+    maxItems: 3
+    uniqueItems: true
+    items:
+      $ref: BookingId.yaml
+    description: The places this command already released. An attendee receives only their own registration ID.
+  refund:
+    type: object
+    additionalProperties: false
+    required: [status]
+    properties:
+      status:
+        type: string
+        enum: [notApplicable, notEligible, awaitingPaymentResolution, processing]
+        description: |
+          The original immutable decision, not a live financial result.
+          notApplicable: no refund is required for this cancellation.
+          notEligible: paid places were released inside the 24-hour threshold.
+          awaitingPaymentResolution: an unpaid hold was released while a
+          possibly started payment still needs reconciliation.
+          processing: the confirmed payment requires a durable refund.
+          Neither processing nor awaitingPaymentResolution means money
+          has been returned. The response includes no provider details.

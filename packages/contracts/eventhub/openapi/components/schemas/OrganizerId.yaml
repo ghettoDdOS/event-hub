@@ -1,0 +1,7 @@
+type: string
+minLength: 1
+maxLength: 128
+pattern: '^\S+$'
+description: |
+  Opaque stable EventHub identity, not assumed to be UUID. Never a CMS numeric
+  account ID or an inferred e-mail identity. Consumers must URL-encode path IDs.

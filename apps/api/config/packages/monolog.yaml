@@ -6,9 +6,29 @@ monolog:
       level: warning
       formatter: monolog.formatter.json
 
+when@prod:
+  monolog:
+    handlers:
+      main:
+        type: fallbackgroup
+        members: [technical_journal, journal_fallback]
+      technical_journal:
+        type: rotating_file
+        path: "%env(default:operations.log_directory:API_TECHNICAL_LOG_DIR)%/eventhub.jsonl"
+        level: notice
+        formatter: monolog.formatter.json
+        file_permission: 384
+        use_locking: true
+        max_files: 0
+      journal_fallback:
+        type: stream
+        path: php://stderr
+        level: notice
+        formatter: monolog.formatter.json
+
 when@test:
   monolog:
     handlers:
       test_capture:
         type: test
-        level: warning
+        level: notice

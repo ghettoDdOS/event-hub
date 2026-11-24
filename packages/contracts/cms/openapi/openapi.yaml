@@ -1,0 +1,53 @@
+openapi: 3.1.1
+info:
+  title: EventHub Private CMS Content API
+  version: 1.0.0
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+  description: |
+    Private read contract authored by add-bitrix-content-module, not evidence of
+    an implemented CMS endpoint. CMS owns content; EventHub consumes immutable
+    snapshots and checks current organizer assignments separately.
+    Deployment supplies an HTTPS CMS origin. No browser CORS is enabled.
+    CMS and EventHub session cookies never replace service authentication.
+    The CMS-read credential is distinct from the credential used by CMS to read
+    the EventHub organizer directory. Both come from environment configuration;
+    each receiver accepts only its own credential. Rotation permits a short,
+    explicitly configured overlap of current and previous keys.
+    Authorization, snapshot tokens, cookies and raw upstream errors are not logged.
+    All responses include a safe X-Request-ID and Cache-Control no-store.
+    Snapshot manifests are at most 1 MiB and pages at most 4 MiB of decoded bytes.
+    Server work is bounded to 2 seconds per request; overload or incomplete
+    assembly returns 503 without exposing a partial snapshot.
+    Only API version v1 is supported. After service authentication, requests
+    under /internal/content/v<other>/ return 404 UNSUPPORTED_API_VERSION as
+    Problem Details, never fall back to v1 or an HTML administrator response.
+    A consumer that does not support the manifest schemaVersion rejects the
+    entire snapshot without changing its last accepted generation.
+servers:
+  - url: /
+    description: Explicitly configured HTTPS CMS origin; never the public Web origin.
+tags:
+  - name: Snapshots
+    description: Complete immutable content for the EventHub read model.
+  - name: Assignments
+    description: Current assignments for sensitive organizer operations, without stale fallback.
+security:
+  - cmsRead: []
+paths:
+  /internal/content/v1/snapshots:
+    $ref: paths/snapshots.yaml
+  /internal/content/v1/snapshots/{snapshotId}/pages/{page}:
+    $ref: paths/snapshot_page.yaml
+  /internal/content/v1/events/{eventId}/organizers:
+    $ref: paths/event_organizers.yaml
+components:
+  securitySchemes:
+    cmsRead:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: |
+        Receiver-specific CMS-read secret. Grants only these private read
+        operations, never content mutations, CMS administration or EventHub roles.

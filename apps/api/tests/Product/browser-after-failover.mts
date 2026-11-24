@@ -13,9 +13,7 @@ assert.ok(port && observer && state);
 await chmod(state, 0o600);
 const web = `https://eventhub.example.test:${port}`;
 const api = `https://api.eventhub.example.test:${port}`;
-const browser = await chromium.launch({
-  args: ["--no-proxy-server", "--host-resolver-rules=MAP *.example.test 127.0.0.1"],
-});
+const browser = await chromium.launch({ args: ["--no-proxy-server"] });
 try {
   const context = await browser.newContext({ ignoreHTTPSErrors: true, storageState: state });
   const session = (await context.cookies(api)).find((cookie) => cookie.name === "eventhub_session");

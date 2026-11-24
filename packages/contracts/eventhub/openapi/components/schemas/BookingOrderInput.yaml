@@ -1,0 +1,31 @@
+type: object
+additionalProperties: false
+required: [eventId, confirmedPriceMinor, participants]
+properties:
+  eventId:
+    $ref: BookingId.yaml
+  locale:
+    $ref: NotificationLocale.yaml
+    description: Optional booking locale. Defaults to the owner's selected locale, or RU if no preference exists.
+  confirmedPriceMinor:
+    type: integer
+    minimum: 0
+    maximum: 9007199254740991
+    description: Explicitly confirmed price per participant, in integer RUB kopecks. Zero confirms free registration.
+  participants:
+    type: array
+    minItems: 1
+    maxItems: 3
+    description: Reject the whole group if two addresses have the same canonical key. The order owner need not be listed.
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, email]
+      properties:
+        name:
+          $ref: DisplayName.yaml
+        email:
+          $ref: EmailAddress.yaml
+        locale:
+          $ref: NotificationLocale.yaml
+          description: Optional delivery locale for a colleague without a locale preference. Otherwise use the booking locale.

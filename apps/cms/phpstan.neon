@@ -2,8 +2,11 @@ parameters:
     level: 6
     paths:
         - local/modules/eventhub.content
+        - local/php_interface
         - bootstrap
         - public
     scanDirectories:
         - /var/www/html/bitrix/modules/main
+        - /var/www/html/bitrix/modules/iblock
+        - local/modules/sprint.migration/lib
     tmpDir: .phpstan-cache

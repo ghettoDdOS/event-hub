@@ -1,4 +1,6 @@
 security:
   firewalls:
     main:
-      lazy: true
+      # The browser session is owned by Identity, not by Symfony's serialized-token listener.
+      stateless: true
+      custom_authenticators: [App\Module\Identity\Security\BrowserSessionAuthenticator]

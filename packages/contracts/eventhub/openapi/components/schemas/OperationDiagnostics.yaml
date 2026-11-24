@@ -1,0 +1,52 @@
+type: object
+additionalProperties: false
+required: [operationId, kind, stage, code, history, historyTruncated]
+properties:
+  operationId:
+    $ref: BookingId.yaml
+  kind:
+    type: string
+    enum: [payment.create, payment.refund]
+  stage:
+    type: string
+    description: Local financial ledger stage; verified is not necessarily paid.
+    enum: [planned, started, skipped, verified, succeeded]
+  code:
+    description: Safe diagnostic code of the most recent delivery, if available.
+    $ref: OperationDiagnosticCode.yaml
+  history:
+    type: array
+    maxItems: 20
+    items:
+      type: object
+      additionalProperties: false
+      required: [mode, stage, code, queuedAt, updatedAt]
+      properties:
+        mode:
+          type: string
+          enum: [original, operator_retry]
+        stage:
+          type: string
+          enum:
+            [
+              queued,
+              published,
+              pending,
+              processing,
+              retry_wait,
+              completed,
+              failed,
+              failure_reported,
+              other,
+            ]
+        code:
+          $ref: OperationDiagnosticCode.yaml
+        queuedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+  historyTruncated:
+    type: boolean
+    description: True if older deliveries were omitted.

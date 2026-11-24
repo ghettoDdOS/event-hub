@@ -1,0 +1,47 @@
+get:
+  operationId: getOrderPayment
+  summary: Read the current payment preparation or result for an owned order
+  tags: [Payments]
+  security:
+    - session: []
+  description: |
+    Available immediately after accepting a paid order. Reads current local
+    state without holding a session or business lock during provider I/O.
+    Does not start a payment. Browser redirects never confirm a payment or
+    determine registration or refund status. An unknown provider outcome does
+    not authorize another payment. No redirect URL is returned to attendees,
+    non-owners, or owners of expired or cancelled holds.
+  parameters:
+    - name: orderId
+      in: path
+      required: true
+      schema:
+        $ref: ../../components/schemas/BookingId.yaml
+  responses:
+    "200":
+      description: Current status of the one payment for this order.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/OrderPaymentStatus.yaml
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid order identifier syntax.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account.
+    "404":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Order absent, not owned by the current account or does not require payment.
+    "503":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Local payment status is temporarily unavailable.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml

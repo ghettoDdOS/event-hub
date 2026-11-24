@@ -1,0 +1,24 @@
+type: object
+additionalProperties: false
+required: [kind, id, name, address, cityId, timeZone]
+description: |
+  Physical or explicitly configured online venue. The time zone must be present
+  in the installed IANA database, not merely match the schema pattern. Changing
+  it changes display, never an already stored event timestamp.
+properties:
+  kind:
+    type: string
+    const: venue
+  id:
+    $ref: Uuid.yaml
+  name:
+    $ref: LocalizedText.yaml
+  address:
+    $ref: LocalizedText.yaml
+  cityId:
+    $ref: Uuid.yaml
+  timeZone:
+    type: string
+    minLength: 1
+    maxLength: 64
+    examples: [Europe/Moscow, Asia/Novosibirsk, UTC]

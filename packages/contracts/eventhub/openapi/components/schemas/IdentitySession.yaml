@@ -1,0 +1,8 @@
+type: object
+additionalProperties: false
+required: [account, csrf]
+properties:
+  account:
+    $ref: AccountPrincipal.yaml
+  csrf:
+    $ref: CsrfContext.yaml

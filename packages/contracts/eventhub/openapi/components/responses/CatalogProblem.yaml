@@ -1,0 +1,10 @@
+description: Safe catalog failure without private content or dependency diagnostics.
+headers:
+  X-Request-ID:
+    $ref: ../headers/RequestId.yaml
+  Cache-Control:
+    $ref: ../headers/NoStore.yaml
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/Problem.yaml

@@ -1,0 +1,42 @@
+get:
+  operationId: getBookingOrder
+  summary: Read an order belonging to the current account
+  tags: [Booking]
+  security:
+    - session: []
+  description: |
+    Recheck current authentication and order ownership. A colleague who is
+    only an attendee cannot read the order, even after verifying their e-mail.
+    Hiding an event does not remove the owner's order access. Read the current
+    order state and actions, not the original command replay.
+  parameters:
+    - name: orderId
+      in: path
+      required: true
+      schema:
+        $ref: ../../components/schemas/BookingId.yaml
+  responses:
+    "200":
+      description: Current order details with original pricing and current server time.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/BookingOrder.yaml
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid order identifier syntax.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account. Problem.code is AUTHENTICATION_REQUIRED.
+    "404":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Order absent or not owned by the current account. Both use ORDER_NOT_FOUND.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml

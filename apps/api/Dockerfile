@@ -25,6 +25,8 @@ COPY config config
 COPY migrations migrations
 COPY public public
 COPY src src
-RUN mkdir -p var && chown -R www-data:www-data var
+RUN mkdir -p var technical-logs unleash-cache \
+    && chown -R www-data:www-data var technical-logs unleash-cache \
+    && chmod 0700 technical-logs unleash-cache
 ENV APP_RUNTIME_OPTIONS='{"disable_dotenv":true}'
 USER www-data

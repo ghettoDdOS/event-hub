@@ -1,0 +1,17 @@
+oneOf:
+  - type: object
+    required: [status]
+    properties:
+      status:
+        type: string
+        const: confirmed
+  - type: object
+    required: [status, holdExpiresAt]
+    properties:
+      status:
+        type: string
+        const: held
+        description: Reservation only; not evidence of payment.
+      holdExpiresAt:
+        $ref: BookingInstant.yaml
+        description: Immutable deadline exactly 900 seconds after server creation of the hold.

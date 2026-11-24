@@ -1,0 +1,12 @@
+description: Safe booking failure; never includes another owner's identity, participants or payment data.
+headers:
+  X-Request-ID:
+    $ref: ../headers/RequestId.yaml
+  Cache-Control:
+    $ref: ../headers/NoStore.yaml
+  X-Robots-Tag:
+    $ref: ../headers/NoIndex.yaml
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/Problem.yaml

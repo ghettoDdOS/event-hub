@@ -1,0 +1,136 @@
+name: eventhub-api-release-probe
+
+x-api: &api
+  image: ${RELEASE_GREEN_IMAGE:?Set isolated green image}
+  env_file: ../../.env.example
+  environment: &api-env
+    APP_ENV: prod
+    APP_DEBUG: "0"
+    APP_RUNTIME_OPTIONS: '{"disable_dotenv":true}'
+    APP_SECRET: ${RELEASE_PASSWORD:?Set isolated secret}
+    DATABASE_URL: postgresql://release:${RELEASE_PASSWORD}@postgres:5432/release_probe?serverVersion=17&connect_timeout=3
+    MESSENGER_TRANSPORT_DSN: amqp://release:${RELEASE_PASSWORD}@rabbitmq:5672/%2f/technical
+    SESSION_COOKIE_DOMAIN: eventhub.example.test
+    WEB_ORIGIN: https://eventhub.example.test
+    CMS_API_URL: https://127.0.0.1:1
+    GATEWAY_API_URL: http://gateway:8080
+    GATEWAY_PUBLIC_URL: https://payments.example.test
+    GATEWAY_SHOP_ID: release-probe
+    GATEWAY_SECRET: ${RELEASE_PASSWORD}
+    PAYMENT_WEBHOOK_SECRET: ${RELEASE_PASSWORD}
+    PAYMENT_NOTIFICATION_URL: https://api.eventhub.example.test/webhooks/gateway
+    MAILER_DSN: smtp://mailpit:1025
+    NOTIFICATION_FROM: release-probe@example.test
+    API_RATE_LIMIT_PROFILES: '{"identity-login-network":{"limit":1500,"intervalSeconds":60}}'
+  stop_grace_period: 45s
+
+x-worker: &worker
+  <<: *api
+  stop_signal: SIGTERM
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: release_probe
+      POSTGRES_USER: release
+      POSTGRES_PASSWORD: ${RELEASE_PASSWORD}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, release, -d, release_probe]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: release
+      RABBITMQ_DEFAULT_PASS: ${RELEASE_PASSWORD}
+    volumes: [broker:/var/lib/rabbitmq]
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_running]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+  gateway:
+    build:
+      context: ../../../..
+      dockerfile: apps/payment-gateway/Dockerfile
+    environment:
+      STATE_FILE: /data/gateway.json
+      GATEWAY_SHOP_ID: release-probe
+      GATEWAY_SECRET: ${RELEASE_PASSWORD}
+      GATEWAY_PUBLIC_URL: https://payments.example.test
+      GATEWAY_LATENCY_MAX_MS: "0"
+      GATEWAY_ERROR_RATE: "0"
+      GATEWAY_TIMEOUT_RATE: "0"
+      GATEWAY_WEBHOOK_DELAY_MAX_SECONDS: "0"
+      GATEWAY_WEBHOOK_LATE_RATE: "0"
+      GATEWAY_WEBHOOK_DUPLICATE_RATE: "0"
+      NODE_EXTRA_CA_CERTS: /trust/ca.crt
+    volumes:
+      - gateway:/data
+      - ${RELEASE_TMP:?Set isolated directory}/ca.crt:/trust/ca.crt:ro
+    healthcheck:
+      test: [CMD, wget, -q, --spider, "http://127.0.0.1:8080/health"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  mailpit:
+    image: axllent/mailpit:v1.32.0
+  blue:
+    <<: *api
+    image: ${RELEASE_BLUE_IMAGE:?Set isolated blue image}
+  green: *api
+  relay-blue:
+    <<: *worker
+    image: ${RELEASE_BLUE_IMAGE}
+    command: [php, bin/console, "app:background:relay-once", --loop, --no-interaction]
+  relay-green:
+    <<: *worker
+    command: [php, bin/console, "app:background:relay-once", --loop, --no-interaction]
+  payments-blue:
+    <<: *worker
+    image: ${RELEASE_BLUE_IMAGE}
+    command: [php, bin/console, "app:payments:consume", --no-interaction]
+  payments-green:
+    <<: *worker
+    command: [php, bin/console, "app:payments:consume", --no-interaction]
+  notifications:
+    <<: *worker
+    command: [php, bin/console, "app:notifications:consume", --no-interaction]
+  edge:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./release-edge.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${RELEASE_TMP}/edge:/control:ro
+      - ${RELEASE_TMP}/ca.crt:/trust/ca.crt:ro
+    networks:
+      default:
+        aliases: [api.eventhub.example.test, preview.eventhub.example.test]
+  seed:
+    <<: *api
+    environment:
+      <<: *api-env
+      RELEASE_PASSWORD: ${RELEASE_PASSWORD}
+    volumes:
+      - ../Support:/probe:ro
+  client:
+    image: node:22-alpine
+    user: "${RELEASE_UID:?Set test runner UID}:${RELEASE_GID:?Set test runner GID}"
+    working_dir: /probe
+    environment:
+      NODE_EXTRA_CA_CERTS: /trust/ca.crt
+      RELEASE_PASSWORD: ${RELEASE_PASSWORD}
+    volumes:
+      - ../Support:/probe:ro
+      - ${RELEASE_TMP}/ca.crt:/trust/ca.crt:ro
+      - ${RELEASE_TMP}/state:/state
+
+networks:
+  default:
+    internal: true
+volumes:
+  database:
+  broker:
+  gateway:

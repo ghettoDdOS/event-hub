@@ -13,10 +13,12 @@
     "ext-mbstring": "*",
     "ext-pcntl": "*",
     "ext-pdo_pgsql": "*",
+    "ext-sodium": "*",
     "doctrine/doctrine-bundle": "^3.0",
     "doctrine/doctrine-migrations-bundle": "^3.4",
     "doctrine/orm": "^3.5",
     "nelmio/cors-bundle": "^2.6",
+    "nyholm/psr7": "1.8.2",
     "symfony/amqp-messenger": "8.1.*",
     "symfony/console": "8.1.*",
     "symfony/dotenv": "8.1.*",
@@ -26,12 +28,14 @@
     "symfony/messenger": "8.1.*",
     "symfony/monolog-bundle": "^4.0",
     "symfony/property-access": "8.1.*",
+    "symfony/rate-limiter": "8.1.*",
     "symfony/runtime": "8.1.*",
     "symfony/security-bundle": "8.1.*",
     "symfony/security-csrf": "8.1.*",
     "symfony/serializer": "8.1.*",
     "symfony/validator": "8.1.*",
-    "symfony/yaml": "8.1.*"
+    "symfony/yaml": "8.1.*",
+    "unleash/client": "2.11.084"
   },
   "require-dev": {
     "friendsofphp/php-cs-fixer": "^3.0",

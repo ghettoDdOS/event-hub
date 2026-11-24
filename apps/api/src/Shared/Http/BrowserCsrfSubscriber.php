@@ -23,13 +23,16 @@ final readonly class BrowserCsrfSubscriber implements EventSubscriberInterface
 
     public static function getSubscribedEvents(): array
     {
-        return [KernelEvents::REQUEST => ['onRequest', 7]];
+        // Validate and release the browser session before the firewall checks credentials.
+        return [KernelEvents::REQUEST => ['onRequest', 9]];
     }
 
     public function onRequest(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$event->isMainRequest() || $request->isMethodSafe()) {
+        if (!$event->isMainRequest() || $request->isMethodSafe()
+            || ('POST' === $request->getRealMethod() && 'receiveGatewayNotification' === $request->attributes->get('_route')
+                && '/webhooks/gateway' === $request->getPathInfo())) {
             return;
         }
         $token = $request->headers->get('X-CSRF-Token', '');

@@ -28,7 +28,7 @@ const pushChecks = [
   "test:browser",
 ];
 
-function check(full = false, failing?: string, files = ["package.json"]) {
+function check(full = false, failing?: string, files = ["package.json"], hookContext = false) {
   const dir = mkdtempSync(join(tmpdir(), "eventhub-check-"));
   try {
     copyFileSync(resolve(import.meta.dirname, "../../scripts/check.ts"), join(dir, "check.ts"));
@@ -50,7 +50,7 @@ function check(full = false, failing?: string, files = ["package.json"]) {
     writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts }));
     writeFileSync(
       join(dir, "fixture.ts"),
-      `const name = process.argv[2]; console.log("CHECK:" + name); console.log("ARGS:" + name + ":" + JSON.stringify(process.argv.slice(3))); process.exit(name === ${JSON.stringify(failing ?? "")} ? 7 : 0);\n`,
+      `const name = process.argv[2]; console.log("CHECK:" + name); console.log("ARGS:" + name + ":" + JSON.stringify(process.argv.slice(3))); console.log("GIT_CONTEXT:" + Boolean(process.env.GIT_DIR || process.env.GIT_WORK_TREE)); process.exit(name === ${JSON.stringify(failing ?? "")} ? 7 : 0);\n`,
     );
     mkdirSync(join(dir, "scripts"));
     writeFileSync(
@@ -91,7 +91,11 @@ function check(full = false, failing?: string, files = ["package.json"]) {
       cwd: dir,
       encoding: "utf8",
       input: `refs/heads/master ${head} refs/heads/master ${base}\n`,
-      env: { ...process.env, PATH: `${join(dir, "bin")}:${process.env.PATH}` },
+      env: {
+        ...process.env,
+        PATH: `${join(dir, "bin")}:${process.env.PATH}`,
+        ...(hookContext ? { GIT_DIR: join(dir, ".git"), GIT_WORK_TREE: dir } : {}),
+      },
     });
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -108,6 +112,13 @@ test("documentation-only push runs formatting without PHP or browser prerequisit
   expect(result.status, result.stdout + result.stderr).toBe(0);
   expect(executed(result.stdout)).toEqual(["CHECK:fmt:check"]);
   expect(result.stdout).toContain('ARGS:fmt:check:["--","apps/api/AGENTS.md","docs/decisions.md"]');
+});
+
+test("pre-push uses its Git context for scope but does not pass it to checks", () => {
+  const result = check(false, undefined, ["docs/decisions.md"], true);
+  expect(result.status, result.stdout + result.stderr).toBe(0);
+  expect(executed(result.stdout)).toEqual(["CHECK:fmt:check"]);
+  expect(result.stdout).toContain("GIT_CONTEXT:false");
 });
 
 test.each(["api", "cms"])("PHP %s push checks only its own application", (app) => {
@@ -171,6 +182,17 @@ test("EventHub contract changes check API and client consumers, but not CMS", ()
   expect(checks).toContainEqual(["bun", "run", "generate:check"]);
   expect(checks).toContainEqual(["bun", "scripts/typecheck.ts", "apps/web", "packages/api-client"]);
   expect(checks).toContainEqual(["bun", "run", "lint:php", "api"]);
+  expect(checks.flat()).not.toContain("cms");
+});
+
+test("gateway payload schema changes also check EventHub's signed callback contract", () => {
+  const checks = scopedChecks([
+    "packages/contracts/payment-gateway/openapi/components/schemas/Money.yaml",
+  ]);
+  expect(checks).toContainEqual(["bun", "run", "lint:contracts"]);
+  expect(checks).toContainEqual(["bun", "run", "generate:check"]);
+  expect(checks).toContainEqual(["bun", "run", "lint:php", "api"]);
+  expect(checks).toContainEqual(["bun", "run", "test:integration", "apps/payment-gateway"]);
   expect(checks.flat()).not.toContain("cms");
 });
 

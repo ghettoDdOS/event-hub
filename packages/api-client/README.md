@@ -62,6 +62,14 @@ SSR smoke с проверкой этого свойства выполнен п�
 исходного сетевого exception. Переданные API title/field messages — внешние данные;
 показывать их следует по правилам приложения. Не логируйте cookie или CSRF context.
 
+Для `createBookingOrder` передайте CSRF текущей сессии и ключ намерения явно.
+После неизвестного исхода осознанный повтор сохраняет тело и ключ; для
+актуального состояния используется `getBookingOrder`. Только при проверенном
+конфликте цены `ApiClientError.currentPrice` содержит новую сумму для
+подтверждения с новым ключом. Иные расширения Problem не возвращаются.
+Клиент не запускает заказ автоматически. Наличие методов не означает готовность
+Booking runtime, оплаты или отмены.
+
 Публичные exports: `.` — безопасный client, ошибки и типы конфигурации;
 `./types` — generated типы; `./schemas` — generated Zod schemas.
 Raw generated operations не являются публичным export: они применяют общий
@@ -70,6 +78,14 @@ success union, который в Kubb не обеспечивает правил
 статусу, проверяет media type, JSON, заголовки и отсутствие тела пустого ответа
 до передачи результата generated runtime. Объявление контракта находится только
 в `../contracts/eventhub/openapi/openapi.yaml` (`eventhub@v1` в Redocly).
+
+Закрытые операции справочника организаторов объявлены для CMS → EventHub
+в change `add-bitrix-content-module`. Их типы и схемы генерируются из общего
+контракта, но `createBrowserClient`, `createServerClient` и корневой export
+не предоставляют вызовов этих операций. Session/CSRF transport не используется
+для service credentials; ключи не передаются в Web. Сам справочник и IAM
+ещё не реализованы. Будущий backend adapter использует отдельный
+межсервисный transport, а не deep import в обход проверок пакета.
 
 ## Передача backend/web/quality
 

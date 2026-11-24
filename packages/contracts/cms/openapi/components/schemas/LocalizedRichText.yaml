@@ -1,0 +1,19 @@
+type: object
+additionalProperties: false
+required: [ru, en]
+description: |
+  Both languages are non-empty after removing markup. CMS sanitizes an allowlist
+  of p, br, strong, em, ul, ol, li, blockquote and a. Links allow only absolute
+  https or mailto URLs without credentials; all other attributes, scripts, styles,
+  embeds and event handlers are removed. Consumers still treat input as untrusted.
+properties:
+  ru:
+    type: string
+    minLength: 1
+    maxLength: 131072
+    pattern: '\S'
+  en:
+    type: string
+    minLength: 1
+    maxLength: 131072
+    pattern: '\S'

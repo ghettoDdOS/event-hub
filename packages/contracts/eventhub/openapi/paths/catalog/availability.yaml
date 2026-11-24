@@ -1,0 +1,41 @@
+get:
+  operationId: getCatalogEventAvailability
+  summary: Read live registration eligibility and remaining places
+  tags: [Catalog]
+  security:
+    - {}
+    - session: []
+  description: |
+    Clients may refresh this no-store response every five seconds. It does not
+    reserve places, change a hold deadline or authorize a new order.
+    Hidden and archived events follow the same owner/attendee access and
+    withdrawn stub rules as the event details. Unknown UUIDs return 404.
+  parameters:
+    - $ref: ../../components/parameters/CatalogEventId.yaml
+  responses:
+    "200":
+      description: Current availability or a safe withdrawn stub.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          description: Required for hidden, archived or personalized responses; omitted for public availability.
+          schema:
+            type: string
+            enum: [noindex]
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: ../../components/schemas/CatalogEventAvailability.yaml
+              - $ref: ../../components/schemas/CatalogWithdrawnEvent.yaml
+    "400":
+      $ref: ../../components/responses/CatalogProblem.yaml
+    "404":
+      $ref: ../../components/responses/CatalogProblem.yaml
+    "503":
+      $ref: ../../components/responses/CatalogProblem.yaml
+    default:
+      $ref: ../../components/responses/CatalogProblem.yaml

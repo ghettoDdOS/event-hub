@@ -3,12 +3,15 @@ import type { ZodType } from "zod";
 import type { Transport } from "../generated/.kubb/client";
 import { getReadinessStatus503HeadersSchema } from "../generated/schemas/getReadinessSchema";
 import { problemSchema } from "../generated/schemas/problemSchema";
+import type { BookingPrice, Problem } from "../generated/types";
 import { ApiClientError } from "./errors";
 
 export type FetchImplementation = (request: Request) => Promise<Response>;
 export type ResponsePolicy = {
   success: ReadonlyMap<number, ZodType | undefined>;
   headers: ZodType;
+  problemHeaders?: ZodType;
+  conflict?: ZodType<Problem & { currentPrice?: BookingPrice }>;
 };
 export type TransportOptions = {
   baseURL: string;
@@ -62,10 +65,12 @@ export function createValidatedTransport(
       "X-Request-ID": response.headers.get("X-Request-ID") ?? undefined,
       "Cache-Control": response.headers.get("Cache-Control") ?? undefined,
       "Set-Cookie": response.headers.get("Set-Cookie") ?? undefined,
+      "X-Robots-Tag": response.headers.get("X-Robots-Tag") ?? undefined,
     };
     if (
-      !(success ? policy.headers : getReadinessStatus503HeadersSchema).safeParse(responseHeaders)
-        .success
+      !(
+        success ? policy.headers : (policy.problemHeaders ?? getReadinessStatus503HeadersSchema)
+      ).safeParse(responseHeaders).success
     )
       throw violation();
     let text: string;
@@ -79,41 +84,42 @@ export function createValidatedTransport(
         context,
       );
     }
-    let data: unknown;
-    const schema = success ? policy.success.get(response.status) : problemSchema;
+    let raw: unknown;
+    const schema = policy.success.get(response.status);
     if (success && !schema) {
       if (text !== "") throw violation();
-      data = undefined;
     } else {
       const mediaType = response.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase();
       if (mediaType !== (success ? "application/json" : "application/problem+json"))
         throw violation();
-      let raw: unknown;
       try {
         raw = JSON.parse(text);
       } catch {
         throw violation();
       }
-      const parsed = schema!.safeParse(raw);
-      if (!parsed.success) throw violation();
-      data = parsed.data;
     }
     if (!success) {
-      const parsed = problemSchema.safeParse(data);
+      const problem: ZodType<Problem & { currentPrice?: BookingPrice }> =
+        (response.status === 409 ? policy.conflict : undefined) ?? problemSchema;
+      const parsed = problem.safeParse(raw);
       if (
         !parsed.success ||
         parsed.data.status !== response.status ||
-        parsed.data.requestId !== requestId
+        parsed.data.requestId !== requestId ||
+        (policy.conflict && parsed.data.code === "PRICE_CHANGED" && response.status !== 409)
       )
         throw violation();
-      const { type, title, status, code, errors } = parsed.data;
+      const { type, title, status, code, errors, currentPrice } = parsed.data;
       throw new ApiClientError("problem", {
         ...context,
         problem: { type, title, status, code, errors, requestId: parsed.data.requestId },
+        currentPrice,
       });
     }
+    const parsed = schema?.safeParse(raw);
+    if (parsed && !parsed.success) throw violation();
     return {
-      data,
+      data: parsed?.data,
       status: response.status,
       statusText: response.statusText,
       headers: response.headers,

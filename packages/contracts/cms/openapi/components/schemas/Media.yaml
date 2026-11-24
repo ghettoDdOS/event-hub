@@ -1,0 +1,22 @@
+type: object
+additionalProperties: false
+required: [url, mediaType, sizeBytes, alt]
+description: |
+  Optional media is represented by null in its parent. Non-null media is a
+  verified raster image, at most 5 MiB, served from an allowed CMS media origin
+  over HTTPS, without URL credentials. SVG and executable uploads are excluded.
+properties:
+  url:
+    type: string
+    format: uri
+    pattern: "^https://"
+    maxLength: 2048
+  mediaType:
+    type: string
+    enum: [image/jpeg, image/png, image/webp]
+  sizeBytes:
+    type: integer
+    minimum: 1
+    maximum: 5242880
+  alt:
+    $ref: LocalizedText.yaml

@@ -1,0 +1,16 @@
+type: object
+required: [orderId, eventId, createdAt, serverNow, state, price]
+properties:
+  orderId:
+    $ref: BookingId.yaml
+  eventId:
+    $ref: BookingId.yaml
+  createdAt:
+    $ref: BookingInstant.yaml
+  serverNow:
+    $ref: BookingInstant.yaml
+    description: Server time for the returned result.
+  state:
+    $ref: BookingState.yaml
+  price:
+    $ref: BookingPrice.yaml

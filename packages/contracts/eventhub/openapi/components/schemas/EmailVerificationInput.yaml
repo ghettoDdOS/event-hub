@@ -1,0 +1,8 @@
+type: object
+additionalProperties: false
+required: [proof, password]
+properties:
+  proof:
+    $ref: ProofSecret.yaml
+  password:
+    $ref: NewPassword.yaml

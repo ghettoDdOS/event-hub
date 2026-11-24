@@ -1,0 +1,52 @@
+post:
+  operationId: createContentSnapshot
+  summary: Obtain a complete immutable content snapshot
+  tags: [Snapshots]
+  description: |
+    Materializes content from a consistent InnoDB read, with all referenced
+    dictionaries, before issuing the manifest. No business content is modified.
+    Ambiguous requests can be retried without an idempotency key: another handle
+    may be allocated, but no business effect is repeated. There is no unbounded
+    build queue. No partial result is returned on timeout or an invalid reference.
+    Request JSON is at most 1 KiB; unknown fields and query parameters are invalid.
+    Total entity count, manifest bytes and page bytes are bounded. If any limit
+    is exceeded, return 503 CONTENT_LIMIT_EXCEEDED without issuing a handle.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            pageSize:
+              type: integer
+              minimum: 1
+              maximum: 100
+              default: 50
+  responses:
+    "200":
+      description: Fully materialized snapshot manifest, including a short-lived private token.
+      headers:
+        X-Request-ID:
+          $ref: ../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../components/headers/NoStore.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Snapshot.yaml
+    "400":
+      $ref: ../components/responses/Problem.yaml
+    "401":
+      $ref: ../components/responses/Problem.yaml
+    "413":
+      $ref: ../components/responses/Problem.yaml
+    "415":
+      $ref: ../components/responses/Problem.yaml
+    "429":
+      $ref: ../components/responses/Problem.yaml
+    "503":
+      $ref: ../components/responses/Problem.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

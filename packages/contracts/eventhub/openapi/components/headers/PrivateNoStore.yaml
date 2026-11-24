@@ -1,0 +1,5 @@
+required: true
+description: Private identity selection and checks cannot be reused as cached permissions.
+schema:
+  type: string
+  const: no-store
