@@ -6,6 +6,7 @@ export { getCatalogEventAvailability } from "./getCatalogEventAvailability";
 export { getCsrfContext } from "./getCsrfContext";
 export { getIdentitySession } from "./getIdentitySession";
 export { getLiveness } from "./getLiveness";
+export { getOperationDiagnostics } from "./getOperationDiagnostics";
 export { getOrderPayment } from "./getOrderPayment";
 export { getReadiness } from "./getReadiness";
 export { grantAccountRole } from "./grantAccountRole";

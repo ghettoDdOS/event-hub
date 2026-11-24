@@ -4,6 +4,7 @@ import { createBookingOrder } from "../generated/client/createBookingOrder";
 import { getBookingOrder } from "../generated/client/getBookingOrder";
 import { getCsrfContext } from "../generated/client/getCsrfContext";
 import { getLiveness } from "../generated/client/getLiveness";
+import { getOperationDiagnostics } from "../generated/client/getOperationDiagnostics";
 import { getReadiness } from "../generated/client/getReadiness";
 import {
   cancelBookingOrderBodySchema,
@@ -33,6 +34,12 @@ import {
 } from "../generated/schemas/getCsrfContextSchema";
 import { getLivenessStatus204HeadersSchema } from "../generated/schemas/getLivenessSchema";
 import {
+  getOperationDiagnosticsPathSchema,
+  getOperationDiagnosticsStatus200HeadersSchema,
+  getOperationDiagnosticsStatus200Schema,
+  getOperationDiagnosticsStatusDefaultHeadersSchema,
+} from "../generated/schemas/getOperationDiagnosticsSchema";
+import {
   getReadinessStatus200Schema,
   getReadinessStatus200HeadersSchema,
 } from "../generated/schemas/getReadinessSchema";
@@ -43,6 +50,7 @@ import type {
   BookingOrder,
   BookingOrderInput,
   CsrfContext,
+  OperationDiagnostics,
   Readiness,
 } from "../generated/types";
 import { ApiClientError } from "./errors";
@@ -62,6 +70,10 @@ export type EventHubClient = {
     options: BookingCommandOptions,
   ): Promise<BookingAcceptance>;
   getBookingOrder(orderId: BookingOrder["orderId"], options?: CallOptions): Promise<BookingOrder>;
+  getOperationDiagnostics(
+    operationId: OperationDiagnostics["operationId"],
+    options?: CallOptions,
+  ): Promise<OperationDiagnostics>;
   cancelBookingOrder(
     orderId: BookingOrder["orderId"],
     input: BookingCancellationInput,
@@ -127,6 +139,14 @@ function configure(
     credentials === "include"
       ? getBookingOrderStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
       : getBookingOrderStatusDefaultHeadersSchema;
+  const operationHeaders =
+    credentials === "include"
+      ? getOperationDiagnosticsStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
+      : getOperationDiagnosticsStatus200HeadersSchema;
+  const operationProblemHeaders =
+    credentials === "include"
+      ? getOperationDiagnosticsStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
+      : getOperationDiagnosticsStatusDefaultHeadersSchema;
   const cancellationHeaders =
     credentials === "include"
       ? cancelBookingOrderStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
@@ -212,6 +232,22 @@ function configure(
             success: new Map([[200, getBookingOrderStatus200Schema]]),
             headers: bookingReadHeaders,
             problemHeaders: bookingReadProblemHeaders,
+          },
+          options,
+        ),
+        path: path.data,
+      });
+      return result.data;
+    },
+    async getOperationDiagnostics(operationId, options) {
+      const path = getOperationDiagnosticsPathSchema.safeParse({ operationId });
+      if (!path.success) throw new ApiClientError("schema");
+      const result = await getOperationDiagnostics({
+        ...call(
+          {
+            success: new Map([[200, getOperationDiagnosticsStatus200Schema]]),
+            headers: operationHeaders,
+            problemHeaders: operationProblemHeaders,
           },
           options,
         ),

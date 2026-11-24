@@ -180,6 +180,26 @@ export type {
   GetLivenessStatusDefaultHeaders,
 } from "./types/GetLiveness";
 export type {
+  GetOperationDiagnosticsOptions,
+  GetOperationDiagnosticsPath,
+  GetOperationDiagnosticsResponse,
+  GetOperationDiagnosticsResponses,
+  GetOperationDiagnosticsStatus200,
+  GetOperationDiagnosticsStatus200Headers,
+  GetOperationDiagnosticsStatus400,
+  GetOperationDiagnosticsStatus400Headers,
+  GetOperationDiagnosticsStatus401,
+  GetOperationDiagnosticsStatus401Headers,
+  GetOperationDiagnosticsStatus403,
+  GetOperationDiagnosticsStatus403Headers,
+  GetOperationDiagnosticsStatus404,
+  GetOperationDiagnosticsStatus404Headers,
+  GetOperationDiagnosticsStatus503,
+  GetOperationDiagnosticsStatus503Headers,
+  GetOperationDiagnosticsStatusDefault,
+  GetOperationDiagnosticsStatusDefaultHeaders,
+} from "./types/GetOperationDiagnostics";
+export type {
   GetOrderPaymentOptions,
   GetOrderPaymentPath,
   GetOrderPaymentResponse,
@@ -329,6 +349,14 @@ export type { Money } from "./types/Money";
 export type { NewPassword } from "./types/NewPassword";
 export type { Notification, NotificationEventEnumKey } from "./types/Notification";
 export type { NotificationLocaleKey } from "./types/NotificationLocale";
+export type { OperationDiagnosticCodeKey } from "./types/OperationDiagnosticCode";
+export type {
+  OperationDiagnostics,
+  OperationDiagnosticsHistoryModeEnumKey,
+  OperationDiagnosticsHistoryStageEnumKey,
+  OperationDiagnosticsKindEnumKey,
+  OperationDiagnosticsStageEnumKey,
+} from "./types/OperationDiagnostics";
 export type {
   OrderPaymentStatus,
   OrderPaymentStatusStateStatusEnum2Key,
@@ -537,6 +565,7 @@ export { getCatalogEventAvailability } from "./client/getCatalogEventAvailabilit
 export { getCsrfContext } from "./client/getCsrfContext";
 export { getIdentitySession } from "./client/getIdentitySession";
 export { getLiveness } from "./client/getLiveness";
+export { getOperationDiagnostics } from "./client/getOperationDiagnostics";
 export { getOrderPayment } from "./client/getOrderPayment";
 export { getReadiness } from "./client/getReadiness";
 export { grantAccountRole } from "./client/grantAccountRole";
@@ -727,6 +756,26 @@ export {
   getLivenessStatusDefaultSchema,
 } from "./schemas/getLivenessSchema";
 export {
+  getOperationDiagnosticsErrorSchema,
+  getOperationDiagnosticsPathOperationIdSchema,
+  getOperationDiagnosticsPathSchema,
+  getOperationDiagnosticsResponseSchema,
+  getOperationDiagnosticsStatus200HeadersSchema,
+  getOperationDiagnosticsStatus200Schema,
+  getOperationDiagnosticsStatus400HeadersSchema,
+  getOperationDiagnosticsStatus400Schema,
+  getOperationDiagnosticsStatus401HeadersSchema,
+  getOperationDiagnosticsStatus401Schema,
+  getOperationDiagnosticsStatus403HeadersSchema,
+  getOperationDiagnosticsStatus403Schema,
+  getOperationDiagnosticsStatus404HeadersSchema,
+  getOperationDiagnosticsStatus404Schema,
+  getOperationDiagnosticsStatus503HeadersSchema,
+  getOperationDiagnosticsStatus503Schema,
+  getOperationDiagnosticsStatusDefaultHeadersSchema,
+  getOperationDiagnosticsStatusDefaultSchema,
+} from "./schemas/getOperationDiagnosticsSchema";
+export {
   getOrderPaymentErrorSchema,
   getOrderPaymentPathOrderIdSchema,
   getOrderPaymentPathSchema,
@@ -889,6 +938,8 @@ export { moneySchema } from "./schemas/moneySchema";
 export { newPasswordSchema } from "./schemas/newPasswordSchema";
 export { notificationLocaleSchema } from "./schemas/notificationLocaleSchema";
 export { notificationSchema } from "./schemas/notificationSchema";
+export { operationDiagnosticCodeSchema } from "./schemas/operationDiagnosticCodeSchema";
+export { operationDiagnosticsSchema } from "./schemas/operationDiagnosticsSchema";
 export { orderPaymentStatusSchema } from "./schemas/orderPaymentStatusSchema";
 export { organizerIdSchema } from "./schemas/organizerIdSchema";
 export { organizerSchema } from "./schemas/organizerSchema";
@@ -1094,6 +1145,13 @@ export { listCatalogEventsLocale } from "./types/ListCatalogEvents";
 export { managedAccountRole } from "./types/ManagedAccountRole";
 export { notificationEventEnum } from "./types/Notification";
 export { notificationLocale } from "./types/NotificationLocale";
+export { operationDiagnosticCode } from "./types/OperationDiagnosticCode";
+export {
+  operationDiagnosticsHistoryModeEnum,
+  operationDiagnosticsHistoryStageEnum,
+  operationDiagnosticsKindEnum,
+  operationDiagnosticsStageEnum,
+} from "./types/OperationDiagnostics";
 export { orderPaymentStatusStateStatusEnum2 } from "./types/OrderPaymentStatus";
 export { ownOrderPageItemsPaymentStatusEnum } from "./types/OwnOrderPage";
 export { ownRegistrationPageItemsRefundStatusEnum } from "./types/OwnRegistrationPage";

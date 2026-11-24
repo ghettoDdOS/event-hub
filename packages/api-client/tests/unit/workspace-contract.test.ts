@@ -1,3 +1,4 @@
+import { createServerClient } from "@eventhub/api-client";
 import * as schemas from "@eventhub/api-client/schemas";
 import { expect, it } from "vitest";
 
@@ -70,4 +71,50 @@ it("provides a capacity warning and an accepted safe retry without financial con
   expect(
     schemas.retryOriginalOperationStatus202Schema.safeParse({ ...retry, status: "paid" }).success,
   ).toBe(false);
+});
+
+it("reads the private financial history through validated session transport", async () => {
+  const operation = {
+    operationId: id,
+    kind: "payment.refund",
+    stage: "started",
+    code: "external_outcome_unknown",
+    history: [
+      {
+        mode: "original",
+        stage: "failure_reported",
+        code: "external_outcome_unknown",
+        queuedAt: at,
+        updatedAt: at,
+      },
+    ],
+    historyTruncated: false,
+  };
+  let variant: unknown = operation;
+  const api = createServerClient({
+    baseURL: "https://api.example.test",
+    cookieHeader: "other=fixture; eventhub_session=admin-session",
+    fetch: async (request) => {
+      expect(request.url).toBe(`https://api.example.test/api/admin/operations/${id}`);
+      expect(request.method).toBe("GET");
+      expect(request.headers.get("Cookie")).toBe("eventhub_session=admin-session");
+      expect(request.cache).toBe("no-store");
+      return Response.json(variant, {
+        headers: {
+          "Cache-Control": "no-store",
+          "X-Robots-Tag": "noindex",
+          "X-Request-ID": "operation-history-test",
+        },
+      });
+    },
+  });
+  await expect(api.getOperationDiagnostics(id)).resolves.toEqual(operation);
+  for (const invalid of [
+    { ...operation, providerKey: "private" },
+    { ...operation, code: "unknown-provider-payload" },
+    { ...operation, history: Array(21).fill(operation.history[0]) },
+  ]) {
+    variant = invalid;
+    await expect(api.getOperationDiagnostics(id)).rejects.toMatchObject({ kind: "schema" });
+  }
 });

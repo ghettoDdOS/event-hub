@@ -44,10 +44,10 @@
 ## 5. Catalog на принятом Content
 
 - [x] 5.1 Расширить source OpenAPI каталога, фильтров, availability и безопасного hidden representation; закрепить venue-local inclusive date interval, RU/EN, page/search limits и cursor scope; выполнить lint/generate/freshness и typed client tests.
-- [ ] 5.2 Реализовать bounded Content read adapter и локализованные запросы с согласованным поколением без второго CMS вызова; проверить язык, отсутствие fallback обязательного перевода, города/темы/поиск/даты и отсутствие N+1 на наборе связанных сущностей.
-- [ ] 5.3 Реализовать availability и состояния записи по server time, current generation и Booking counts; проверить paid/free close boundaries, ещё не открытую запись, filter «есть места», обновление каждые 5 секунд и capacity ниже used без отрицательного остатка.
+- [x] 5.2 Реализовать bounded Content read adapter и локализованные запросы с согласованным поколением без второго CMS вызова; проверить язык, отсутствие fallback обязательного перевода, города/темы/поиск/даты и отсутствие N+1 на наборе связанных сущностей.
+- [x] 5.3 Реализовать availability и состояния записи по server time, current generation и Booking counts; проверить paid/free close boundaries, ещё не открытую запись, filter «есть места», обновление каждые 5 секунд и capacity ниже used без отрицательного остатка.
 - [x] 5.4 Реализовать hidden/archived доступ через публичный Booking resolver и no-store/noindex; проверить HTTP200 stub без скрытого title/media, unknown404, owner без участия, held expiry, отменённую запись и отсутствие утечки через общий proxy cache.
-- [ ] 5.5 Проверить cursor generation/filter/locale и bounded restart при смене снимка, планы запросов и CMS outage после рестарта API; доказать отсутствие смешанных поколений и age-based запрета известных допустимых продаж.
+- [x] 5.5 Проверить cursor generation/filter/locale и bounded restart при смене снимка, планы запросов и CMS outage после рестарта API; доказать отсутствие смешанных поколений и age-based запрета известных допустимых продаж.
 - [x] 5.6 Описать в README семантику дат, cache budget и границу API/Web приёмки; сверить примеры с contract tests и явно оставить SEO/Telegram preview и реальную CMS→Web цепочку за пределами модульного результата.
 
 ## 6. Payment, expiry и поздний успех
@@ -82,7 +82,7 @@
 - [x] 9.1 Расширить source OpenAPI своих заказов/записей, organizational participant lists и admin safe retry; закрепить bounded pagination, fields/filters, no-store/noindex и отсутствие CSV; выполнить lint/generate/freshness.
 - [x] 9.2 Реализовать раздельные owner/attendee projections и разрешённые действия; проверить IDOR прямого UUID, cursor scope, коллегу после подтверждения, owner без участия и отсутствие чужих адресов/payment URL в attendee выдаче.
 - [x] 9.3 Реализовать organizer authorization через current IAM и live CMS assignment с bounded fail-closed, admin current role отдельно; проверить реальной private CMS API отзыв назначения/роли, outage, непрозрачный ID и отсутствие ACL fallback на Content snapshot.
-- [ ] 9.4 Реализовать participant lists, capacity warning, admin diagnostics и audited safe retry исходной операции; проверить event/cursor подмену, pagination/status filters, current admin revoke и отсутствие ручного paid/restore/capacity override.
+- [x] 9.4 Реализовать participant lists, capacity warning, admin diagnostics и audited safe retry исходной операции; проверить event/cursor подмену, pagination/status filters, current admin revoke и отсутствие ручного paid/restore/capacity override.
 - [x] 9.5 Описать матрицу owner/attendee/organizer/admin, unavailable policy и safe retry в API README; сверить с HTTP permission tests и убедиться, что CSV endpoints/таблицы/workers не появились.
 
 ## 10. Эксплуатационная защита и совместимый выпуск
@@ -91,13 +91,13 @@
 - [x] 10.2 Подключить совместимый PHP8.5 Unleash SDK с явным dependency pin, отдельными БД/credentials и persisted cache; проверить реальным сервисом selected accounts/employee/all/off, cold unknown=false, warm outage и неизменность ACL/completion принятых операций.
 - [x] 10.3 Добавить безопасные diagnostics/metrics, JSON correlation, audit и30-дневный configurable cleanup технических журналов; проверить secret/PII redaction, backlog/expiry lag/unknown finance и сохранность business/financial ledger после cleanup.
 - [x] 10.4 Разделить liveness/readiness и деградацию CMS/внешних сервисов; проверить dependency-free session-free liveness, bounded readiness, видимый stale Content без глобального запрета допустимых продаж и безопасный error output.
-- [ ] 10.5 Добавить runtime commands/config для scheduler/relay/раздельных workers и expand-first release/rollback; проверить product config/preflight/smoke, graceful drain и совместимость двух версий envelope/schema без destructive down или сброса volumes.
+- [x] 10.5 Добавить runtime commands/config для scheduler/relay/раздельных workers и expand-first release/rollback; проверить product config/preflight/smoke, graceful drain и совместимость двух релизов API/workers на расширенной схеме БД без destructive down или сброса volumes. Без смены формата проверить общий envelope; при смене формата проверить оба формата readers-first.
 - [x] 10.6 Обновить API/development/deployment runbooks с env names без значений, ключами, flags, backup/rotation, release/rollback и текущими readiness gates; проверить команды на своём согласованном runtime, отсутствие доступа к чужому runtime и отсутствие объявленной юридической готовности хранения.
 
 ## 11. Сквозная приёмка API
 
-- [ ] 11.1 Пройти совместно с владельцем Content реальные IAM↔private CMS и booking↔snapshot apply gates: current revoke, price/publication/capacity races, generation и общий lock; подтвердить постусловия SQL, не закрывать gate fixtures или marker intents.
+- [x] 11.1 Пройти совместно с владельцем Content реальные IAM↔private CMS и booking↔snapshot apply gates: current revoke, price/publication/capacity races, generation и общий lock; подтвердить постусловия SQL, не закрывать gate fixtures или marker intents.
 - [x] 11.2 Выполнить полный API journey RU/EN на PostgreSQL/RabbitMQ/gateway/Mailpit: verify/login→заказ→оплата→отмена→refund, CMS outage, потерянные ответы, reorder, restart и медленный SMTP; сверить места/уникальность/финансовые IDs после каждой аварии.
 - [x] 11.3 Проверить реальную Web/API HTTPS границу browser/server transport: cookie/Origin/CSRF/CORS, новый idempotency header, login rotation и отсутствие private credentials; отдельно оставить CMS→Web≤30с и Web UI gate открытым, если production counterpart отсутствует.
-- [ ] 11.4 Выполнить отдельные healthy/fault load и compatible blue/green/rollback прогоны с5000 visitors/3min на800 мест, офисным NAT и новыми/прежними сессиями; сверить provider ledger/SQL, процентильные local goals, ожидаемые no-seat и неожиданные5xx, сохранение принятых команд и отсутствие двойного финансового эффекта.
+- [x] 11.4 Выполнить отдельные healthy/fault load и compatible blue/green/rollback прогоны с5000 visitors/3min на800 мест, офисным NAT и новыми/прежними сессиями; сверить provider ledger/SQL, процентильные local goals, ожидаемые no-seat и неожиданные5xx, сохранение принятых команд и отсутствие двойного финансового эффекта.
 - [x] 11.5 Выполнить API format-check/PHPStan/релевантные Pest suites только в своём PHP8.5 Docker, contracts lint/generate freshness и client tests; сопоставить результаты с D18 и каждым spec scenario, передать воспроизводимые команды/evidence и явно перечислить непрошедшие Web/CMS/deployment gates, не объявляя весь продукт готовым.

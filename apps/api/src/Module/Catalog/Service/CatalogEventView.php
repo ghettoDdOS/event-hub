@@ -8,12 +8,15 @@ use App\Module\Booking\Service\BookingAccess;
 use App\Module\Catalog\Availability;
 use App\Module\Content\ContentReadProvider;
 use App\Module\Content\EventConditionsProvider;
+use App\Module\Content\KnownConditions;
 use App\Module\Identity\AccountPrincipal;
 use Doctrine\DBAL\Connection;
 
 /**
  * @phpstan-type Document array{id: string, kind: string, ...}
  * @phpstan-type CatalogResponse array{hidden: bool, body: array<string, mixed>}
+ *
+ * @phpstan-import-type CatalogFilters from ContentReadProvider
  */
 final readonly class CatalogEventView
 {
@@ -23,6 +26,37 @@ final readonly class CatalogEventView
         private EventConditionsProvider $conditions,
         private BookingAccess $booking,
     ) {
+    }
+
+    /**
+     * @param CatalogFilters $filters
+     *
+     * @return array{items: list<array<string, mixed>>, generation: int, nextAfter: ?string}
+     */
+    public function page(array $filters, int $limit, ?string $after, ?int $generation): array
+    {
+        return $this->db->transactional(function () use ($filters, $limit, $after, $generation): array {
+            $this->db->executeStatement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+            $this->db->executeStatement("SET LOCAL statement_timeout = '3s'");
+            $page = $this->content->catalog($filters, $limit, $after, $generation);
+            $ids = array_map(static fn (array $row): string => $row['event']['id'], $page['rows']);
+            $counts = $this->booking->occupiedSeats($ids);
+            $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+            $items = [];
+            foreach ($page['rows'] as ['event' => $event, 'venue' => $venue, 'city' => $city, 'topics' => $topics]) {
+                $conditions = new KnownConditions(
+                    $event['id'], $page['generation'], 'published',
+                    new \DateTimeImmutable(self::text($event['startsAt'] ?? null)),
+                    new \DateTimeImmutable(self::text($event['registrationOpensAt'] ?? null)),
+                    self::nonNegativeInt($event['capacity'] ?? null),
+                    self::nonNegativeInt($event['priceMinor'] ?? null),
+                );
+                $availability = Availability::project($conditions, self::text($venue['timeZone'] ?? null), $now, $counts[$event['id']]);
+                $items[] = self::card($event, $venue, $city, $topics, $conditions->priceMinor, $filters['locale'], $availability);
+            }
+
+            return ['items' => $items, 'generation' => $page['generation'], 'nextAfter' => $page['nextAfter']];
+        });
     }
 
     /** @return CatalogResponse Null locale requests only the language-independent availability. */
@@ -60,32 +94,53 @@ final readonly class CatalogEventView
     {
         $city = $this->related('city', [self::text($venue['cityId'] ?? null)], $generation)[0]
             ?? throw new \UnexpectedValueException('Missing accepted venue city.');
-        $name = static fn (array $document): array => ['id' => $document['id'], 'name' => self::local($document['name'] ?? null, $locale)];
         $topics = $this->related('topic', self::ids($event['topicIds'] ?? null), $generation);
         $speakers = $this->related('speaker', self::ids($event['speakerIds'] ?? null), $generation);
 
         return [
             'visibility' => 'full',
-            'card' => [
-                'title' => self::local($event['title'] ?? null, $locale),
-                'city' => $name($city),
-                'venue' => $name($venue),
-                'topics' => array_map($name, $topics),
-                'cover' => self::image($event['cover'] ?? null, $locale),
-                'priceMinor' => $price,
-                'currency' => 'RUB',
-                'availability' => $availability,
-            ],
+            'card' => self::card($event, $venue, $city, $topics, $price, $locale, $availability),
             'description' => self::local($event['description'] ?? null, $locale),
             'program' => self::local($event['program'] ?? null, $locale),
             'venueAddress' => self::local($venue['address'] ?? null, $locale),
             'speakers' => array_map(static fn (array $speaker): array => [
-                ...$name($speaker),
+                ...self::name($speaker, $locale),
                 'position' => self::optionalLocal($speaker['position'] ?? null, $locale),
                 'biography' => self::optionalLocal($speaker['biography'] ?? null, $locale),
                 'photo' => self::image($speaker['photo'] ?? null, $locale),
             ], $speakers),
         ];
+    }
+
+    /**
+     * @param Document             $event
+     * @param Document             $venue
+     * @param Document             $city
+     * @param list<Document>       $topics
+     * @param array<string, mixed> $availability
+     *
+     * @return array<string, mixed>
+     */
+    private static function card(array $event, array $venue, array $city, array $topics, int $price, string $locale, array $availability): array
+    {
+        return [
+            'title' => self::local($event['title'] ?? null, $locale),
+            'city' => self::name($city, $locale),
+            'venue' => self::name($venue, $locale),
+            'topics' => array_map(static fn (array $topic): array => self::name($topic, $locale), $topics),
+            'cover' => self::image($event['cover'] ?? null, $locale),
+            'priceMinor' => $price,
+            'currency' => 'RUB',
+            'availability' => $availability,
+        ];
+    }
+
+    /** @param Document $document
+     * @return array{id: string, name: string}
+     */
+    private static function name(array $document, string $locale): array
+    {
+        return ['id' => $document['id'], 'name' => self::local($document['name'] ?? null, $locale)];
     }
 
     /**
@@ -139,5 +194,10 @@ final readonly class CatalogEventView
     private static function text(mixed $value): string
     {
         return \is_string($value) && '' !== $value ? $value : throw new \UnexpectedValueException('Invalid accepted catalog field.');
+    }
+
+    private static function nonNegativeInt(mixed $value): int
+    {
+        return \is_int($value) && $value >= 0 ? $value : throw new \UnexpectedValueException('Invalid accepted catalog number.');
     }
 }

@@ -287,6 +287,8 @@ JSON logs с request/order/operation/intent IDs не содержат full paylo
 
 Миграции expand-first, bounded lock/statement timeout, новые tables/indexes; существующие финансы и Content не удаляем в rollback. Новая и старая API/worker версия понимают envelopes transition period; неизвестная версия сообщения → безопасная ошибка/очередь, не silent ack. Blue/green API и workers, readiness перед traffic switch, graceful drain, ограниченный overlap workers с idempotency. Под нагрузкой доказываем сохранность сессий, принятых команд и непрерывность продаж; одного `compose up` недостаточно.
 
+Если формат сообщений не меняется, проверяем два реально развёрнутых релиза API/workers на общем формате и расширенной схеме БД, включая обработку оставшихся в очереди сообщений после переключения и rollback. При смене формата проверяем чтение обеих версий по схеме readers-first: потребители умеют читать оба формата до того, как производители начинают записывать новый. Новый формат не включаем, пока допустимый откат вернул бы потребителей, не умеющих его читать.
+
 Нагрузочный сценарий: 5000 visitors/3min на800 мест, подтверждённые аккаунты, mix просмотра/availability/order, own NAT profile и повторы. Локальные engineering goals из baseline: catalog p95≤1с, order acceptance p95≤2с, unexpected5xx<1%; это не новое договорное согласование заказчика. Payment creation, webhook и SMTP вынесены из acceptance latency. No-seat conflicts отдельно от5xx. Итоговые counts сверяются с SQL и provider ledger, отчёт содержит ресурсы/версии/cache/error split. PDF входит в будущий deliverable нагрузки, не создаётся как подмена текущей реализации.
 
 ### D18. Трассировка и границы приёмки

@@ -16,6 +16,7 @@ for mode in dev prod; do
       (.services.worker.environment.CMS_MEDIA_ORIGIN == .services.api.environment.CMS_MEDIA_ORIGIN) and
       (.services.api.environment.PAYMENT_NOTIFICATION_URL | endswith("/webhooks/gateway")) and
       (.services.worker.environment.PAYMENT_NOTIFICATION_URL == .services.api.environment.PAYMENT_NOTIFICATION_URL) and
+      (.services.api.stop_signal == null and .services.worker.stop_signal == "SIGTERM") and
       (.services as $services | [
         ["relay", "app:background:relay-once", "--loop"],
         ["booking-expiry-scheduler", "app:booking:schedule-expiry", "--loop"],
@@ -27,6 +28,7 @@ for mode in dev prod; do
         $services[$name].command == (["php", "bin/console", $command] +
           (if $option == null then [] else [$option] end) + ["--no-interaction"]) and
         $services[$name].stop_grace_period == "45s" and
+        $services[$name].stop_signal == "SIGTERM" and
         $services[$name].ports == null and
         $services[$name].environment.APP_ENV == $services.api.environment.APP_ENV and
         ($services[$name].environment | has("UNLEASH_API_TOKEN") | not) and

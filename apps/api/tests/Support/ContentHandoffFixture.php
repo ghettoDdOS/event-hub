@@ -14,13 +14,15 @@ final class ContentHandoffFixture
 {
     public const string SECOND_EVENT = '00000000-0000-4000-8000-000000000004';
 
-    public static function apply(Connection $db, bool $changed = false): string
+    /** @param array<string, mixed> $changes */
+    public static function apply(Connection $db, bool $changed = false, array $changes = []): string
     {
         $items = ContentSnapshotFixture::items();
         $items[] = array_replace($items[2], ['id' => self::SECOND_EVENT]);
         if ($changed) {
             $items[2] = array_replace($items[2], ['priceMinor' => 29900, 'status' => 'hidden', 'capacity' => 1]);
         }
+        $items[2] = array_replace($items[2], $changes);
         $client = ContentSnapshotFixture::client(ContentSnapshotFixture::snapshot($items));
         $consumer = new SnapshotConsumer($client, new SnapshotSchema('https://cms.example.test'), 'service-read-key');
 

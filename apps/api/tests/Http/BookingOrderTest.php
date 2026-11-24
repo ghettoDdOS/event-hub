@@ -315,6 +315,72 @@ it('accepts an audited retry only for an original failed financial operation wit
     expect($retry()->getStatusCode())->toBe(403);
 });
 
+it('returns bounded and redacted delivery history only to a current administrator', function (): void {
+    $client = self::createClient();
+    $db = self::getContainer()->get(Connection::class);
+    $actor = seedBookingHttp($db, true);
+    $read = static function (string $id) use ($client): Response {
+        $client->request('GET', 'https://api.eventhub.example.test/api/admin/operations/'.$id);
+
+        return $client->getResponse();
+    };
+    $unknown = '00000000-0000-4000-8000-000000000099';
+    expect($read($unknown)->getStatusCode())->toBe(401);
+    $csrf = bookingHttpLogin($client, 'original fixture password');
+    $booking = bookingHttpRequest($client, 'orders', $csrf, bookingHttpBody(), ['HTTP_IDEMPOTENCY_KEY' => 'operation-history']);
+    expect($booking->getStatusCode())->toBe(201);
+    $order = json_decode($booking->getContent(), true, flags: JSON_THROW_ON_ERROR)['orderId'];
+    $id = $db->fetchOne('SELECT id FROM payment_creation WHERE order_id = ?', [$order]);
+    expect($read($id)->getStatusCode())->toBe(403)
+        ->and($read($unknown)->getStatusCode())->toBe(403);
+    $db->executeStatement("INSERT INTO identity_account_role (account_id, role) VALUES (?, 'admin')", [$actor]);
+
+    $original = $db->fetchOne("SELECT id FROM background_outbox WHERE message_type = 'payment.create' AND reference_id = ?", [$id]);
+    $db->executeStatement(<<<'SQL'
+        INSERT INTO background_delivery (consumer, intent_id, stage, attempts, error_code)
+        VALUES ('payment', ?, 'failure_reported', 6, 'external_outcome_unknown')
+        SQL, [$original]);
+    $response = $read($id);
+    expect($response->getStatusCode())->toBe(200)
+        ->and($response->headers->hasCacheControlDirective('no-store'))->toBeTrue()
+        ->and($response->headers->get('X-Robots-Tag'))->toBe('noindex');
+    $body = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    expect($body)->toMatchArray([
+        'operationId' => $id, 'kind' => 'payment.create', 'stage' => 'planned',
+        'code' => 'external_outcome_unknown', 'historyTruncated' => false,
+    ])->and($body['history'])->toHaveCount(1)
+        ->and($body['history'][0])->toMatchArray(['mode' => 'original', 'stage' => 'failure_reported', 'code' => 'external_outcome_unknown']);
+    expect(array_keys($body))->toBe(['operationId', 'kind', 'stage', 'code', 'history', 'historyTruncated'])
+        ->and(array_keys($body['history'][0]))->toBe(['mode', 'stage', 'code', 'queuedAt', 'updatedAt']);
+
+    $retry = bookingHttpRequest($client, 'admin/operations/'.$id.'/retry', $csrf, '', ['HTTP_IDEMPOTENCY_KEY' => 'operation-history-retry']);
+    expect($retry->getStatusCode())->toBe(202);
+    $body = json_decode($read($id)->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    expect($body['history'])->toHaveCount(2)
+        ->and($body['history'][0])->toMatchArray(['mode' => 'operator_retry', 'stage' => 'queued', 'code' => null])
+        ->and($body['history'][1]['code'])->toBe('external_outcome_unknown');
+
+    $db->executeStatement(<<<'SQL'
+        INSERT INTO background_outbox (intent_key, message_type, schema_version, reference_id, created_at, error_code)
+        SELECT 'operator-retry:' || CAST(? AS text) || ':test-' || n, 'payment.create', 1, ?,
+            statement_timestamp() + n * interval '1 second', 'secret@provider.example.test'
+        FROM generate_series(1, 21) n
+        SQL, [$original, $id]);
+    $response = $read($id);
+    $body = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    expect($body['history'])->toHaveCount(20)
+        ->and($body['historyTruncated'])->toBeTrue()
+        ->and($body['code'])->toBe('other')
+        ->and($response->getContent())->not->toContain('secret@provider.example.test', 'eventhub-payment-', $actor);
+    expect($read($unknown)->getStatusCode())->toBe(404)
+        ->and($read('not-a-uuid')->getStatusCode())->toBe(400);
+    $db->executeStatement("DELETE FROM identity_account_role WHERE account_id = ? AND role = 'admin'", [$actor]);
+    $denied = $read($id);
+    expect($denied->getStatusCode())->toBe(403)
+        ->and($denied->headers->hasCacheControlDirective('no-store'))->toBeTrue()
+        ->and($denied->headers->get('X-Robots-Tag'))->toBe('noindex');
+});
+
 it('denies booking before email proof and accepts the same intent only after verification and a new login', function (): void {
     $client = self::createClient();
     $db = self::getContainer()->get(Connection::class);
@@ -596,6 +662,14 @@ it('scopes own-order continuations and reveals only the verified colleagues regi
     bookingHttpLogin($client, 'original fixture password');
     $ownerOrders = json_decode($read('me/orders')->getContent(), true, flags: JSON_THROW_ON_ERROR)['items'];
     expect($ownerOrders[1])->toMatchArray(['orderId' => $owned, 'status' => 'confirmed', 'paymentStatus' => 'succeeded', 'refundProcessing' => true]);
+    $refund = $db->fetchOne('SELECT r.id FROM payment_refund r JOIN payment_creation p ON p.id = r.payment_id WHERE p.order_id = ?', [$owned]);
+    expect($read('admin/operations/'.$refund)->getStatusCode())->toBe(403);
+    $db->executeStatement("INSERT INTO identity_account_role (account_id, role)
+        SELECT id, 'admin' FROM identity_account WHERE email_key = 'owner@booking-http.example.test'");
+    $diagnostics = $read('admin/operations/'.$refund);
+    expect($diagnostics->getStatusCode())->toBe(200)
+        ->and(json_decode($diagnostics->getContent(), true, flags: JSON_THROW_ON_ERROR))
+        ->toMatchArray(['operationId' => $refund, 'kind' => 'payment.refund', 'stage' => 'planned', 'code' => null]);
 });
 
 it('returns a live public count but never shares withdrawn content with the next guest', function (): void {
@@ -682,6 +756,78 @@ it('returns a live public count but never shares withdrawn content with the next
     $cancel = bookingHttpRequest($owner, 'orders/'.$orderId.'/cancellations', $csrf, '{"scope":"whole"}', ['HTTP_IDEMPOTENCY_KEY' => 'catalog-cancel']);
     expect($cancel->getStatusCode())->toBe(200)
         ->and(json_decode($get($owner, $base.'?locale=en')->getContent(), true, flags: JSON_THROW_ON_ERROR))->toBe($withdrawn);
+});
+
+it('filters sold out events before paging and clamps the next availability response after a capacity decrease', function (): void {
+    $client = self::createClient();
+    $db = self::getContainer()->get(Connection::class);
+    seedBookingHttp($db, true);
+    $event = self::getContainer()->get(EventConditionsProvider::class)->known(Fixture::EVENT);
+    $items = Fixture::items();
+    $items[2]['startsAt'] = $event->startsAt->format('Y-m-d\TH:i:s\Z');
+    $items[2]['registrationOpensAt'] = $event->registrationOpensAt->format('Y-m-d\TH:i:s\Z');
+    $second = '00000000-0000-4000-8000-000000000004';
+    $items[] = array_replace($items[2], ['id' => $second]);
+    $items[2]['capacity'] = 2;
+    $apply = static function (array $documents) use ($db): void {
+        $consumer = new SnapshotConsumer(Fixture::client(Fixture::snapshot($documents)), new SnapshotSchema('https://cms.example.test'), 'test-read-key');
+        expect((new ContentSynchronizer($db, $consumer, new SnapshotStore($db)))->once())->toBe('applied');
+    };
+    $apply($items);
+    $get = static function (string $path) use ($client): array {
+        $client->request('GET', 'https://api.eventhub.example.test/api/events'.$path);
+        $response = $client->getResponse();
+        expect($response->getStatusCode())->toBe(200)
+            ->and($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
+
+        return json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    };
+    $list = static fn (): array => $get('?locale=en&onlyAvailable=true&pageSize=1');
+    expect($list()['items'][0]['availability'])->toMatchArray(['eventId' => Fixture::EVENT, 'remainingPlaces' => 2]);
+    $availabilityPath = '/'.Fixture::EVENT.'/availability';
+    $before = $get($availabilityPath);
+    $csrf = bookingHttpLogin($client, 'original fixture password');
+    $group = json_decode(bookingHttpBody(), true, flags: JSON_THROW_ON_ERROR);
+    $group['participants'][] = ['name' => 'Another attendee', 'email' => 'other@booking-http.example.test'];
+    $order = bookingHttpRequest($client, 'orders', $csrf, json_encode($group, JSON_THROW_ON_ERROR), ['HTTP_IDEMPOTENCY_KEY' => 'catalog-fill']);
+    expect($order->getStatusCode())->toBe(201);
+    $full = $list();
+    expect($full['items'][0]['availability']['eventId'])->toBe($second)->and($full['nextCursor'])->toBeNull();
+    time_nanosleep(5, 0);
+    $poll = $get($availabilityPath);
+    expect($poll)->toMatchArray(['registrationState' => 'soldOut', 'remainingPlaces' => 0])
+        ->and(new DateTimeImmutable($poll['serverNow']) >= new DateTimeImmutable($before['serverNow'])->modify('+5 seconds'))->toBeTrue();
+
+    $items[2]['capacity'] = 1;
+    $apply($items);
+    expect($get($availabilityPath))->toMatchArray(['registrationState' => 'soldOut', 'remainingPlaces' => 0])
+        ->and($db->fetchOne("SELECT count(*) FROM booking_registration WHERE event_id=? AND status='held'", [Fixture::EVENT]))->toBe(2);
+});
+
+it('serves the accepted list and admits known sales after API restart while CMS remains unreachable', function (): void {
+    self::createClient();
+    $db = self::getContainer()->get(Connection::class);
+    seedBookingHttp($db, true);
+    $generation = self::getContainer()->get(EventConditionsProvider::class)->known(Fixture::EVENT)->generation;
+    $db->executeStatement("UPDATE content_sync_state SET last_success_at = statement_timestamp() - INTERVAL '2 days' WHERE id=1");
+    self::ensureKernelShutdown();
+    $client = self::createClient();
+    $db = self::getContainer()->get(Connection::class);
+    $consumer = new SnapshotConsumer(HttpClient::create(), new SnapshotSchema('https://cms.example.test'),
+        'test-read-key', origin: 'https://127.0.0.1:1');
+    expect((new ContentSynchronizer($db, $consumer, new SnapshotStore($db)))->once())->toBe('upstream_unavailable');
+    $base = 'https://api.eventhub.example.test/api/events';
+    $client->request('GET', $base.'?locale=en');
+    $list = $client->getResponse();
+    expect($list->getStatusCode())->toBe(200)
+        ->and(json_decode($list->getContent(), true, flags: JSON_THROW_ON_ERROR)['items'][0]['title'])->toBe('Title');
+    $client->request('GET', $base.'/00000000-0000-4000-8000-000000000099?locale=en');
+    expect($client->getResponse()->getStatusCode())->toBe(404);
+    $csrf = bookingHttpLogin($client, 'original fixture password');
+    $order = bookingHttpRequest($client, 'orders', $csrf, bookingHttpBody(), ['HTTP_IDEMPOTENCY_KEY' => 'catalog-stale-admit']);
+    expect($order->getStatusCode())->toBe(201);
+    $id = json_decode($order->getContent(), true, flags: JSON_THROW_ON_ERROR)['orderId'];
+    expect($db->fetchOne('SELECT content_generation FROM booking_order WHERE id=?', [$id]))->toBe($generation);
 });
 
 it('shares booking admission between independent API processes without blocking distinct accounts on the same NAT', function (): void {

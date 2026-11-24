@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Module\Catalog\Controller;
 
 use App\Module\Catalog\Service\CatalogEventView;
+use App\Module\Catalog\Service\CatalogQuery;
 use App\Module\Content\GenerationChanged;
+use App\Module\Content\SyncFailure;
 use App\Module\Content\UnknownEvent;
 use App\Module\Identity\AccountPrincipal;
 use App\Shared\Http\ProblemHttpException;
@@ -19,8 +21,26 @@ use Symfony\Component\Routing\Attribute\Route;
 #[AsController]
 final readonly class CatalogEventController
 {
-    public function __construct(private Security $security, private CatalogEventView $events)
+    public function __construct(private Security $security, private CatalogEventView $events, private CatalogQuery $query)
     {
+    }
+
+    #[Route('/api/events', name: 'listCatalogEvents', methods: ['GET'])]
+    public function list(Request $request): JsonResponse
+    {
+        $query = $this->query->parse($request->server->getString('QUERY_STRING'));
+        try {
+            $page = $this->events->page($query['filters'], $query['limit'], $query['after'], $query['generation']);
+        } catch (GenerationChanged) {
+            throw new ProblemHttpException(409, 'CATALOG_GENERATION_CHANGED');
+        } catch (DriverException|SyncFailure|\JsonException|\UnexpectedValueException) {
+            throw new ProblemHttpException(503, 'CATALOG_UNAVAILABLE');
+        }
+
+        return new JsonResponse([
+            'items' => $page['items'],
+            'nextCursor' => $this->query->continuation($query['scope'], $page['generation'], $page['nextAfter']),
+        ], headers: ['Cache-Control' => 'no-store']);
     }
 
     #[Route('/api/events/{eventId}', name: 'getCatalogEvent', defaults: ['_identity_current' => true], methods: ['GET'])]

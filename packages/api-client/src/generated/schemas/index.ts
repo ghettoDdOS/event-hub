@@ -169,6 +169,26 @@ export {
   getLivenessStatusDefaultSchema,
 } from "./getLivenessSchema";
 export {
+  getOperationDiagnosticsErrorSchema,
+  getOperationDiagnosticsPathOperationIdSchema,
+  getOperationDiagnosticsPathSchema,
+  getOperationDiagnosticsResponseSchema,
+  getOperationDiagnosticsStatus200HeadersSchema,
+  getOperationDiagnosticsStatus200Schema,
+  getOperationDiagnosticsStatus400HeadersSchema,
+  getOperationDiagnosticsStatus400Schema,
+  getOperationDiagnosticsStatus401HeadersSchema,
+  getOperationDiagnosticsStatus401Schema,
+  getOperationDiagnosticsStatus403HeadersSchema,
+  getOperationDiagnosticsStatus403Schema,
+  getOperationDiagnosticsStatus404HeadersSchema,
+  getOperationDiagnosticsStatus404Schema,
+  getOperationDiagnosticsStatus503HeadersSchema,
+  getOperationDiagnosticsStatus503Schema,
+  getOperationDiagnosticsStatusDefaultHeadersSchema,
+  getOperationDiagnosticsStatusDefaultSchema,
+} from "./getOperationDiagnosticsSchema";
+export {
   getOrderPaymentErrorSchema,
   getOrderPaymentPathOrderIdSchema,
   getOrderPaymentPathSchema,
@@ -331,6 +351,8 @@ export { moneySchema } from "./moneySchema";
 export { newPasswordSchema } from "./newPasswordSchema";
 export { notificationLocaleSchema } from "./notificationLocaleSchema";
 export { notificationSchema } from "./notificationSchema";
+export { operationDiagnosticCodeSchema } from "./operationDiagnosticCodeSchema";
+export { operationDiagnosticsSchema } from "./operationDiagnosticsSchema";
 export { orderPaymentStatusSchema } from "./orderPaymentStatusSchema";
 export { organizerIdSchema } from "./organizerIdSchema";
 export { organizerSchema } from "./organizerSchema";

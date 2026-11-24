@@ -7,6 +7,7 @@ import type {
   BookingOrder,
   BookingOrderInput,
   CsrfContext,
+  OperationDiagnostics,
 } from "@eventhub/api-client/types";
 
 const browser: EventHubClient = createBrowserClient({ baseURL: "https://api.example.test" });
@@ -27,4 +28,5 @@ const booked: Promise<BookingAcceptance> = browser.createBookingOrder(input, {
   idempotencyKey: "fixture-intent",
 });
 const order: Promise<BookingOrder> = booked.then(({ orderId }) => server.getBookingOrder(orderId));
-void [readiness, csrf, error, csrfContextSchema, order];
+const operation: Promise<OperationDiagnostics> = server.getOperationDiagnostics(input.eventId);
+void [readiness, csrf, error, csrfContextSchema, order, operation];

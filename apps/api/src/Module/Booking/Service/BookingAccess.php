@@ -66,8 +66,8 @@ final readonly class BookingAccess
         }
 
         $counts = array_fill_keys($eventIds, 0);
-        $rows = $this->db->fetchAllAssociative("SELECT event_id, count(*) AS used FROM public.booking_registration
-            WHERE status IN ('held', 'confirmed') AND event_id IN (".implode(',', array_fill(0, \count($eventIds), '?')).') GROUP BY event_id', $eventIds);
+        $rows = $this->db->fetchAllAssociative('SELECT event_id, used FROM public.booking_active_occupancy
+            WHERE event_id IN ('.implode(',', array_fill(0, \count($eventIds), '?')).')', $eventIds);
         foreach ($rows as $row) {
             if (!\is_string($row['event_id']) || !\is_int($row['used'])) {
                 throw new \UnexpectedValueException('Invalid occupied seat count.');

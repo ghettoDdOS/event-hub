@@ -63,6 +63,8 @@ x-payment-worker-environment: &payment-worker-environment
 x-business-worker: &business-worker
   <<: *api
   environment: *business-worker-environment
+  # The base FPM image stops with SIGQUIT; CLI loops drain on SIGTERM.
+  stop_signal: SIGTERM
 
 services:
   postgres:
@@ -105,6 +107,7 @@ services:
 
   worker:
     <<: *api
+    stop_signal: SIGTERM
     command:
       [
         php,

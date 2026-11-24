@@ -39,6 +39,8 @@ use App\Module\Payment\Service\PaymentRefundIntent;
 use App\Module\Payment\Service\ReconcileGatewayEvent;
 use App\Module\Payment\Service\RefundPayment;
 use App\Tests\Support\BackgroundProbe;
+use App\Tests\Support\BookingSnapshotRace;
+use App\Tests\Support\ContentHandoffFixture;
 use App\Tests\Support\ContentSnapshotFixture as Fixture;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
@@ -1386,6 +1388,54 @@ it('accepts exactly one complete group under an actual PostgreSQL race without e
 })->with([
     'last two seats' => [2, 'other@example.test', 'INSUFFICIENT_CAPACITY'],
     'same canonical email' => [4, 'pAT@BOOKING.example.test', 'ATTENDEE_ALREADY_REGISTERED'],
+]);
+
+it('serializes actual Booking writes and snapshot applies under either lock order', function (bool $applyFirst, string $change, string $rejection): void {
+    $db = self::getContainer()->get(Connection::class);
+    expect(ContentHandoffFixture::apply($db))->toBe('applied');
+    $owner = createBookingOwner($db);
+    $service = self::getContainer()->get(CreateBooking::class);
+    $oldInput = bookingInput(['confirmedPriceMinor' => 19900]);
+    $old = $service->place($owner, $oldInput, 'race-original');
+    $input = bookingInput(['confirmedPriceMinor' => 19900, 'participants' => [
+        ['name' => 'New colleague', 'email' => 'snapshot-race@example.test'],
+    ]]);
+    $key = 'snapshot-race';
+
+    $report = BookingSnapshotRace::run($db, $owner->id, Fixture::EVENT, ContentHandoffFixture::SECOND_EVENT,
+        $applyFirst, $input, $key, 'fixture-'.$change);
+
+    expect($report['sync'])->toBe('applied')
+        ->and($db->fetchOne('SELECT generation FROM content_sync_state WHERE id=1'))->toBe(2)
+        ->and($service->place($owner, $oldInput, 'race-original'))->toBe($old);
+    if ($applyFirst) {
+        expect($report['booking'])->toBe(['code' => $rejection]);
+    } else {
+        expect($report['booking']['state']['status'])->toBe('held')
+            ->and($report['booking']['price'])->toBe(['unitPriceMinor' => 19900, 'totalMinor' => 19900, 'currency' => 'RUB'])
+            ->and($service->place($owner, $input, $key))->toBe($report['booking']);
+    }
+    $newInput = array_replace($input, ['participants' => [['name' => 'Later', 'email' => 'after-snapshot@example.test']]]);
+    expect(fn () => $service->place($owner, $newInput, 'after-snapshot'))->toThrow(BookingRejected::class, $rejection)
+        ->and($db->fetchOne("SELECT count(*) FROM command_receipt WHERE actor_id=? AND operation='booking.create'", [$owner->id]))->toBe($applyFirst ? 1 : 2)
+        ->and($db->fetchOne('SELECT used FROM booking_active_occupancy WHERE event_id=?', [Fixture::EVENT]))->toBe($applyFirst ? 3 : 4)
+        ->and($db->fetchAllAssociative(<<<'SQL'
+            SELECT o.content_generation, o.unit_price_minor, p.start_generation, p.end_generation, count(*) AS seats
+            FROM booking_registration r
+            JOIN booking_order o ON o.id=r.order_id
+            JOIN booking_registration_period p ON p.registration_id=r.id
+            WHERE r.event_id=? AND r.status='held'
+            GROUP BY o.content_generation,o.unit_price_minor,p.start_generation,p.end_generation
+            SQL, [Fixture::EVENT]))->toBe([
+            ['content_generation' => 1, 'unit_price_minor' => 19900, 'start_generation' => 1, 'end_generation' => null, 'seats' => $applyFirst ? 3 : 4],
+        ]);
+})->with([
+    'price/apply first' => [true, 'price', 'PRICE_CHANGED'],
+    'price/booking first' => [false, 'price', 'PRICE_CHANGED'],
+    'publication/apply first' => [true, 'publication', 'BOOKING_CLOSED'],
+    'publication/booking first' => [false, 'publication', 'BOOKING_CLOSED'],
+    'capacity/apply first' => [true, 'capacity', 'INSUFFICIENT_CAPACITY'],
+    'capacity/booking first' => [false, 'capacity', 'INSUFFICIENT_CAPACITY'],
 ]);
 
 it('fails a bounded event lock wait without consuming the key or changing an active group', function (): void {

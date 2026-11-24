@@ -176,6 +176,26 @@ export type {
   GetLivenessStatusDefaultHeaders,
 } from "./GetLiveness";
 export type {
+  GetOperationDiagnosticsOptions,
+  GetOperationDiagnosticsPath,
+  GetOperationDiagnosticsResponse,
+  GetOperationDiagnosticsResponses,
+  GetOperationDiagnosticsStatus200,
+  GetOperationDiagnosticsStatus200Headers,
+  GetOperationDiagnosticsStatus400,
+  GetOperationDiagnosticsStatus400Headers,
+  GetOperationDiagnosticsStatus401,
+  GetOperationDiagnosticsStatus401Headers,
+  GetOperationDiagnosticsStatus403,
+  GetOperationDiagnosticsStatus403Headers,
+  GetOperationDiagnosticsStatus404,
+  GetOperationDiagnosticsStatus404Headers,
+  GetOperationDiagnosticsStatus503,
+  GetOperationDiagnosticsStatus503Headers,
+  GetOperationDiagnosticsStatusDefault,
+  GetOperationDiagnosticsStatusDefaultHeaders,
+} from "./GetOperationDiagnostics";
+export type {
   GetOrderPaymentOptions,
   GetOrderPaymentPath,
   GetOrderPaymentResponse,
@@ -325,6 +345,14 @@ export type { Money } from "./Money";
 export type { NewPassword } from "./NewPassword";
 export type { Notification, NotificationEventEnumKey } from "./Notification";
 export type { NotificationLocaleKey } from "./NotificationLocale";
+export type { OperationDiagnosticCodeKey } from "./OperationDiagnosticCode";
+export type {
+  OperationDiagnostics,
+  OperationDiagnosticsHistoryModeEnumKey,
+  OperationDiagnosticsHistoryStageEnumKey,
+  OperationDiagnosticsKindEnumKey,
+  OperationDiagnosticsStageEnumKey,
+} from "./OperationDiagnostics";
 export type {
   OrderPaymentStatus,
   OrderPaymentStatusStateStatusEnum2Key,
@@ -534,6 +562,13 @@ export { listCatalogEventsLocale } from "./ListCatalogEvents";
 export { managedAccountRole } from "./ManagedAccountRole";
 export { notificationEventEnum } from "./Notification";
 export { notificationLocale } from "./NotificationLocale";
+export { operationDiagnosticCode } from "./OperationDiagnosticCode";
+export {
+  operationDiagnosticsHistoryModeEnum,
+  operationDiagnosticsHistoryStageEnum,
+  operationDiagnosticsKindEnum,
+  operationDiagnosticsStageEnum,
+} from "./OperationDiagnostics";
 export { orderPaymentStatusStateStatusEnum2 } from "./OrderPaymentStatus";
 export { ownOrderPageItemsPaymentStatusEnum } from "./OwnOrderPage";
 export { ownRegistrationPageItemsRefundStatusEnum } from "./OwnRegistrationPage";
