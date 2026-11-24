@@ -926,6 +926,43 @@ Content перенумерована в `20261123120500` без изменени
 25.09 с; `composer analyse`: **35 файлов**, PASS; `composer format:check`:
 **74 файла /0 fixable**. Соседний worktree и его окружение не изменялись.
 
+## Живая Проверка CMS → IAM (4.4)
+
+Выделенная CMS `eventhub-scaffold-bitrix-cms-content-20261120b`, Bitrix
+`main 26.150.0`, Content `1cb9e4241e933b850791259a5544a25b0121589e`.
+Закрытые маршруты Symfony проверены на API ревизии
+`e9c62e86f4120c50c420ef6d549f3ae65ccca6d9`, с настоящими IAM ролями,
+без прямого чтения таблиц IAM из CMS. Связь через временный ограниченный TCP
+relay с проверкой имени TLS и отдельным доверенным сертификатом в CLI-процессе.
+Запрос без Bearer вернул `401`. CMS использовала штатный `OrganizerDirectory`
+с дочерним HTTP worker и `AdminPage::submit` в Bitrix CLI с настоящими
+CMS-аккаунтом и БД. Это не проверка реального IAM через browser/FPM.
+
+- **Действующая роль:** поиск нашёл тестового организатора, проверка ID
+  вернула `200`. Штатные привязка и назначение прошли, организатор увеличил
+  вместимость `eh-demo-paid` с 50 до 51.
+- **Отзыв роли:** проверка вернула `404`, поиск перестал возвращать
+  организатора. CMS сохранила привязку и назначение, но отклонила текущую
+  проверку роли и действие, совмещавшее изменение вместимости и скрытие.
+  Вместимость осталась 51, мероприятие осталось опубликованным. После
+  возврата роли проверка вернула `200`, действие снова разрешено.
+- **Недоступность IAM:** первый прогон получил `503`, но не дошёл до действия
+  в CMS и не засчитан. В повторе CMS загрузилась и авторизовала тестового
+  организатора до окна недоступности справочника. При живом `503` CMS
+  отклонила и проверку, и изменение мероприятия; вместимость и статус не
+  изменились. После восстановления справочника подтверждены `200` и разрешение
+  штатного действия.
+- **Очистка:** восстановлены исходные UUID, вместимость 50 и пустое
+  назначение. Временный CMS-аккаунт и его привязка удалены. Удалены relay,
+  файлы сценария и временные копии публичного сертификата. Обычный запуск
+  в CMS-контейнере не получил адрес временного relay или непустой ключ
+  справочника. `content-ready` прошёл, сохранены 5 инфоблоков и 12 демозаписей,
+  включая 6 мероприятий. SHA-256 `.access.php` совпадает с исходным
+  `42887787c40274ebdcc257a5ccfd00cbb57e40ebdf1b24c0d9b7a161bcdddc32`.
+
+4.4 закрыта. Не проверены обратное обращение Symfony к актуальным назначениям
+CMS из кабинета организатора, конкуренция с настоящими заказами и путь через Web.
+
 ## Traceability И Незавершённая Приёмка
 
 Пути tests ниже относительны `apps/cms/tests/`, строки с `API` относятся к
@@ -939,23 +976,23 @@ Content перенумерована в `20261123120500` без изменени
 [preflight reuse](../../../apps/cms/tests/Integration/OrganizerAssignmentsTest.php) и
 [права/rollback](../../../apps/cms/tests/Integration/OrganizerPermissionsTest.php).
 
-| Требование                                                    | Реальные проверки                                                                                                                                                          | Граница                                                       |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Пять сущностей, связи, миграции и demo                        | Integration/ContentMigrationTest.php, ContentDemoTest.php                                                                                                                  | CMS; demo не создаёт IAM accounts                             |
-| UUID, RU/EN, native copy                                      | Integration/ContentIdentityTest.php, OrganizerAdminHttpTest.php; Chromium gates                                                                                            | Native CMS, не сайт                                           |
-| Публикация и полнота переводов                                | Integration/ContentValidationTest.php, ContentProtectionTest.php                                                                                                           | Сохраняется полнота hidden/archive                            |
-| Время и смена пояса                                           | Unit/EventTimeTest.php, Integration/ContentTimeTest.php; time browser gate                                                                                                 | UTC не зависит от browser timezone                            |
-| Безопасный текст и media                                      | Integration/ContentSafetyTest.php, ContentSnapshotTest.php                                                                                                                 | Native upload и export проверяются раздельно                  |
-| Роли, привязки и текущий отзыв                                | Integration/OrganizerDirectoryTest.php, OrganizerAssignmentsTest.php, OrganizerPermissionsTest.php, OrganizerAdminHttpTest.php                                             | IAM counterpart только HTTPS fixture; 4.4 открыта             |
-| Необратимая защита и lifecycle                                | Integration/ContentProtectionTest.php, ContentLockTest.php, ContentConcurrencyTest.php, ModuleLifecycleTest.php, ModulePermissionsTest.php                                 | Настоящие публикации и межпроцессные гонки CMS, не booking    |
-| Закрытый API, immutable snapshots, TTL, checksum и кеш        | Unit/ServiceApiTest.php, Integration/ServiceHttpTest.php, ContentSnapshotTest.php, ContentSnapshotCacheTest.php, CurrentAssignmentsTest.php; Acceptance/ServiceFpmTest.php | Producer CMS, не применение Symfony                           |
-| Readiness и сохранность runtime                               | Runtime/ContentReadinessTest.php, BootstrapTest.php, HttpTest.php; отдельный restoration probe                                                                             | Тестовый runtime; новый restore не выполнялся                 |
-| Durable read-модель и migration rollback                      | API Integration/ContentMigrationTest.php, ContentReadModelTest.php, ContentSyncTest.php                                                                                    | Собственная PostgreSQL; без ручного CRUD                      |
-| Ограниченное чтение принятого контента                        | API Integration/ContentReadProviderTest.php                                                                                                                                | Внутреннее чтение; без HTTP и проверки прав Catalog           |
-| Consumer, sync, deadline, TLS и восстановление                | API Unit/ContentConsumerTest.php, Integration/ContentSyncTest.php, ContentTransportTest.php, ContentDiagnosticsTest.php                                                    | Настоящий HTTPS fixture, не CMS/Web                           |
-| Lock условий и атомарные намерения переноса                   | API Integration/ContentConditionsTest.php, ContentOutboxTest.php; Unit/KnownConditionsTest.php                                                                             | Два процесса/SQL commit/crash; настоящий Booking ещё не готов |
-| Повторяемое чтение журнала переносов                          | API Integration/RescheduleIntentReaderTest.php                                                                                                                             | Не импорт, доставка или UI-уведомления                        |
-| Реальные роли/места/заказы и CMS → Symfony → Web за 30 секунд | Реальной интеграционной проверки нет                                                                                                                                       | 7.1/7.2 открыты                                               |
+| Требование                                                 | Реальные проверки                                                                                                                                                               | Граница                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Пять сущностей, связи, миграции и demo                     | Integration/ContentMigrationTest.php, ContentDemoTest.php                                                                                                                       | CMS; demo не создаёт IAM accounts                             |
+| UUID, RU/EN, native copy                                   | Integration/ContentIdentityTest.php, OrganizerAdminHttpTest.php; Chromium gates                                                                                                 | Native CMS, не сайт                                           |
+| Публикация и полнота переводов                             | Integration/ContentValidationTest.php, ContentProtectionTest.php                                                                                                                | Сохраняется полнота hidden/archive                            |
+| Время и смена пояса                                        | Unit/EventTimeTest.php, Integration/ContentTimeTest.php; time browser gate                                                                                                      | UTC не зависит от browser timezone                            |
+| Безопасный текст и media                                   | Integration/ContentSafetyTest.php, ContentSnapshotTest.php                                                                                                                      | Native upload и export проверяются раздельно                  |
+| Роли, привязки и текущий отзыв                             | Integration/OrganizerDirectoryTest.php, OrganizerAssignmentsTest.php, OrganizerPermissionsTest.php, OrganizerAdminHttpTest.php; [живой прогон 4.4](#живая-проверка-cms--iam-44) | CMS → IAM; browser suite использует fixture                   |
+| Необратимая защита и lifecycle                             | Integration/ContentProtectionTest.php, ContentLockTest.php, ContentConcurrencyTest.php, ModuleLifecycleTest.php, ModulePermissionsTest.php                                      | Настоящие публикации и межпроцессные гонки CMS, не booking    |
+| Закрытый API, immutable snapshots, TTL, checksum и кеш     | Unit/ServiceApiTest.php, Integration/ServiceHttpTest.php, ContentSnapshotTest.php, ContentSnapshotCacheTest.php, CurrentAssignmentsTest.php; Acceptance/ServiceFpmTest.php      | Producer CMS, не применение Symfony                           |
+| Readiness и сохранность runtime                            | Runtime/ContentReadinessTest.php, BootstrapTest.php, HttpTest.php; отдельный restoration probe                                                                                  | Тестовый runtime; новый restore не выполнялся                 |
+| Durable read-модель и migration rollback                   | API Integration/ContentMigrationTest.php, ContentReadModelTest.php, ContentSyncTest.php                                                                                         | Собственная PostgreSQL; без ручного CRUD                      |
+| Ограниченное чтение принятого контента                     | API Integration/ContentReadProviderTest.php                                                                                                                                     | Внутреннее чтение; без HTTP и проверки прав Catalog           |
+| Consumer, sync, deadline, TLS и восстановление             | API Unit/ContentConsumerTest.php, Integration/ContentSyncTest.php, ContentTransportTest.php, ContentDiagnosticsTest.php                                                         | Настоящий HTTPS fixture, не CMS/Web                           |
+| Lock условий и атомарные намерения переноса                | API Integration/ContentConditionsTest.php, ContentOutboxTest.php; Unit/KnownConditionsTest.php                                                                                  | Два процесса/SQL commit/crash; настоящий Booking ещё не готов |
+| Повторяемое чтение журнала переносов                       | API Integration/RescheduleIntentReaderTest.php                                                                                                                                  | Не импорт, доставка или UI-уведомления                        |
+| Кабинеты, места, заказы и CMS → Symfony → Web за 30 секунд | Сквозные сценарии не проверены                                                                                                                                                  | 7.1/7.2 открыты                                               |
 
 README CMS обновлён для adapter/UI и безопасного обновления/отката с сохранением
 UUID, markers и точной цены. Удалены устаревшие формулировки, будто producer
@@ -965,10 +1002,11 @@ CMS и API повторно проверены по 7.3 в собственны�
 
 ## Оставшиеся Ограничения
 
-CMS endpoints и API синхронизация проверены раздельно указанными suites, но IAM
-и бизнес-потребители не готовы. Реальная интеграция ролей, заказов, мест,
-доставки outbox и CMS → Symfony → Web не проверена;
-обновление за 30 секунд не доказано. Root full check не выполнялся.
+CMS → IAM проверена в 4.4. Для 7.1 остаются чтение актуального назначения из
+CMS реальным кабинетом, доступ администратора при сбое, конкуренция условий
+с оформлением и сохранность принятых заказов. Для 7.2 остаётся сквозной
+CMS → Symfony → Web, включая видимость обновлений за 30 секунд. Доставка
+уведомлений из outbox отдельно не проверялась. Root full check не выполнялся.
 
 Разрешение на отдельный API runtime получено 23 ноября. Существующий CMS
 runtime снова запущен; его исходный private env отсутствует. Новый restore
@@ -979,5 +1017,4 @@ Consumer имеет общий byte/deadline budget, но измеренный �
 ACL изменялся только временно по согласованному сценарию и восстановлен точно.
 Штатный Sprint installer добавил перечисленные пять файлов в собственном runtime;
 прочие proprietary core, generated settings и чужие окружения не менялись.
-Reset/restore/принятие лицензии в этой части работы не выполнялись.
-Коммитов и push нет.
+Reset/restore/принятие лицензии в этой части работы не выполнялись. Push не выполнялся.
