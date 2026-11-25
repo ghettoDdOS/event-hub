@@ -28,7 +28,10 @@ pre-commit:
       priority: 2
     lint:
       glob: "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
-      exclude: "oxlint.config.ts"
+      exclude:
+        - "oxlint.config.ts"
+        - ".agents/**"
+        - ".codex/**"
       run: bun run lint -- -- {staged_files}
       priority: 2
     lint-config:
