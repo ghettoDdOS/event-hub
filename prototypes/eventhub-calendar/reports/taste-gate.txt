@@ -1,0 +1,2 @@
+gate: no build is active in /home/user/orca/workspaces/event-hub/eventhub-web-catalog/prototypes/eventhub-calendar (no .taste-skill/build.json); begin one with: node "/home/user/orca/workspaces/event-hub/eventhub-web-catalog/.agents/skills/design-taste-frontend/scripts/gate.mjs" --start index.html
+GATE: OFF (no build active)

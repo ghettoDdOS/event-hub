@@ -1,0 +1,81 @@
+
+1440x900  lines x 128 and 1312, nav 0px, one screen 900px
+  hero 672 tall; h1 115.2px/0.86, 3 lines, 466x297 at 128,190; lead -; buttons -; visual -
+  section section.edition-hero section.edition-hero "EventHub / 12 to  y    68  h   672  content 602
+  spill            section.edition-hero div.edition-hero-visual "EH / 26": x 664.7 to 1328.2, the page runs 128 to 1312
+  edge-left        #edition-results p "6 событий": starts at x 1235.7; the lines are 128 and the column starts
+  edge-left        #edition-results h3 "LLM в продакшене": starts at x 586.1; the lines are 128 and the column starts
+  edge-left        #edition-results p "Разберём, как выбрать модель, пр": starts at x 586.1; the lines are 128 and the column starts
+  edge-left        #edition-results h3 "Трассировка под нагрузкой": starts at x 932.3; the lines are 128 and the column starts
+  edge-left        #edition-results p "Проследим один запрос через неск": starts at x 932.3; the lines are 128 and the column starts
+  edge-left        #edition-results h3 "ИИ-агенты в работе команд": starts at x 530.1; the lines are 128 and the column starts
+  edge-left        #edition-results p "Обсудим, какие операции можно по": starts at x 530.1; the lines are 128 and the column starts
+  edge-left        #edition-results h3 "Семантический поиск": starts at x 932.3; the lines are 128 and the column starts
+  edge-left        #edition-results p "Построим поиск по смыслу на набо": starts at x 932.3; the lines are 128 and the column starts
+  edge-left        footer.site-footer span "Демонстрационные события": starts at x 1124.9; the lines are 128 and the column starts
+  screen-short     section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: 672px tall; one screen under the nav is 900px
+  hero-fold        section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: starts at y 68, not under the nav
+  hero-fold        section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: ends at y 740, above the fold (900)
+
+1024x768  lines x 32 and 992, nav 0px, one screen 768px
+  hero 672 tall; h1 81.92px/0.86, 3 lines, 382x211 at 32,233; lead -; buttons -; visual -
+  section section.edition-hero section.edition-hero "EventHub / 12 to  y    68  h   672  content 563
+  spill            section.edition-hero div.edition-hero-visual "EH / 26": x 461.4 to 1005.9, the page runs 32 to 992
+  edge-left        #edition-results p "6 событий": starts at x 915.7; the lines are 32 and the column starts
+  edge-left        #edition-results h3 "LLM в продакшене": starts at x 404.2; the lines are 32 and the column starts
+  edge-left        #edition-results p "Разберём, как выбрать модель, пр": starts at x 404.2; the lines are 32 and the column starts
+  edge-left        #edition-results h3 "Трассировка под нагрузкой": starts at x 686.9; the lines are 32 and the column starts
+  edge-left        #edition-results p "Проследим один запрос через неск": starts at x 686.9; the lines are 32 and the column starts
+  edge-left        #edition-results h3 "ИИ-агенты в работе команд": starts at x 359.5; the lines are 32 and the column starts
+  edge-left        #edition-results h3 "Семантический поиск": starts at x 686.9; the lines are 32 and the column starts
+  edge-left        #edition-results p "Построим поиск по смыслу на набо": starts at x 686.9; the lines are 32 and the column starts
+  edge-left        footer.site-footer span "Демонстрационные события": starts at x 804.9; the lines are 32 and the column starts
+  screen-short     section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: 672px tall; one screen under the nav is 768px
+  hero-fold        section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: starts at y 68, not under the nav
+  hero-fold        section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: ends at y 740, above the fold (768)
+
+820x1180  lines x 24 and 796, nav 0px, one screen 1180px
+  hero 568 tall; h1 65.6px/0.86, 3 lines, 325x169 at 24,202; lead -; buttons -; visual -
+  section section.edition-hero section.edition-hero "EventHub / 12 to  y    68  h   568  content 507
+  spill            section.edition-hero div.edition-hero-visual "EH / 26": x 384.4 to 810, the page runs 24 to 796
+  edge-left        #edition-results p "6 событий": starts at x 719.7; the lines are 24 and the column starts
+  edge-left        #edition-results h3 "Модели на устройстве": starts at x 421.2; the lines are 24 and the column starts
+  edge-left        #edition-results p "Запустим компактную модель локал": starts at x 421.2; the lines are 24 and the column starts
+  edge-left        #edition-results h3 "Семантический поиск": starts at x 421.2; the lines are 24 and the column starts
+  edge-left        #edition-results p "Построим поиск по смыслу на набо": starts at x 421.2; the lines are 24 and the column starts
+  edge-left        footer.site-footer span "Демонстрационные события": starts at x 608.9; the lines are 24 and the column starts
+  screen-short     section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: 568px tall; one screen under the nav is 1180px
+  hero-fold        section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: starts at y 68, not under the nav
+  hero-fold        section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: ends at y 636, above the fold (1180)
+
+768x1024  lines x 24 and 744, nav 0px, one screen 1024px
+  hero 568 tall; h1 61.44px/0.86, 3 lines, 303x158 at 24,208; lead -; buttons -; visual -
+  section section.edition-hero section.edition-hero "EventHub / 12 to  y    68  h   568  content 506
+  spill            section.edition-hero div.edition-hero-visual "EH / 26": x 359.3 to 758.1, the page runs 24 to 744
+  edge-left        #edition-results p "6 событий": starts at x 667.7; the lines are 24 and the column starts
+  edge-left        #edition-results h3 "LLM в продакшене": starts at x 446.5; the lines are 24 and the column starts
+  edge-left        #edition-results p "Разберём, как выбрать модель, пр": starts at x 446.5; the lines are 24 and the column starts
+  edge-left        #edition-results h3 "Модели на устройстве": starts at x 395.2; the lines are 24 and the column starts
+  edge-left        #edition-results p "Запустим компактную модель локал": starts at x 395.2; the lines are 24 and the column starts
+  edge-left        #edition-results h3 "Семантический поиск": starts at x 395.2; the lines are 24 and the column starts
+  edge-left        #edition-results p "Построим поиск по смыслу на набо": starts at x 395.2; the lines are 24 and the column starts
+  edge-left        footer.site-footer span "Демонстрационные события": starts at x 556.9; the lines are 24 and the column starts
+  screen-short     section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: 568px tall; one screen under the nav is 1024px
+  hero-fold        section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: starts at y 68, not under the nav
+  hero-fold        section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: ends at y 636, above the fold (1024)
+
+390x844  lines x 16 and 374, nav 0px, one screen 844px
+  hero 798 tall; h1 62.4px/0.86, 3 lines, 271x161 at 16,139; lead -; buttons -; visual -
+  section section.edition-hero section.edition-hero "EventHub / 12 to  y    58  h   798  content 742
+  edge-left        footer.site-footer span "Демонстрационные события": starts at x 186.9; the lines are 16 and the column starts
+  screen-short     section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: 798px tall; one screen under the nav is 844px
+  hero-fold        section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: starts at y 58, not under the nav
+  hero-fold        section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: ends at y 856, past the fold (844): 0.95 screens tall
+
+320x740  lines x 16 and 304, nav 0px, one screen 740px
+  hero 719 tall; h1 52.8px/0.86, 3 lines, 230x136 at 16,139; lead -; buttons -; visual -
+  section section.edition-hero section.edition-hero "EventHub / 12 to  y    58  h   719  content 664
+  edge-left        footer.site-footer span "Демонстрационные события": starts at x 116.9; the lines are 16 and the column starts
+  screen-short     section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: 719px tall; one screen under the nav is 740px
+  hero-fold        section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: starts at y 58, not under the nav
+  hero-fold        section.edition-hero section.edition-hero "EventHub / 12 to 19.12.2026: ends at y 777, past the fold (740): 0.97 screens tall

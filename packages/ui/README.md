@@ -1,8 +1,9 @@
 # Shared UI
 
 Source package на React 19, Tailwind 4 и shadcn `base-nova` (Base UI).
-Button/Input/Field/Dialog получены официальным shadcn CLI; Label/Separator —
-необходимые внутренние компоненты. React/ReactDOM — peer dependencies.
+Button/Input/Field/Dialog получены официальным shadcn CLI. Select/Checkbox,
+Badge и Empty адаптированы из реестра `base-nova`. Label/Separator используются
+внутри кита. React/ReactDOM — peer dependencies.
 Отдельной сборки пакета нет; приложение обрабатывает TSX и Tailwind.
 
 ```tsx
@@ -32,9 +33,9 @@ Dialog требует DialogTitle; custom trigger/close компонуются �
 Для перевода встроенной кнопки Close передайте `showCloseButton={false}` и
 свой DialogClose. Focus trap, Escape и возврат фокуса обеспечивает Base UI.
 
-Публичные subpaths: `/button`, `/input`, `/field`, `/dialog`, `/cn`, `/styles.css`.
-Компоненты имеют `use client`; `cn` и CSS доступны отдельно. Внутреннего barrel
-и wildcard exports нет. Семантические переменные определены в styles;
+Публичные subpaths перечислены в `package.json`. Интерактивные компоненты имеют
+`use client`; `cn` и CSS доступны отдельно. Внутреннего barrel и wildcard exports
+нет. Семантические переменные определены в styles;
 Tailwind явно сканирует workspace components через `@source`.
 
 Запуск тестов и каталога описан в [README каталога](../../apps/docs-ui/README.md).

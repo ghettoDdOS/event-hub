@@ -10,6 +10,10 @@
     "./input": "./src/components/input.tsx",
     "./field": "./src/components/field.tsx",
     "./dialog": "./src/components/dialog.tsx",
+    "./select": "./src/components/select.tsx",
+    "./checkbox": "./src/components/checkbox.tsx",
+    "./badge": "./src/components/badge.tsx",
+    "./empty": "./src/components/empty.tsx",
     "./cn": "./src/lib/utils.ts",
     "./styles.css": "./src/styles/globals.css"
   },

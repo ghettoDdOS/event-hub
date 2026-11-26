@@ -6,8 +6,8 @@ React/ReactDOM остаются peer dependencies.
 
 ## Границы
 
-- Публичные subpaths: `/button`, `/input`, `/field`, `/dialog`, `/cn`, `/styles.css`.
-  Сохраняй явные exports; не добавляй wildcard/barrel, смешивающий все компоненты.
+- Публичные subpaths перечислены в `package.json`. Сохраняй явные exports;
+  не добавляй wildcard/barrel, смешивающий все компоненты.
 - `src/components/` — primitives, `src/lib/utils.ts` — `cn`,
   `src/styles/globals.css` — semantic tokens и Tailwind sources.
 - Здесь нет Next.js, next-intl, API client или form library.

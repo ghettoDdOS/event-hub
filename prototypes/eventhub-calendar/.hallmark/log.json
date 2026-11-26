@@ -1,0 +1,20 @@
+[
+  {
+    "scope": "app",
+    "shape": "app screen",
+    "theme": "Cobalt (adapted)",
+    "axes": "light, technical print, compact agenda",
+    "entry": "calendar and event detail",
+    "fingerprint": "circuit print, date ledger, programme",
+    "nav": "wordmark, locale, preview",
+    "footer": "demo label",
+    "imagery": "original geometric raster print",
+    "photos": [],
+    "sections": ["poster", "filters", "date groups", "facts", "event programme"],
+    "signature": "printed date ledger",
+    "waived": [],
+    "prompt": "EventHub technology calendar prototype, selected agenda layout, shadcn/Base UI and keyboard",
+    "date": "2026-11-25",
+    "mode": "build"
+  }
+]

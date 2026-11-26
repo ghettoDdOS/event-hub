@@ -1,0 +1,7 @@
+[
+  {
+    "check": "37",
+    "target": "tokens.css",
+    "reason": "The preview intentionally contains three selectable display-font themes; each rendered screen uses one display face, not all three at once."
+  }
+]

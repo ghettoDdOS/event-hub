@@ -1,0 +1,81 @@
+@font-face {
+  font-family: Unbounded;
+  src: url("/fonts/unbounded-latin.woff2") format("woff2");
+  font-weight: 650;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: Unbounded;
+  src: url("/fonts/unbounded-cyrillic.woff2") format("woff2");
+  font-weight: 650;
+  font-display: swap;
+  unicode-range: U+0400-045F;
+}
+
+@font-face {
+  font-family: "Dela Gothic One";
+  src: url("/fonts/dela-gothic-one-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Dela Gothic One";
+  src: url("/fonts/dela-gothic-one-cyrillic.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0400-045F;
+}
+
+@font-face {
+  font-family: "Russo One";
+  src: url("/fonts/russo-one-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Russo One";
+  src: url("/fonts/russo-one-cyrillic.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0400-045F;
+}
+
+@font-face {
+  font-family: "Roboto Flex";
+  src: url("/fonts/roboto-flex-latin.woff2") format("woff2");
+  font-weight: 850;
+  font-stretch: 100% 151%;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Roboto Flex";
+  src: url("/fonts/roboto-flex-cyrillic.woff2") format("woff2");
+  font-weight: 850;
+  font-stretch: 100% 151%;
+  font-display: swap;
+  unicode-range: U+0400-045F;
+}
+
+@font-face {
+  font-family: "Days One";
+  src: url("/fonts/days-one-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Days One";
+  src: url("/fonts/days-one-cyrillic.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0400-045F;
+}

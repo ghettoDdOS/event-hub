@@ -1,0 +1,54 @@
+
+perf 127.0.0.1:4328/edition/?event=llm @ 1440px
+  WARN  host CPU load (before/after)               60/4 %         busy host: timing verdicts capped at WARN, rerun when idle
+  FAIL  total transfer                             12243.3 KiB    html 10.3K  css 75.2K  js 11938.7K  font 89.9K  img 118.6K  other 10.7K
+  PASS  requests                                   55             54 by load
+  PASS  images bytes                               118.6 KiB      1 files
+  PASS  largest image                              118.6 KiB      edition-media/cowork-1200.webp
+  FAIL  JS parsed                                  11924.5 KiB    48 files, 11938.7K gz
+  PASS  CSS                                        75.2 KiB       1 files
+  PASS  font families                              1              Roboto Flex
+  PASS  font files                                 2              89.9K
+  PASS  font bytes                                 89.9 KiB       
+  PASS  images without width+height                0              
+  PASS  below-fold images not lazy                 0              
+  PASS  oversized images (natural > 2.2x shown)    0              
+  PASS  WebGL live at load                         0              
+  PASS  WebGL live at bottom                       0              
+  PASS  WebGL peak live                            0              0 contexts made in all
+  PASS  long tasks                                 1              runs 1, , busy host, max 55ms
+  PASS  blocking time                              5 ms           runs 1, , busy host ms; at load 5ms
+  PASS  FCP (CPU, relative)                        528 ms         
+  PASS  LCP (CPU, relative)                        544 ms         section.detail-poster
+  PASS  layout shift                               0.036          at load 0.036
+  PASS  modules loaded, never mounted              0              
+  PASS  broken requests                            0              
+  PASS  page height                                1.1 screens    DOM 104 nodes
+
+perf 127.0.0.1:4328/edition/?event=llm @ 390px
+  WARN  host CPU load (before/after)               60/4 %         busy host: timing verdicts capped at WARN, rerun when idle
+  FAIL  total transfer                             12242.9 KiB    html 10.3K  css 75.2K  js 11938.7K  font 89.9K  img 118.6K  other 10.3K
+  PASS  requests                                   54             53 by load
+  PASS  images bytes                               118.6 KiB      1 files
+  PASS  largest image                              118.6 KiB      edition-media/cowork-1200.webp
+  FAIL  JS parsed                                  11924.5 KiB    48 files, 11938.7K gz
+  PASS  CSS                                        75.2 KiB       1 files
+  PASS  font families                              1              Roboto Flex
+  PASS  font files                                 2              89.9K
+  PASS  font bytes                                 89.9 KiB       
+  PASS  images without width+height                0              
+  PASS  below-fold images not lazy                 0              
+  WARN  oversized images (natural > 2.2x shown)    1              bg cowork-1200.webp 1200px for 390
+  PASS  WebGL live at load                         0              
+  PASS  WebGL live at bottom                       0              
+  PASS  WebGL peak live                            0              0 contexts made in all
+  PASS  long tasks                                 0              runs 1, , busy host, max 0ms
+  PASS  blocking time                              0 ms           runs 1, , busy host ms; at load 0ms
+  PASS  FCP (CPU, relative)                        44 ms          
+  PASS  LCP (CPU, relative)                        64 ms          section.detail-poster
+  PASS  layout shift                               0.000          at load 0.000
+  PASS  modules loaded, never mounted              0              
+  PASS  broken requests                            0              
+  PASS  page height                                1.3 screens    DOM 104 nodes
+
+SUMMARY 127.0.0.1:4328/edition/?event=llm: 4 FAIL, 3 WARN  -> FAIL
