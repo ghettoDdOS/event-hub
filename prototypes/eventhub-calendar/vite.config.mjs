@@ -62,12 +62,7 @@ export default ({ mode }) => ({
     port: 4327,
     strictPort: true,
     fs: {
-      allow: [
-        path("."),
-        path("../eventhub-catalog/events.mjs"),
-        path("../../packages/ui"),
-        path("../../node_modules"),
-      ],
+      allow: [path("."), path("../../packages/ui"), path("../../node_modules")],
     },
   },
   ssr: { noExternal: ["@eventhub/ui"] },

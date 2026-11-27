@@ -1,4 +1,4 @@
-import { cities, events as fixtures, statuses, topics } from "../eventhub-catalog/events.mjs";
+import { cities, events as fixtures, statuses, topics } from "./events.mjs";
 import { calendarPath, fontOptions } from "./themes.mjs";
 
 /**
