@@ -10,7 +10,7 @@ const browser = await chromium.launch({ args: ["--no-proxy-server"] });
 try {
   const context = await browser.newContext({ ignoreHTTPSErrors: true });
   const page = await context.newPage();
-  assert.equal((await page.goto(`${web}/en`))?.status(), 200);
+  assert.equal((await page.goto(`${web}/en/technical`))?.status(), 200);
   const oldToken = await page.evaluate(async (origin) => {
     const response = await fetch(`${origin}/api/csrf`, { credentials: "include" });
     return (await response.json()).token as string;

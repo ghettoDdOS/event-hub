@@ -1,0 +1,65 @@
+
+1440x900  lines x 128 and 1312, nav 0px, one screen 900px
+  hero 246 tall; h1 56px/1.05, 1 lines, 561x59 at 128,113; lead -; buttons -; visual -
+  section section.poster section.poster "Календарь событийМитапы и пра y    68  h   246  content 155
+  edge-left        div.wrap.workspace p "6 событий": starts at x 288.7; the lines are 128 and the column starts
+  edge-left        div.wrap.workspace ul.event-list "11:00LLM в продакшенеМоскваМитап": starts at x 276; the lines are 128 and the column starts
+  edge-left        div.wrap.workspace ul.event-list "12:00Модели на устройствеСанкт-П": starts at x 276; the lines are 128 and the column starts
+  edge-left        div.wrap.workspace ul.event-list "11:30Семантический поискКазаньПр": starts at x 276; the lines are 128 and the column starts
+  edge-left        footer.site-footer span "Демонстрационные события": starts at x 1124.9; the lines are 128 and the column starts
+  screen-short     section.poster section.poster "Календарь событийМитапы и практи": 246px tall; one screen under the nav is 900px
+  hero-fold        section.poster section.poster "Календарь событийМитапы и практи": starts at y 68, not under the nav
+  hero-fold        section.poster section.poster "Календарь событийМитапы и практи": ends at y 314, above the fold (900)
+
+1024x768  lines x 32 and 992, nav 0px, one screen 768px
+  hero 246 tall; h1 56px/1.05, 1 lines, 561x59 at 32,113; lead -; buttons -; visual -
+  section section.poster section.poster "Календарь событийМитапы и пра y    68  h   246  content 155
+  edge-left        div.wrap.workspace ul.event-list "11:00LLM в продакшенеМоскваМитап": starts at x 180; the lines are 32 and the column starts
+  edge-left        div.wrap.workspace ul.event-list "12:00Модели на устройствеСанкт-П": starts at x 180; the lines are 32 and the column starts
+  edge-left        div.wrap.workspace ul.event-list "11:30Семантический поискКазаньПр": starts at x 180; the lines are 32 and the column starts
+  edge-left        footer.site-footer span "Демонстрационные события": starts at x 804.9; the lines are 32 and the column starts
+  screen-short     section.poster section.poster "Календарь событийМитапы и практи": 246px tall; one screen under the nav is 768px
+  hero-fold        section.poster section.poster "Календарь событийМитапы и практи": starts at y 68, not under the nav
+  hero-fold        section.poster section.poster "Календарь событийМитапы и практи": ends at y 314, above the fold (768)
+
+820x1180  lines x 24 and 796, nav 0px, one screen 1180px
+  hero 246 tall; h1 56px/1.05, 1 lines, 561x59 at 24,113; lead -; buttons -; visual -
+  section section.poster section.poster "Календарь событийМитапы и пра y    68  h   246  content 155
+  edge-left        div.wrap.workspace p "6 событий": starts at x 184.7; the lines are 24 and the column starts
+  edge-left        div.wrap.workspace ul.event-list "11:00LLM в продакшенеМоскваМитап": starts at x 124; the lines are 24 and the column starts
+  edge-left        div.wrap.workspace ul.event-list "12:00Модели на устройствеСанкт-П": starts at x 124; the lines are 24 and the column starts
+  edge-left        div.wrap.workspace ul.event-list "11:30Семантический поискКазаньПр": starts at x 124; the lines are 24 and the column starts
+  edge-left        footer.site-footer span "Демонстрационные события": starts at x 608.9; the lines are 24 and the column starts
+  screen-short     section.poster section.poster "Календарь событийМитапы и практи": 246px tall; one screen under the nav is 1180px
+  hero-fold        section.poster section.poster "Календарь событийМитапы и практи": starts at y 68, not under the nav
+  hero-fold        section.poster section.poster "Календарь событийМитапы и практи": ends at y 314, above the fold (1180)
+
+768x1024  lines x 24 and 744, nav 0px, one screen 1024px
+  hero 246 tall; h1 56px/1.05, 1 lines, 561x59 at 24,113; lead -; buttons -; visual -
+  section section.poster section.poster "Календарь событийМитапы и пра y    68  h   246  content 155
+  edge-left        div.wrap.workspace p "6 событий": starts at x 184.7; the lines are 24 and the column starts
+  edge-left        div.wrap.workspace ul.event-list "11:00LLM в продакшенеМоскваМитап": starts at x 124; the lines are 24 and the column starts
+  edge-left        div.wrap.workspace ul.event-list "12:00Модели на устройствеСанкт-П": starts at x 124; the lines are 24 and the column starts
+  edge-left        div.wrap.workspace ul.event-list "11:30Семантический поискКазаньПр": starts at x 124; the lines are 24 and the column starts
+  edge-left        footer.site-footer span "Демонстрационные события": starts at x 556.9; the lines are 24 and the column starts
+  screen-short     section.poster section.poster "Календарь событийМитапы и практи": 246px tall; one screen under the nav is 1024px
+  hero-fold        section.poster section.poster "Календарь событийМитапы и практи": starts at y 68, not under the nav
+  hero-fold        section.poster section.poster "Календарь событийМитапы и практи": ends at y 314, above the fold (1024)
+
+390x844  lines x 16 and 374, nav 0px, one screen 844px
+  hero 246 tall; h1 36px/1.05, 2 lines, 358x76 at 16,78; lead -; buttons -; visual -
+  section section.poster section.poster "Календарь событийМитапы и пра y    58  h   246  content 207
+  edge-left        div.wrap.workspace p "6 событий": starts at x 176.7; the lines are 16 and the column starts
+  edge-left        footer.site-footer span "Демонстрационные события": starts at x 186.9; the lines are 16 and the column starts
+  screen-short     section.poster section.poster "Календарь событийМитапы и практи": 246px tall; one screen under the nav is 844px
+  hero-fold        section.poster section.poster "Календарь событийМитапы и практи": starts at y 58, not under the nav
+  hero-fold        section.poster section.poster "Календарь событийМитапы и практи": ends at y 304, above the fold (844)
+
+320x740  lines x 16 and 304, nav 0px, one screen 740px
+  hero 236 tall; h1 31.2px/1.05, 2 lines, 288x66 at 16,78; lead -; buttons -; visual -
+  section section.poster section.poster "Календарь событийМитапы и пра y    58  h   236  content 197
+  edge-left        div.wrap.workspace p "6 событий": starts at x 176.7; the lines are 16 and the column starts
+  edge-left        footer.site-footer span "Демонстрационные события": starts at x 116.9; the lines are 16 and the column starts
+  screen-short     section.poster section.poster "Календарь событийМитапы и практи": 236px tall; one screen under the nav is 740px
+  hero-fold        section.poster section.poster "Календарь событийМитапы и практи": starts at y 58, not under the nav
+  hero-fold        section.poster section.poster "Календарь событийМитапы и практи": ends at y 294, above the fold (740)

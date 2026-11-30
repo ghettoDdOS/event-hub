@@ -12,3 +12,11 @@ export async function createWebServerApi() {
     cookieHeader: sessionCookies.map(({ name, value }) => `${name}=${value}`).join("; "),
   });
 }
+
+export function createCatalogListApi() {
+  return createRequestApi({ baseURL: serverEnv.API_INTERNAL_URL });
+}
+
+export async function createCatalogDetailApi() {
+  return (await createWebServerApi()) ?? createCatalogListApi();
+}

@@ -1,4 +1,4 @@
-import { Button } from "@eventhub/ui/button";
+import { Button, ButtonLink } from "@eventhub/ui/button";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -21,6 +21,20 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Outline: Story = { args: { variant: "outline" } };
+
+export const NavigationLink: Story = {
+  render: () => (
+    <ButtonLink href="#calendar" variant="outline">
+      Open calendar
+    </ButtonLink>
+  ),
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole("link", { name: "Open calendar" });
+    await expect(link).toHaveAttribute("href", "#calendar");
+    await userEvent.tab();
+    await expect(link).toHaveFocus();
+  },
+};
 
 export const StateClassName: Story = {
   render: () => {

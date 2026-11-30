@@ -8,3 +8,7 @@ export function createServerEnv(value: string | undefined) {
     runtimeEnv: { API_INTERNAL_URL: value },
   });
 }
+
+export function parseConfiguredWebOrigin(value: string | undefined) {
+  return value === undefined ? undefined : new URL(apiOriginSchema.parse(value)).origin;
+}

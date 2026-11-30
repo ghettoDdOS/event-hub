@@ -1,0 +1,52 @@
+
+perf 127.0.0.1:4328/calendar/ @ 1440px
+  PASS  host CPU load (before/after)               2/5 %          
+  FAIL  total transfer                             12352.3 KiB    html 31.8K  css 75.2K  js 11938.7K  img 274.5K  other 32.2K
+  PASS  requests                                   53             52 by load
+  PASS  images bytes                               274.5 KiB      1 files
+  PASS  largest image                              274.5 KiB      127.0.0.1:4328/circuit.png
+  FAIL  JS parsed                                  11924.5 KiB    48 files, 11938.7K gz
+  PASS  CSS                                        75.2 KiB       1 files
+  PASS  font families                              0              
+  PASS  font files                                 0              0K
+  PASS  images without width+height                0              
+  PASS  below-fold images not lazy                 0              
+  PASS  oversized images (natural > 2.2x shown)    0              
+  PASS  WebGL live at load                         0              
+  PASS  WebGL live at bottom                       0              
+  PASS  WebGL peak live                            0              0 contexts made in all
+  PASS  long tasks                                 2              runs 1, , max 75ms
+  PASS  blocking time                              25 ms          runs 1,  ms; at load 25ms
+  PASS  FCP (CPU, relative)                        108 ms         
+  PASS  LCP (CPU, relative)                        124 ms         section.poster
+  PASS  layout shift                               0.000          at load 0.000
+  PASS  modules loaded, never mounted              0              
+  PASS  broken requests                            0              
+  PASS  page height                                1.4 screens    DOM 277 nodes
+
+perf 127.0.0.1:4328/calendar/ @ 390px
+  PASS  host CPU load (before/after)               2/5 %          
+  FAIL  total transfer                             12159.2 KiB    html 31.8K  css 75.2K  js 11938.7K  img 81.8K  other 31.8K
+  PASS  requests                                   52             51 by load
+  PASS  images bytes                               81.8 KiB       1 files
+  PASS  largest image                              81.8 KiB       127.0.0.1:4328/circuit-mobile.png
+  FAIL  JS parsed                                  11924.5 KiB    48 files, 11938.7K gz
+  PASS  CSS                                        75.2 KiB       1 files
+  PASS  font families                              0              
+  PASS  font files                                 0              0K
+  PASS  images without width+height                0              
+  PASS  below-fold images not lazy                 0              
+  PASS  oversized images (natural > 2.2x shown)    0              
+  PASS  WebGL live at load                         0              
+  PASS  WebGL live at bottom                       0              
+  PASS  WebGL peak live                            0              0 contexts made in all
+  PASS  long tasks                                 1              runs 1, , max 68ms
+  PASS  blocking time                              18 ms          runs 1,  ms; at load 18ms
+  PASS  FCP (CPU, relative)                        56 ms          
+  PASS  LCP (CPU, relative)                        64 ms          section.poster
+  PASS  layout shift                               0.000          at load 0.000
+  PASS  modules loaded, never mounted              0              
+  PASS  broken requests                            0              
+  PASS  page height                                2.3 screens    DOM 277 nodes
+
+SUMMARY 127.0.0.1:4328/calendar/: 4 FAIL, 0 WARN  -> FAIL

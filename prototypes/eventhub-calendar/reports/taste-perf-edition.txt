@@ -1,0 +1,54 @@
+
+perf 127.0.0.1:4328/edition/ @ 1440px
+  PASS  host CPU load (before/after)               48/35 %        
+  FAIL  total transfer                             12820.7 KiB    html 25.7K  css 75.2K  js 11938.7K  font 89.9K  img 665.1K  other 26.2K
+  PASS  requests                                   60             59 by load
+  PASS  images bytes                               665.1 KiB      6 files
+  PASS  largest image                              305.3 KiB      edition-media/silicon-1200.webp
+  FAIL  JS parsed                                  11924.5 KiB    48 files, 11938.7K gz
+  PASS  CSS                                        75.2 KiB       1 files
+  PASS  font families                              1              Roboto Flex
+  PASS  font files                                 2              89.9K
+  PASS  font bytes                                 89.9 KiB       
+  FAIL  images without width+height                6              field-1200.webp, network-1200.webp, silicon-1200.webp
+  FAIL  below-fold images not lazy                 6              field-1200.webp, network-1200.webp, silicon-1200.webp
+  FAIL  oversized images (natural > 2.2x shown)    6              field-1200.webp 1200px for 438; network-1200.webp 1200px for 380; silicon-1200.webp 1200px for 380
+  PASS  WebGL live at load                         0              
+  PASS  WebGL live at bottom                       0              
+  PASS  WebGL peak live                            0              0 contexts made in all
+  PASS  long tasks                                 2              runs 1, , max 119ms
+  PASS  blocking time                              88 ms          runs 1,  ms; at load 88ms
+  PASS  FCP (CPU, relative)                        268 ms         
+  PASS  LCP (CPU, relative)                        268 ms         img
+  PASS  layout shift                               0.000          at load 0.000
+  PASS  modules loaded, never mounted              0              
+  PASS  broken requests                            0              
+  PASS  page height                                3.4 screens    DOM 213 nodes
+
+perf 127.0.0.1:4328/edition/ @ 390px
+  PASS  host CPU load (before/after)               48/35 %        
+  FAIL  total transfer                             12820.2 KiB    html 25.7K  css 75.2K  js 11938.7K  font 89.9K  img 665.1K  other 25.7K
+  PASS  requests                                   59             58 by load
+  PASS  images bytes                               665.1 KiB      6 files
+  PASS  largest image                              305.3 KiB      edition-media/silicon-1200.webp
+  FAIL  JS parsed                                  11924.5 KiB    48 files, 11938.7K gz
+  PASS  CSS                                        75.2 KiB       1 files
+  PASS  font families                              1              Roboto Flex
+  PASS  font files                                 2              89.9K
+  PASS  font bytes                                 89.9 KiB       
+  FAIL  images without width+height                6              field-1200.webp, network-1200.webp, silicon-1200.webp
+  FAIL  below-fold images not lazy                 6              field-1200.webp, network-1200.webp, silicon-1200.webp
+  FAIL  oversized images (natural > 2.2x shown)    7              cowork-1200.webp 1200px for 427; field-1200.webp 1200px for 358; network-1200.webp 1200px for 358
+  PASS  WebGL live at load                         0              
+  PASS  WebGL live at bottom                       0              
+  PASS  WebGL peak live                            0              0 contexts made in all
+  PASS  long tasks                                 2              runs 1, , max 88ms
+  PASS  blocking time                              66 ms          runs 1,  ms; at load 66ms
+  PASS  FCP (CPU, relative)                        156 ms         
+  PASS  LCP (CPU, relative)                        156 ms         img
+  PASS  layout shift                               0.000          at load 0.000
+  PASS  modules loaded, never mounted              0              
+  PASS  broken requests                            0              
+  PASS  page height                                5.6 screens    DOM 213 nodes
+
+SUMMARY 127.0.0.1:4328/edition/: 10 FAIL, 0 WARN  -> FAIL

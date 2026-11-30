@@ -20,8 +20,12 @@ export default defineConfig({
         define: {
           "process.env.NEXT_PUBLIC_API_URL": JSON.stringify("https://api.fixture.test"),
         },
+        resolve: { dedupe: ["react", "react-dom"] },
         optimizeDeps: {
           include: [
+            "@eventhub/ui > @base-ui/react/checkbox",
+            "@eventhub/ui > @base-ui/react/dialog",
+            "@eventhub/ui > @base-ui/react/select",
             "next-intl/routing",
             "react",
             "react-dom",

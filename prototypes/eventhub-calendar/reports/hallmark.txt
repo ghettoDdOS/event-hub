@@ -1,0 +1,31 @@
+render tier: 20 screenshots in /home/user/orca/workspaces/event-hub/eventhub-web-catalog/prototypes/eventhub-calendar/.hallmark/shots (1280x800, 1440x900, 1920x1080 folds; 1440 and 375 full pages)
+tokens.css
+  REFLEX 37 :57 10 font families: roboto flex, 720, 700, unbounded, 650, dela gothic one,… | fix: Drop the extra family; three is the ceiling
+  WARN 41 :1 --poster-ink ~ --surface on :root | fix: Use accent-ink or paper for the label
+  WARN 41 :70 --poster-ink ~ --surface on [data-palette="print"]
+  WARN 41 :101 --poster-ink ~ --surface on [data-palette="night"]
+http://127.0.0.1:4328/edition/
+  REFLEX 49b :1 [320px] link "LLM в продакшене" wraps to 2 lines (a) | fix: Shorten the label or set nowrap
+  REFLEX 49b :1 [320px] link "Трассировка под нагрузкой" wraps to 2 lines (a)
+  REFLEX 49b :1 [320px] link "Модели на устройстве" wraps to 2 lines (a)
+  REFLEX 49b :1 [320px] link "ИИ-агенты в работе команд" wraps to 2 lines (a)
+  REFLEX 49b :1 [320px] link "Семантический поиск" wraps to 2 lines (a)
+  REFLEX 49b :1 [320px] link "Интерфейсы с ИИ" wraps to 2 lines (a)
+  WARN F18 :1 [375px] slot "button" renders at 119 x 32px on a phone | fix: The slot collapsed: give it width: 100% and an aspect-ratio in the stacked layout
+  WARN F18 :1 [1440px] slot "button" renders at 119 x 32px | fix: The slot collapsed: give it a width from its track and a real aspect-ratio, never a percentage of a shrink-to-fit parent
+  WARN F19 :1 [1440px] 4 font weights in running use (400, 500, 800, 900) | fix: Three weights at most, display and body together, picked as extremes
+screen.css
+  WARN 25 :1252 measure 38ch on .edition-copy p (45-75ch range) | fix: Set prose measure between 45 and 75ch; a one-sentence lede or caption from 28ch
+http://127.0.0.1:4328/calendar/
+  WARN F18 :1 [375px] slot "field-label" renders at 343 x 19px on a phone
+  WARN F18 :1 [1440px] slot "field-label" renders at 386 x 19px
+  WARN F19 :1 [1440px] 4 font weights in running use (400, 500, 600, 700)
+http://127.0.0.1:4328/calendar/?event=llm
+  WARN F18 :1 [375px] slot "badge" renders at 57 x 25px on a phone
+  WARN F18 :1 [1440px] slot "badge" renders at 57 x 25px
+  WARN F19 :1 [1440px] 4 font weights in running use (400, 500, 600, 700)
+http://127.0.0.1:4328/edition/?event=llm
+  WARN F18 :1 [375px] slot "badge" renders at 57 x 25px on a phone
+  WARN F18 :1 [1440px] slot "badge" renders at 57 x 25px
+  WARN F19 :1 [1440px] 4 font weights in running use (400, 500, 600, 700)
+sloplint: 0 FAIL, 7 REFLEX, 16 WARN across 4 file(s) and 4 URL(s).

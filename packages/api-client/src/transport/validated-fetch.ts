@@ -12,6 +12,7 @@ export type ResponsePolicy = {
   headers: ZodType;
   problemHeaders?: ZodType;
   conflict?: ZodType<Problem & { currentPrice?: BookingPrice }>;
+  rejectSetCookie?: boolean;
 };
 export type TransportOptions = {
   baseURL: string;
@@ -57,6 +58,7 @@ export function createValidatedTransport(
     const violation = () => new ApiClientError("schema", context);
     if (response.redirected || (response.url && new URL(response.url).origin !== options.baseURL))
       throw violation();
+    if (policy.rejectSetCookie && response.headers.has("Set-Cookie")) throw violation();
     if (response.status < 200 || (response.status >= 300 && response.status < 400))
       throw violation();
     const success = response.status >= 200 && response.status < 300;

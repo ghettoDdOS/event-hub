@@ -25,7 +25,7 @@ try {
   const page = await context.newPage();
   let pageErrors = 0;
   page.on("pageerror", () => pageErrors++);
-  const response = await page.goto(`${web}/en`);
+  const response = await page.goto(`${web}/en/technical`);
   assert.ok(response);
   assert.equal(response.status(), 200, "real Web Docker runtime");
   await page.getByText("No existing session.", { exact: true }).waitFor();

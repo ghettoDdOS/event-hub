@@ -11,7 +11,8 @@ const records: Observation[] = [];
 
 // Acceptance-only proxy: record irreversible session fingerprints, never raw cookies or tokens.
 createServer(async (request, response) => {
-  if (request.url === "/_observer/records") {
+  const path = request.url ?? "/";
+  if (path === "/_observer/records") {
     if (request.method === "DELETE") records.length = 0;
     else if (request.method !== "GET") {
       response.writeHead(405).end();
@@ -21,7 +22,9 @@ createServer(async (request, response) => {
     response.end(JSON.stringify(records));
     return;
   }
-  if (request.method !== "GET" || request.url !== "/api/csrf") {
+  const csrf = path === "/api/csrf";
+  const catalog = /^\/api\/events(?:\/[0-9a-f-]{36})?(?:\?.*)?$/i.test(path);
+  if (request.method !== "GET" || (!csrf && !catalog)) {
     response.writeHead(404).end();
     return;
   }
@@ -36,11 +39,11 @@ createServer(async (request, response) => {
     status: 0,
     instance: null,
   };
-  records.push(observation);
+  if (csrf) records.push(observation);
   try {
     const headers = new Headers();
     if (request.headers.cookie) headers.set("Cookie", request.headers.cookie);
-    const upstream = await fetch("http://api-http:8080/api/csrf", {
+    const upstream = await fetch(`http://api-http:8080${path}`, {
       headers,
       cache: "no-store",
       redirect: "error",
@@ -50,7 +53,7 @@ createServer(async (request, response) => {
     observation.status = upstream.status;
     const instance = upstream.headers.get("X-Acceptance-Upstream")?.split(",").at(-1)?.trim();
     if (instance) observation.instance = createHash("sha256").update(instance).digest("hex");
-    for (const name of ["Content-Type", "Cache-Control", "X-Request-ID"]) {
+    for (const name of ["Content-Type", "Cache-Control", "X-Request-ID", "X-Robots-Tag"]) {
       const value = upstream.headers.get(name);
       if (value) response.setHeader(name, value);
     }
