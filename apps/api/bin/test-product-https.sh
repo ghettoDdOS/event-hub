@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
-test_root="$(mktemp -d /tmp/eventhub-product-https-XXXXXXXX)"
+test_root="$(mktemp -d "${TMPDIR:-/tmp}/eventhub-product-https-XXXXXXXX")"
 project="$(basename "$test_root" | tr '[:upper:]' '[:lower:]')"
 deps="${project}-deps"
 export DEPENDENCY_NETWORK="${deps}_default"
@@ -57,10 +57,11 @@ done
 "${curl_api[@]}" --fail "$NEXT_PUBLIC_API_URL/health/ready" | jq -e '.status == "ready"'
 for attempt in {1..90}; do
   if curl --noproxy '*' --cacert "$TLS_CERT_FILE" --connect-to "eventhub.example.test:8443:127.0.0.1:$HTTPS_PORT" \
-    --silent --fail "$WEB_ORIGIN/en" >/dev/null; then break; fi
+    --silent --fail "$WEB_ORIGIN/en/technical" >/dev/null; then break; fi
   sleep 1
 done
 "${dc[@]}" run --rm --no-deps -T browser tests/browser.mts
+"${dc[@]}" run --rm --no-deps -T -e ACCEPTANCE_ACCOUNT_PASSWORD browser tests/browser-catalog.mts
 "${dc[@]}" run --rm --no-deps -T -e ACCEPTANCE_ACCOUNT_PASSWORD browser tests/browser-identity.mts
 # One cookie/token must work through both real FPM containers behind the API HTTP service.
 "${curl_api[@]}" --fail -c "$test_root/cookies" -H "Origin: $WEB_ORIGIN" "$NEXT_PUBLIC_API_URL/api/csrf" > "$test_root/csrf.json"
