@@ -35,7 +35,7 @@ test("direct locale URLs render server HTML and root defaults to Russian", async
     ["ru", "Техническая страница EventHub"],
     ["en", "EventHub technical page"],
   ]) {
-    const response = await request.get(`/${locale}`);
+    const response = await request.get(`/${locale}/technical`);
     expect(response.status()).toBe(200);
     expect(await response.text()).toContain(`<html lang="${locale}">`);
     expect(await response.text()).toContain(heading);
@@ -64,7 +64,7 @@ test("unsupported locales and technical assets return actual 404 without locale 
 });
 
 test("shell fits viewport and supports visible keyboard focus", async ({ page, isMobile }) => {
-  await page.goto("/ru");
+  await page.goto("/ru/technical");
   await expect(page.getByRole("navigation", { name: "Язык" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-size", "30px");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(

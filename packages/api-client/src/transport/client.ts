@@ -2,10 +2,13 @@ import { createClient } from "../generated/.kubb/client";
 import { cancelBookingOrder } from "../generated/client/cancelBookingOrder";
 import { createBookingOrder } from "../generated/client/createBookingOrder";
 import { getBookingOrder } from "../generated/client/getBookingOrder";
+import { getCatalogEvent } from "../generated/client/getCatalogEvent";
+import { getCatalogEventAvailability } from "../generated/client/getCatalogEventAvailability";
 import { getCsrfContext } from "../generated/client/getCsrfContext";
 import { getLiveness } from "../generated/client/getLiveness";
 import { getOperationDiagnostics } from "../generated/client/getOperationDiagnostics";
 import { getReadiness } from "../generated/client/getReadiness";
+import { listCatalogEvents } from "../generated/client/listCatalogEvents";
 import {
   cancelBookingOrderBodySchema,
   cancelBookingOrderHeadersSchema,
@@ -29,6 +32,19 @@ import {
   getBookingOrderStatusDefaultHeadersSchema,
 } from "../generated/schemas/getBookingOrderSchema";
 import {
+  getCatalogEventAvailabilityPathSchema,
+  getCatalogEventAvailabilityStatus200HeadersSchema,
+  getCatalogEventAvailabilityStatus200Schema,
+  getCatalogEventAvailabilityStatusDefaultHeadersSchema,
+} from "../generated/schemas/getCatalogEventAvailabilitySchema";
+import {
+  getCatalogEventPathSchema,
+  getCatalogEventQuerySchema,
+  getCatalogEventStatus200HeadersSchema,
+  getCatalogEventStatus200Schema,
+  getCatalogEventStatusDefaultHeadersSchema,
+} from "../generated/schemas/getCatalogEventSchema";
+import {
   getCsrfContextStatus200Schema,
   getCsrfContextStatus200HeadersSchema,
 } from "../generated/schemas/getCsrfContextSchema";
@@ -43,13 +59,25 @@ import {
   getReadinessStatus200Schema,
   getReadinessStatus200HeadersSchema,
 } from "../generated/schemas/getReadinessSchema";
+import {
+  listCatalogEventsQuerySchema,
+  listCatalogEventsStatus200HeadersSchema,
+  listCatalogEventsStatus200Schema,
+  listCatalogEventsStatusDefaultHeadersSchema,
+} from "../generated/schemas/listCatalogEventsSchema";
 import type {
   BookingAcceptance,
   BookingCancellation,
   BookingCancellationInput,
   BookingOrder,
   BookingOrderInput,
+  CatalogEventPage,
   CsrfContext,
+  GetCatalogEventAvailabilityResponse,
+  GetCatalogEventPath,
+  GetCatalogEventQuery,
+  GetCatalogEventResponse,
+  ListCatalogEventsQuery,
   OperationDiagnostics,
   Readiness,
 } from "../generated/types";
@@ -61,7 +89,21 @@ export type ClientOptions = { baseURL: string; fetch?: FetchImplementation; head
 export type ServerClientOptions = ClientOptions & { cookieHeader?: string };
 export type CallOptions = { signal?: AbortSignal; headers?: HeadersInit; csrfToken?: string };
 export type BookingCommandOptions = CallOptions & { csrfToken: string; idempotencyKey: string };
+type ReadOptions = Pick<CallOptions, "signal">;
 export type EventHubClient = {
+  listCatalogEvents(
+    query: ListCatalogEventsQuery,
+    options?: ReadOptions,
+  ): Promise<CatalogEventPage>;
+  getCatalogEvent(
+    eventId: GetCatalogEventPath["eventId"],
+    query: GetCatalogEventQuery,
+    options?: ReadOptions,
+  ): Promise<{ event: GetCatalogEventResponse; noindex: boolean }>;
+  getCatalogEventAvailability(
+    eventId: GetCatalogEventPath["eventId"],
+    options?: ReadOptions,
+  ): Promise<GetCatalogEventAvailabilityResponse>;
   getLiveness(options?: CallOptions): Promise<void>;
   getReadiness(options?: CallOptions): Promise<Readiness>;
   getCsrfContext(options?: CallOptions): Promise<CsrfContext>;
@@ -168,7 +210,90 @@ function configure(
       signal: callOptions?.signal,
     };
   }
+  function catalogRead(policy: ResponsePolicy, options?: ReadOptions, anonymous = false) {
+    return {
+      client: createClient({
+        baseURL: url.origin,
+        transport: createValidatedTransport(
+          anonymous
+            ? { ...transportOptions, credentials: "omit", cookie: undefined }
+            : transportOptions,
+          { rejectSetCookie: true, ...policy },
+        ),
+      }),
+      signal: options?.signal,
+    };
+  }
   return {
+    async listCatalogEvents(input, options) {
+      const query = listCatalogEventsQuerySchema.safeParse(input);
+      if (!query.success) throw new ApiClientError("schema");
+      const result = await listCatalogEvents({
+        ...catalogRead(
+          {
+            success: new Map([[200, listCatalogEventsStatus200Schema]]),
+            headers: listCatalogEventsStatus200HeadersSchema,
+            problemHeaders: listCatalogEventsStatusDefaultHeadersSchema,
+          },
+          options,
+          true,
+        ),
+        query: query.data,
+      });
+      return result.data;
+    },
+    async getCatalogEvent(eventId, input, options) {
+      const path = getCatalogEventPathSchema.safeParse({ eventId });
+      const query = getCatalogEventQuerySchema.safeParse(input);
+      if (!path.success || !query.success) throw new ApiClientError("schema");
+      const result = await getCatalogEvent({
+        ...catalogRead(
+          {
+            success: new Map([[200, getCatalogEventStatus200Schema]]),
+            headers: getCatalogEventStatus200HeadersSchema,
+            problemHeaders: getCatalogEventStatusDefaultHeadersSchema,
+            // Symfony can refresh a supplied session; only event data leaves this read.
+            rejectSetCookie: !cookie,
+          },
+          options,
+        ),
+        path: path.data,
+        query: query.data,
+      });
+      const event = result.data;
+      const withdrawn = event.visibility === "withdrawn";
+      const noindex = result.response.headers.get("X-Robots-Tag") === "noindex";
+      if (
+        (withdrawn ? event.eventId : event.card.availability.eventId) !== eventId ||
+        (!withdrawn &&
+          credentials === "omit" &&
+          !cookie &&
+          (noindex || event.card.availability.registrationState === "withdrawn"))
+      ) {
+        throw new ApiClientError("schema");
+      }
+      return {
+        event,
+        noindex: noindex || withdrawn || event.card.availability.registrationState === "withdrawn",
+      };
+    },
+    async getCatalogEventAvailability(eventId, options) {
+      const path = getCatalogEventAvailabilityPathSchema.safeParse({ eventId });
+      if (!path.success) throw new ApiClientError("schema");
+      const result = await getCatalogEventAvailability({
+        ...catalogRead(
+          {
+            success: new Map([[200, getCatalogEventAvailabilityStatus200Schema]]),
+            headers: getCatalogEventAvailabilityStatus200HeadersSchema,
+            problemHeaders: getCatalogEventAvailabilityStatusDefaultHeadersSchema,
+          },
+          options,
+        ),
+        path: path.data,
+      });
+      if (result.data.eventId !== eventId) throw new ApiClientError("schema");
+      return result.data;
+    },
     async getLiveness(options) {
       await getLiveness(
         call(

@@ -25,7 +25,7 @@ export default defineConfig({
     },
     {
       command: "bun run start",
-      url: `${origin}/ru`,
+      url: `${origin}/ru/technical`,
       reuseExistingServer: false,
       env: {
         PORT: String(port),

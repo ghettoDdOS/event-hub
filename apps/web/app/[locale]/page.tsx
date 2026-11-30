@@ -1,1 +1,4 @@
-export { TechnicalPage as default, generateMetadata } from "@/_pages/technical";
+export {
+  CatalogPage as default,
+  catalogMetadata as generateMetadata,
+} from "@/_pages/catalog/server";

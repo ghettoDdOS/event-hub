@@ -1,5 +1,7 @@
 import { createServer } from "node:http";
 
+import { respondCatalog } from "./catalog.ts";
+
 const requests: {
   cookie: string | null;
   authorization: string | null;
@@ -7,11 +9,18 @@ const requests: {
   requestId: string;
 }[] = [];
 const unavailable = new Set<string | null>();
+const browserOrigin = process.env.WEB_E2E_WEB_ORIGIN;
 let sequence = 0;
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? "/", "http://fixture.test");
   response.setHeader("Content-Type", "application/json");
   response.setHeader("Cache-Control", "no-store");
+  if (browserOrigin && request.headers.origin === browserOrigin) {
+    response.setHeader("Access-Control-Allow-Origin", browserOrigin);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
+    response.setHeader("Access-Control-Expose-Headers", "X-Request-ID");
+    response.setHeader("Vary", "Origin");
+  }
   if (url.pathname === "/_fixture/ready") {
     response.end("{}");
     return;
@@ -26,6 +35,7 @@ const server = createServer((request, response) => {
     response.end("{}");
     return;
   }
+  if (respondCatalog(request, response, url)) return;
   if (url.pathname !== "/api/csrf" || request.method !== "GET") {
     response.writeHead(404).end("{}");
     return;
