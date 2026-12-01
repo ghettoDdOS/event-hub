@@ -15,7 +15,7 @@ export TLS_CERT_FILE="$test_root/tls.crt" TLS_KEY_FILE="$test_root/tls.key"
 # The private key is disposable and only ever mounted into this project's edge container.
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$TLS_KEY_FILE" -out "$TLS_CERT_FILE" \
   -subj /CN=eventhub.example.test \
-  -addext 'subjectAltName=DNS:eventhub.example.test,DNS:api.eventhub.example.test,DNS:cms.example.test' 2>/dev/null
+  -addext 'subjectAltName=DNS:eventhub.example.test,DNS:api.eventhub.example.test,DNS:cms.example.test,DNS:payments.example.test' 2>/dev/null
 chmod 600 "$TLS_KEY_FILE"
 export HTTPS_PORT="${ACCEPTANCE_HTTPS_PORT:-18443}"
 export WEB_ORIGIN="https://eventhub.example.test:8443"
@@ -23,7 +23,14 @@ export NEXT_PUBLIC_API_URL="https://api.eventhub.example.test:8443"
 export CMS_API_URL="https://cms.example.test:8443"
 export ACCEPTANCE_BROWSER_ARTIFACTS="$test_root/browser"
 mkdir "$ACCEPTANCE_BROWSER_ARTIFACTS"
+mkdir "$ACCEPTANCE_BROWSER_ARTIFACTS/webhooks"
 export ACCEPTANCE_ACCOUNT_PASSWORD="$(openssl rand -hex 24)"
+export NOTIFICATION_PROOF_ACTIVE_KEY=https-acceptance
+export NOTIFICATION_PROOF_KEYS="{\"https-acceptance\":\"$(openssl rand -base64 32)\"}"
+export GATEWAY_SHOP_ID=https-acceptance GATEWAY_SECRET="$(openssl rand -hex 32)"
+export GATEWAY_PUBLIC_URL=https://payments.example.test:8443
+export PAYMENT_WEBHOOK_SECRET="$GATEWAY_SECRET"
+export PAYMENT_NOTIFICATION_URL=http://webhook-inbox:8080/webhooks/gateway
 export API_HTTP_PORT=0 GATEWAY_PORT=0 PARTNER_PORT=0 MAILPIT_UI_PORT=0 SMTP_PORT=0 TOXIPROXY_API_PORT=0
 dc=(docker compose --env-file apps/api/.env.product.example --env-file apps/api/.env.product-full.example
   -p "$project" -f compose.product.yaml -f compose.product.dev.yaml
@@ -42,12 +49,13 @@ cleanup() {
 trap cleanup EXIT
 printf 'Isolated HTTPS projects: %s %s\n' "$project" "$deps"
 "${dd[@]}" up -d --wait mailpit toxiproxy
-"${dc[@]}" build api web
+"${dc[@]}" build api web payment-gateway
 "${dc[@]}" up -d --wait postgres rabbitmq
 "${dc[@]}" run --rm -T --no-deps api composer install --no-interaction --prefer-dist
 "${dc[@]}" run --rm -T --no-deps api php bin/console doctrine:migrations:migrate --no-interaction
 "${dc[@]}" run --rm -T --no-deps -e ACCEPTANCE_ACCOUNT_PASSWORD api php tests/Support/seed-https-booking.php
-"${dc[@]}" up -d api api-http ssr-observer web edge
+"${dc[@]}" up -d --wait payment-gateway
+"${dc[@]}" up -d api api-http ssr-observer web edge webhook-inbox gateway-edge
 curl_api=(curl --noproxy '*' --cacert "$TLS_CERT_FILE"
   --connect-to "api.eventhub.example.test:8443:127.0.0.1:$HTTPS_PORT" --silent --show-error)
 for attempt in {1..60}; do
@@ -63,6 +71,39 @@ done
 "${dc[@]}" run --rm --no-deps -T browser tests/browser.mts
 "${dc[@]}" run --rm --no-deps -T -e ACCEPTANCE_ACCOUNT_PASSWORD browser tests/browser-catalog.mts
 "${dc[@]}" run --rm --no-deps -T -e ACCEPTANCE_ACCOUNT_PASSWORD browser tests/browser-identity.mts
+"${dc[@]}" run --rm --no-deps -T -e ACCEPTANCE_ACCOUNT_PASSWORD browser tests/browser-booking.mts
+"${dc[@]}" run --rm --no-deps -T -e ACCEPTANCE_ACCOUNT_PASSWORD browser tests/browser-registration.mts request
+"${dc[@]}" run --rm -T --no-deps api sh -ec '
+  php bin/console app:background:setup --no-interaction
+  # Earlier booking probes plus both registrations exceed one ten-message batch.
+  for batch in 1 2; do
+    php bin/console app:background:relay-once --no-interaction
+  done
+  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    php bin/console app:notifications:consume --once --no-interaction
+  done
+  php bin/console dbal:run-sql "SELECT kind, stage, count(*) AS deliveries FROM notification_delivery GROUP BY kind, stage ORDER BY kind, stage" --no-interaction
+'
+"${dc[@]}" run --rm --no-deps -T -e ACCEPTANCE_ACCOUNT_PASSWORD browser tests/browser-registration.mts confirm
+"${dc[@]}" run --rm --no-deps -T browser tests/browser-payment.mts request
+"${dc[@]}" run --rm -T --no-deps api sh -ec '
+  for batch in 1 2; do
+    php bin/console app:background:relay-once --no-interaction
+  done
+  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    php bin/console app:payments:consume --once --no-interaction
+  done
+'
+"${dc[@]}" run --rm --no-deps -T browser tests/browser-payment.mts return
+"${dc[@]}" run --rm -T --no-deps api sh -ec '
+  for batch in 1 2; do
+    php bin/console app:background:relay-once --no-interaction
+  done
+  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    php bin/console app:payments:consume --once --no-interaction
+  done
+'
+"${dc[@]}" run --rm --no-deps -T browser tests/browser-payment.mts confirm
 # One cookie/token must work through both real FPM containers behind the API HTTP service.
 "${curl_api[@]}" --fail -c "$test_root/cookies" -H "Origin: $WEB_ORIGIN" "$NEXT_PUBLIC_API_URL/api/csrf" > "$test_root/csrf.json"
 token="$(jq -r .token "$test_root/csrf.json")"

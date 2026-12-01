@@ -1188,11 +1188,11 @@ function bookingProcess(AccountPrincipal $owner, array $body, string $key, bool 
     );
 }
 
-it('persists the exact payment operation before I/O and reuses it after a restart with changed configuration', function (): void {
+it('persists the exact payment operation before I/O and reuses it after a restart with changed configuration', function (string $locale): void {
     $db = self::getContainer()->get(Connection::class);
     applyBookingConditions($db);
     $owner = createBookingOwner($db);
-    $body = bookingInput(['confirmedPriceMinor' => 19900]);
+    $body = bookingInput(['confirmedPriceMinor' => 19900, 'locale' => $locale]);
     $first = bookingProcess($owner, $body, 'immutable-payment', env: [
         'PAYMENT_NOTIFICATION_URL' => 'https://api.example.test/webhooks/gateway',
     ]);
@@ -1208,14 +1208,14 @@ it('persists the exact payment operation before I/O and reuses it after a restar
         SQL;
     $operation = $db->fetchAssociative($select, [$orderId]);
     $expectedBody = '{"amount":{"value":"597.00","currency":"RUB"},"metadata":{"order_id":"'.$orderId
-        .'"},"return_url":"https://eventhub.example.test/en","notification_url":"https://api.example.test/webhooks/gateway"}';
+        .'"},"return_url":"https://eventhub.example.test/'.$locale.'/orders/'.$orderId.'","notification_url":"https://api.example.test/webhooks/gateway"}';
     expect($operation)->toMatchArray([
         'provider_key' => 'eventhub-create-'.$operation['id'],
         'body' => $expectedBody,
         'hash' => hash('sha256', $expectedBody),
         'amount_minor' => 59700,
         'currency' => 'RUB',
-        'return_url' => 'https://eventhub.example.test/en',
+        'return_url' => 'https://eventhub.example.test/'.$locale.'/orders/'.$orderId,
         'notification_url' => 'https://api.example.test/webhooks/gateway',
         'message_type' => 'payment.create',
         'schema_version' => 1,
@@ -1236,6 +1236,49 @@ it('persists the exact payment operation before I/O and reuses it after a restar
         SELECT order_id, amount_minor, currency, request_bytes, request_hash, return_url, notification_url
         FROM payment_creation WHERE id = ?
         SQL, [$operation['id']]))->toThrow(UniqueConstraintViolationException::class);
+})->with(['ru', 'en']);
+
+it('replays a legacy catalog return without rebuilding its gateway bytes or key', function (): void {
+    $db = self::getContainer()->get(Connection::class);
+    applyBookingConditions($db);
+    $owner = createBookingOwner($db);
+    $orderId = $db->fetchOne(<<<'SQL'
+        INSERT INTO booking_order (
+            event_id, owner_id, status, currency, unit_price_minor, total_minor, participant_count,
+            content_generation, event_starts_at, created_at, hold_expires_at
+        ) VALUES (?, ?, 'held', 'RUB', 19900, 19900, 1, 1,
+            statement_timestamp() + interval '1 day', statement_timestamp(), statement_timestamp() + interval '900 seconds')
+        RETURNING id
+        SQL, [Fixture::EVENT, $owner->id]);
+    $body = '{"amount":{"value":"199.00","currency":"RUB"},"metadata":{"order_id":"'.$orderId
+        .'"},"return_url":"https://eventhub.example.test/en","notification_url":"https://api.example.test/webhooks/gateway"}';
+    $id = $db->fetchOne(<<<'SQL'
+        INSERT INTO payment_creation (order_id, amount_minor, currency, request_bytes, request_hash, return_url, notification_url, stage)
+        VALUES (?, 19900, 'RUB', convert_to(?, 'UTF8'), decode(?, 'hex'),
+            'https://eventhub.example.test/en', 'https://api.example.test/webhooks/gateway', 'started')
+        RETURNING id
+        SQL, [$orderId, $body, hash('sha256', $body)]);
+    $db->transactional(fn () => (new Outbox($db))->append('payment-create:'.$id, 'payment.create', 1, $id));
+    $message = paymentCreationMessage($db, $orderId);
+    $calls = 0;
+    $client = new MockHttpClient(function (string $method, string $url, array $options) use ($body, $id, &$calls): MockResponse {
+        expect($method)->toBe('POST')
+            ->and($options['body'])->toBe($body)
+            ->and($options['normalized_headers']['idempotency-key'][0])->toBe('Idempotency-Key: eventhub-create-'.$id);
+        ++$calls;
+
+        return new MockResponse('', ['http_code' => 503]);
+    }, 'http://payment-gateway:8080');
+    $delivery = new Delivery($db);
+    $booking = new BookingPayments($db, new EventConditionsProvider($db));
+    $service = new CreatePayment($db, $delivery, $booking,
+        new GatewayPayments($client, 'fixture-shop', 'fixture-secret', 'https://gateway.example.test'), new RequestStack(),
+        new ApplyPaymentState($db, $booking, $delivery, new PaymentRefundIntent($db, new Outbox($db)), bookingNotices($db)));
+    $claim = $delivery->claim('payment', $message->intentId, 'legacy-return', 30);
+    expect($service->handle($message, $claim))->toBe(DeliveryError::OutcomeUnknown)
+        ->and($service->handle($message, $claim))->toBe(DeliveryError::OutcomeUnknown)
+        ->and($calls)->toBe(2)
+        ->and($db->fetchOne('SELECT return_url FROM payment_creation WHERE id = ?', [$id]))->toBe('https://eventhub.example.test/en');
 });
 
 it('cannot commit a paid hold without its payment intention and retries the same key after failure', function (): void {

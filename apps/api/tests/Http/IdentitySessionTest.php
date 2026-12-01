@@ -76,7 +76,7 @@ it('rotates the session and CSRF on every login and invalidates both on logout',
     $body = json_decode($login->getContent(), true, flags: JSON_THROW_ON_ERROR);
     expect($body['account'])->toEqual([
         'accountId' => $id, 'name' => 'Participant', 'emailVerified' => false, 'roles' => ['participant'], 'employee' => false,
-    ]);
+    ])->and($body['email'])->toBe('rotation@identity-session.example.test');
     $csrf = $body['csrf']['token'];
 
     $jar->set($guest);
@@ -84,7 +84,9 @@ it('rotates the session and CSRF on every login and invalidates both on logout',
     $jar->set($first);
     expect(identitySessionRequest($browser, 'DELETE', $guestToken)->getStatusCode())->toBe(403);
     expect(identitySessionRequest($browser, 'DELETE', $csrf, origin: 'https://cms.example.test')->getStatusCode())->toBe(403);
-    expect(identitySessionRequest($browser, 'GET')->getStatusCode())->toBe(200);
+    $current = identitySessionRequest($browser, 'GET');
+    expect($current->getStatusCode())->toBe(200)
+        ->and(json_decode($current->getContent(), true, flags: JSON_THROW_ON_ERROR)['email'])->toBe($body['email']);
 
     $secondLogin = identitySessionRequest($browser, 'POST', $csrf, $input);
     expect($secondLogin->getStatusCode())->toBe(200);

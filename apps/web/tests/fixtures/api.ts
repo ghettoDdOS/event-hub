@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 
+import { respondBooking } from "./booking.ts";
 import { respondCatalog } from "./catalog.ts";
 
 const requests: {
@@ -36,6 +37,38 @@ const server = createServer((request, response) => {
     return;
   }
   if (respondCatalog(request, response, url)) return;
+  if (respondBooking(request, response, url)) return;
+  if (url.pathname === "/api/identity/session" && request.method === "GET") {
+    const requestId = `fixture-${++sequence}`;
+    response.setHeader("X-Request-ID", requestId);
+    response.setHeader("X-Robots-Tag", "noindex");
+    if (request.headers.cookie === "eventhub_session=booking-account") {
+      response.end(
+        JSON.stringify({
+          account: {
+            accountId: "1f07e827-91bf-44e0-8dfc-3cb10a34fbcd",
+            name: "Booking Fixture",
+            emailVerified: true,
+            roles: ["participant"],
+            employee: false,
+          },
+          email: "private-profile@example.test",
+          csrf: { token: "private-fixture-session-token" },
+        }),
+      );
+      return;
+    }
+    response.writeHead(401, { "Content-Type": "application/problem+json" }).end(
+      JSON.stringify({
+        type: "about:blank",
+        title: "Authentication required",
+        status: 401,
+        code: "AUTHENTICATION_REQUIRED",
+        requestId,
+      }),
+    );
+    return;
+  }
   if (url.pathname !== "/api/csrf" || request.method !== "GET") {
     response.writeHead(404).end("{}");
     return;

@@ -7,10 +7,16 @@ import * as z from "zod";
 
 import { accountPrincipalSchema } from "./accountPrincipalSchema";
 import { csrfContextSchema } from "./csrfContextSchema";
+import { emailAddressSchema } from "./emailAddressSchema";
 
 export const identitySessionSchema = z.strictObject({
   account: accountPrincipalSchema.describe(
     "Current account context; an unconfirmed participant may sign in but may not book or access records by matching e-mail.",
   ),
+  email: emailAddressSchema
+    .describe(
+      "The current account's own delivery address, returned only in its private session response.",
+    )
+    .meta({ examples: [" Имя.Тест+Событие@ДОМЕН.РФ ", "user.name+tag@example.test"] }),
   csrf: csrfContextSchema,
 });

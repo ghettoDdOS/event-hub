@@ -5,6 +5,7 @@
 
 import type { AccountPrincipal } from "./AccountPrincipal";
 import type { CsrfContext } from "./CsrfContext";
+import type { EmailAddress } from "./EmailAddress";
 
 export type IdentitySession = {
   /**
@@ -12,5 +13,13 @@ export type IdentitySession = {
    * @type object
    */
   account: AccountPrincipal;
+  /**
+   * @description The current account's own delivery address, returned only in its private session response.
+   * @pattern ^(?=(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[^\uD800-\uDFFF]){3,512}(?![\s\S]))[ \t]*(?:(?![@\s])[\u0020-\u007E\u00A0-\uFFFF])+@(?:(?![@\s])[\u0020-\u007E\u00A0-\uFFFF])+[ \t]*(?![\s\S])
+   * @example  Имя.Тест+Событие@ДОМЕН.РФ
+   * @example user.name+tag@example.test
+   * @type string
+   */
+  email: EmailAddress;
   csrf: CsrfContext;
 };

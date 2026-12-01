@@ -83,6 +83,17 @@ final readonly class AccountAccess
         return ['verifiedEmailKey' => $key];
     }
 
+    public function currentDeliveryAddress(AccountPrincipal $principal): ?string
+    {
+        $value = $this->db->fetchOne(<<<'SQL'
+            SELECT a.delivery_email FROM public.identity_account a
+            WHERE a.id = ? AND a.credential_version = ? AND a.active
+                AND EXISTS (SELECT FROM public.identity_account_role r WHERE r.account_id = a.id)
+            SQL, [$principal->id, $principal->credentialVersion]);
+
+        return \is_string($value) ? $value : null;
+    }
+
     /** @return array{emailVerified: bool, locale: 'ru'|'en', emailKey: string, deliveryEmail: string}|null */
     public function lockCurrentAccount(AccountPrincipal $principal): ?array
     {

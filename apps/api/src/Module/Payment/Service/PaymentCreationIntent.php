@@ -23,7 +23,7 @@ final readonly class PaymentCreationIntent
         if (!$this->connection->isTransactionActive()) {
             throw new \LogicException('Payment creation requires the order transaction.');
         }
-        $returnUrl = rtrim($this->webOrigin, '/').'/'.$locale;
+        $returnUrl = rtrim($this->webOrigin, '/').'/'.$locale.'/orders/'.$orderId;
         if (!self::isHttpUrl($returnUrl) || !self::isHttpUrl($this->notificationUrl)
             || '/webhooks/gateway' !== parse_url($this->notificationUrl, \PHP_URL_PATH)) {
             return false;

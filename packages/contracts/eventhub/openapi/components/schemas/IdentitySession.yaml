@@ -1,8 +1,11 @@
 type: object
 additionalProperties: false
-required: [account, csrf]
+required: [account, email, csrf]
 properties:
   account:
     $ref: AccountPrincipal.yaml
+  email:
+    $ref: EmailAddress.yaml
+    description: The current account's own delivery address, returned only in its private session response.
   csrf:
     $ref: CsrfContext.yaml
