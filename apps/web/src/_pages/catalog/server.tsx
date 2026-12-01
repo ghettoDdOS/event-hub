@@ -1,4 +1,5 @@
 import "server-only";
+import { ButtonLink } from "@eventhub/ui/button";
 import { hasLocale } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
@@ -159,6 +160,27 @@ export async function EventPage({ params, searchParams }: DetailProps) {
       messages={messages.Catalog}
       detailMessages={messages.EventDetail}
       detail={detail}
+      booking={
+        result.kind === "full" &&
+        !result.noindex &&
+        result.event.card.availability.registrationState === "open" ? (
+          <div className="mb-6 flex flex-wrap gap-3">
+            <ButtonLink
+              className="min-h-12 whitespace-normal"
+              href={`/${locale}/events/${eventId}/book/self`}
+            >
+              {messages.Booking.self}
+            </ButtonLink>
+            <ButtonLink
+              variant="outline"
+              className="min-h-12 whitespace-normal"
+              href={`/${locale}/events/${eventId}/book/group`}
+            >
+              {messages.Booking.group}
+            </ButtonLink>
+          </div>
+        ) : undefined
+      }
       availability={
         result.kind === "full" && !result.noindex && detail.kind === "full" ? (
           <LiveAvailability

@@ -24,7 +24,9 @@ createServer(async (request, response) => {
   }
   const csrf = path === "/api/csrf";
   const catalog = /^\/api\/events(?:\/[0-9a-f-]{36})?(?:\?.*)?$/i.test(path);
-  if (request.method !== "GET" || (!csrf && !catalog)) {
+  const identity = path === "/api/identity/session";
+  const order = /^\/api\/orders\/[0-9a-f-]{36}(?:\/payment)?$/i.test(path);
+  if (request.method !== "GET" || (!csrf && !catalog && !identity && !order)) {
     response.writeHead(404).end();
     return;
   }

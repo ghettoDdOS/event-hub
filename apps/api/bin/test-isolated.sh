@@ -32,12 +32,15 @@ trap cleanup EXIT
 "${dd[@]}" up -d --wait mailpit toxiproxy
 "${dc[@]}" build api
 "${dc[@]}" up -d --wait postgres rabbitmq
+# Let this project's fault proxy reach its isolated broker.
+docker network connect --alias rabbitmq "$DEPENDENCY_NETWORK" "$("${dc[@]}" ps -q rabbitmq)"
 "${dc[@]}" exec -T postgres createdb -U eventhub eventhub_test
 "${dc[@]}" run --rm -T --no-deps -e APP_ENV=test -e API_TEST_INFRASTRUCTURE=1 api sh -ec '
   composer install --no-interaction --prefer-dist --no-progress
   composer check-platform-reqs
   php -r '"'"'foreach (["amqp", "pdo_pgsql", "intl", "mbstring", "pcntl", "ctype", "dom", "xml", "xmlwriter"] as $extension) { if (!extension_loaded($extension)) { throw new RuntimeException("Missing extension: ".$extension); } }'"'"'
-  php bin/console doctrine:migrations:migrate --no-interaction
+  # Exercise base-table rollback before applying migrations that extend them.
+  php bin/console doctrine:migrations:migrate "DoctrineMigrations\Version20261123120000" --no-interaction
   php bin/console doctrine:migrations:execute "DoctrineMigrations\Version20261123120000" --down --no-interaction
   php bin/console doctrine:migrations:execute "DoctrineMigrations\Version20261117143000" --down --no-interaction
   php bin/console doctrine:migrations:migrate --no-interaction

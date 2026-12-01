@@ -33,6 +33,12 @@ try {
         'title' => ['ru' => 'Закрытая программа HTTPS', 'en' => 'Restricted HTTPS programme'],
         'priceMinor' => 0,
     ]);
+    $items[] = array_replace($items[2], [
+        'id' => '00000000-0000-4000-8000-000000000005',
+        'title' => ['ru' => 'Бесплатная программа HTTPS', 'en' => 'Free HTTPS programme'],
+        'priceMinor' => 0,
+        'capacity' => 3,
+    ]);
     $apply = static function (array $documents) use ($db): void {
         $consumer = new SnapshotConsumer(
             ContentSnapshotFixture::client(ContentSnapshotFixture::snapshot($documents)),
