@@ -112,6 +112,7 @@ export function EventDetailScreen({
   detailMessages: t,
   detail,
   availability,
+  bookingHref,
 }: {
   locale: Locale;
   localeHref: string;
@@ -120,6 +121,7 @@ export function EventDetailScreen({
   detailMessages: typeof en.EventDetail;
   detail: EventDetail;
   availability?: ReactNode;
+  bookingHref?: string;
 }) {
   const back = (
     <ButtonLink href={backHref} variant="outline" className={styles.backLink}>
@@ -128,7 +130,12 @@ export function EventDetailScreen({
     </ButtonLink>
   );
   return (
-    <SignalShell locale={locale} localeHref={localeHref} languageLabel={messages.language}>
+    <SignalShell
+      locale={locale}
+      localeHref={localeHref}
+      languageLabel={messages.language}
+      accountLabel={messages.account}
+    >
       <main id="content">
         {detail.kind === "full" ? (
           <>
@@ -156,6 +163,12 @@ export function EventDetailScreen({
                 availability={availability}
               />
               <div className={styles.detailText}>
+                {bookingHref && (
+                  <ButtonLink href={bookingHref} className="min-h-12">
+                    <TicketIcon aria-hidden="true" data-icon="inline-start" />
+                    {t.book}
+                  </ButtonLink>
+                )}
                 <section>
                   <h2>{t.about}</h2>
                   <div>{detail.description}</div>

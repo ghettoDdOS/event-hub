@@ -76,7 +76,33 @@ try {
         'https-catalog-cancelled-order',
     );
     $items[3]['status'] = 'hidden';
-    $apply($items);
+    if ('booking' === getenv('ACCEPTANCE_BOOKING_JOURNEY')) {
+        $items[] = array_replace($items[2], [
+            'id' => '00000000-0000-4000-8000-000000000005',
+            'title' => ['ru' => 'Бесплатная программа HTTPS', 'en' => 'Free HTTPS programme'],
+            'priceMinor' => 0,
+            'capacity' => 4,
+        ]);
+        $items[] = array_replace($items[2], [
+            'id' => '00000000-0000-4000-8000-000000000006',
+            'title' => ['ru' => 'Истёкшая бронь HTTPS', 'en' => 'Expired HTTPS hold'],
+        ]);
+        $items[] = array_replace($items[4], [
+            'id' => '00000000-0000-4000-8000-000000000007',
+            'capacity' => 2,
+        ]);
+        $apply($items);
+        $expired = $create->place($owner, [
+            'eventId' => $items[5]['id'],
+            'confirmedPriceMinor' => 19900,
+            'participants' => [['name' => 'Expired HTTPS participant', 'email' => 'https-expired@example.test']],
+        ], 'https-booking-expiry');
+        $db->executeStatement("UPDATE booking_order SET created_at = statement_timestamp() - INTERVAL '901 seconds',
+            hold_expires_at = statement_timestamp() - INTERVAL '1 second' WHERE id = ?", [$expired['orderId']]);
+        echo $expired['orderId'];
+    } else {
+        $apply($items);
+    }
 } catch (Throwable) {
     fwrite(STDERR, "HTTPS booking fixture setup failed.\n");
     exit(1);

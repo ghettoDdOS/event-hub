@@ -159,6 +159,14 @@ export async function EventPage({ params, searchParams }: DetailProps) {
       messages={messages.Catalog}
       detailMessages={messages.EventDetail}
       detail={detail}
+      bookingHref={
+        result.kind === "full" &&
+        !result.noindex &&
+        detail.kind === "full" &&
+        detail.availability?.state === "open"
+          ? `/${locale}/events/${eventId}/booking`
+          : undefined
+      }
       availability={
         result.kind === "full" && !result.noindex && detail.kind === "full" ? (
           <LiveAvailability

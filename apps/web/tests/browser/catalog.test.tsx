@@ -162,6 +162,8 @@ it("fits a 320px screen and visibly focuses search", async () => {
     mount("en");
     const search = page.getByRole("searchbox", { name: "Search" });
     await userEvent.keyboard("{Tab}{Tab}{Tab}{Tab}");
+    await expect.element(page.getByRole("link", { name: "Account" })).toHaveFocus();
+    await userEvent.keyboard("{Tab}");
     await expect.element(search).toHaveFocus();
     expect(getComputedStyle(search.element()).outlineStyle).not.toBe("none");
     expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth);

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
+mode="${1:-transport}"
+[[ "$mode" == transport || "$mode" == booking ]] || exit 2
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 test_root="$(mktemp -d "${TMPDIR:-/tmp}/eventhub-product-https-XXXXXXXX")"
 project="$(basename "$test_root" | tr '[:upper:]' '[:lower:]')"
@@ -15,7 +17,7 @@ export TLS_CERT_FILE="$test_root/tls.crt" TLS_KEY_FILE="$test_root/tls.key"
 # The private key is disposable and only ever mounted into this project's edge container.
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$TLS_KEY_FILE" -out "$TLS_CERT_FILE" \
   -subj /CN=eventhub.example.test \
-  -addext 'subjectAltName=DNS:eventhub.example.test,DNS:api.eventhub.example.test,DNS:cms.example.test' 2>/dev/null
+  -addext 'subjectAltName=DNS:eventhub.example.test,DNS:api.eventhub.example.test,DNS:cms.example.test,DNS:payments.example.test' 2>/dev/null
 chmod 600 "$TLS_KEY_FILE"
 export HTTPS_PORT="${ACCEPTANCE_HTTPS_PORT:-18443}"
 export WEB_ORIGIN="https://eventhub.example.test:8443"
@@ -30,6 +32,17 @@ dc=(docker compose --env-file apps/api/.env.product.example --env-file apps/api/
   -f compose.product.full.yaml -f compose.product.full.prod.yaml
   -f apps/api/tests/Product/compose.acceptance.yaml)
 dd=(docker compose --env-file .env.example -p "$deps" -f compose.yaml -f compose.override.yaml)
+if [[ "$mode" == booking ]]; then
+  export GATEWAY_PUBLIC_URL=https://payments.example.test:8443
+  export GATEWAY_SECRET="$(openssl rand -hex 24)" GATEWAY_SHOP_ID=booking-https
+  export PAYMENT_WEBHOOK_SECRET="$GATEWAY_SECRET"
+  export PAYMENT_NOTIFICATION_URL=http://browser:8090/webhooks/gateway
+  export NOTIFICATION_PROOF_ACTIVE_KEY=acceptance
+  export NOTIFICATION_PROOF_KEYS="{\"acceptance\":\"$(openssl rand -base64 32)\"}"
+  export GATEWAY_LATENCY_MAX_MS=0 GATEWAY_ERROR_RATE=0 GATEWAY_TIMEOUT_RATE=0
+  export GATEWAY_WEBHOOK_DELAY_MAX_SECONDS=0 GATEWAY_WEBHOOK_LATE_RATE=0 GATEWAY_WEBHOOK_DUPLICATE_RATE=0
+  dc+=(-f apps/api/tests/Product/compose.booking-acceptance.yaml)
+fi
 cleanup() {
   result=$?
   trap - EXIT
@@ -42,11 +55,16 @@ cleanup() {
 trap cleanup EXIT
 printf 'Isolated HTTPS projects: %s %s\n' "$project" "$deps"
 "${dd[@]}" up -d --wait mailpit toxiproxy
+if [[ "$mode" == booking ]]; then
+  "${dd[@]}" up -d --wait payment-gateway
+fi
 "${dc[@]}" build api web
 "${dc[@]}" up -d --wait postgres rabbitmq
 "${dc[@]}" run --rm -T --no-deps api composer install --no-interaction --prefer-dist
 "${dc[@]}" run --rm -T --no-deps api php bin/console doctrine:migrations:migrate --no-interaction
-"${dc[@]}" run --rm -T --no-deps -e ACCEPTANCE_ACCOUNT_PASSWORD api php tests/Support/seed-https-booking.php
+export ACCEPTANCE_EXPIRED_ORDER
+ACCEPTANCE_EXPIRED_ORDER="$("${dc[@]}" run --rm -T --no-deps -e APP_ENV=test -e ACCEPTANCE_ACCOUNT_PASSWORD \
+  -e "ACCEPTANCE_BOOKING_JOURNEY=$mode" api php tests/Support/seed-https-booking.php)"
 "${dc[@]}" up -d api api-http ssr-observer web edge
 curl_api=(curl --noproxy '*' --cacert "$TLS_CERT_FILE"
   --connect-to "api.eventhub.example.test:8443:127.0.0.1:$HTTPS_PORT" --silent --show-error)
@@ -60,6 +78,18 @@ for attempt in {1..90}; do
     --silent --fail "$WEB_ORIGIN/en/technical" >/dev/null; then break; fi
   sleep 1
 done
+if [[ "$mode" == booking ]]; then
+  "${dc[@]}" run --rm -T --no-deps api php bin/console app:background:setup --no-interaction
+  "${dc[@]}" up -d relay notifications payments booking-expiry-scheduler booking-expiry
+  if "${dc[@]}" run --rm --no-deps --use-aliases -T -e ACCEPTANCE_ACCOUNT_PASSWORD \
+    -e ACCEPTANCE_EXPIRED_ORDER browser tests/browser-booking.mts; then
+    exit 0
+  fi
+  "${dc[@]}" ps -a relay notifications payments booking-expiry-scheduler booking-expiry
+  "${dc[@]}" exec -T postgres psql -U eventhub -d eventhub -c \
+    'SELECT kind, stage, error_code, count(*) FROM notification_delivery GROUP BY 1, 2, 3' || true
+  exit 1
+fi
 "${dc[@]}" run --rm --no-deps -T browser tests/browser.mts
 "${dc[@]}" run --rm --no-deps -T -e ACCEPTANCE_ACCOUNT_PASSWORD browser tests/browser-catalog.mts
 "${dc[@]}" run --rm --no-deps -T -e ACCEPTANCE_ACCOUNT_PASSWORD browser tests/browser-identity.mts

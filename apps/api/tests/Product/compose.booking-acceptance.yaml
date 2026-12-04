@@ -1,0 +1,16 @@
+services:
+  api:
+    environment:
+      APP_ENV: prod
+  web:
+    environment:
+      API_INTERNAL_URL: http://api-http:8080
+  browser:
+    networks: [edge, dependencies]
+  edge:
+    networks:
+      edge:
+        aliases: [payments.example.test]
+      dependencies: {}
+    volumes:
+      - ./apps/api/tests/Product/booking-gateway.conf:/etc/nginx/conf.d/booking-gateway.conf:ro

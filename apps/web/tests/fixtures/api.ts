@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 
 import { respondCatalog } from "./catalog.ts";
+import { respondOrders } from "./orders.ts";
 
 const requests: {
   cookie: string | null;
@@ -36,6 +37,38 @@ const server = createServer((request, response) => {
     return;
   }
   if (respondCatalog(request, response, url)) return;
+  if (respondOrders(request, response, url)) return;
+  if (url.pathname === "/api/identity/session" && request.method === "GET") {
+    const requestId = `fixture-${++sequence}`;
+    response.setHeader("X-Request-ID", requestId);
+    response.setHeader("X-Robots-Tag", "noindex");
+    if (request.headers.cookie !== "eventhub_session=fixture-identity") {
+      response.writeHead(401, { "Content-Type": "application/problem+json" });
+      response.end(
+        JSON.stringify({
+          type: "about:blank",
+          title: "Authentication required",
+          code: "AUTHENTICATION_REQUIRED",
+          requestId,
+          status: 401,
+        }),
+      );
+      return;
+    }
+    response.end(
+      JSON.stringify({
+        account: {
+          accountId: "32eb36dc-8d15-4858-a23a-c2ce2ca5a320",
+          name: "Fixture Participant",
+          emailVerified: true,
+          roles: ["participant"],
+          employee: false,
+        },
+        csrf: { token: "fixture-identity-csrf" },
+      }),
+    );
+    return;
+  }
   if (url.pathname !== "/api/csrf" || request.method !== "GET") {
     response.writeHead(404).end("{}");
     return;

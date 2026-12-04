@@ -402,20 +402,37 @@ it('does not start an unattempted payment after the hold deadline or voluntary c
         ->and($db->fetchOne('SELECT provider_id FROM payment_creation WHERE id = ?', [$message->referenceId]))->toBeNull();
 })->with(['expired', 'cancelled']);
 
-it('stores only the exact gateway redirect for a payable hold with verified pending payment', function (string $origin, bool $expireDuringLookup, ?string $expected): void {
+it('stores only the exact gateway redirect for a payable hold with verified pending payment', function (string $origin, bool $expireDuringLookup, ?string $expected, bool $legacy = false): void {
     $db = self::getContainer()->get(Connection::class);
     applyBookingConditions($db);
     $order = self::getContainer()->get(CreateBooking::class)->place(
         createBookingOwner($db), bookingInput(['confirmedPriceMinor' => 19900]), 'gateway-redirect',
     );
     $message = paymentCreationMessage($db, $order['orderId']);
+    $intent = $db->fetchAssociative("SELECT provider_key, convert_from(request_bytes, 'UTF8') AS body,
+        return_url FROM payment_creation WHERE id = ?", [$message->referenceId]);
+    $body = $intent['body'];
+    if ($legacy) {
+        $catalog = 'https://eventhub.example.test/en';
+        $body = str_replace($intent['return_url'], $catalog, $body);
+        $db->transactional(function (Connection $db) use ($message, $order, $catalog, $body): void {
+            $notification = $db->fetchOne('SELECT notification_url FROM payment_creation WHERE id = ?', [$message->referenceId]);
+            $db->executeStatement('DELETE FROM payment_creation WHERE id = ?', [$message->referenceId]);
+            $db->executeStatement(<<<'SQL'
+                INSERT INTO payment_creation (id, order_id, amount_minor, currency, request_bytes, request_hash, return_url, notification_url, stage)
+                VALUES (?, ?, 59700, 'RUB', convert_to(?, 'UTF8'), decode(?, 'hex'), ?, ?, 'started')
+                SQL, [$message->referenceId, $order['orderId'], $body, hash('sha256', $body), $catalog, $notification]);
+        });
+    }
     $paymentId = '135eca36-fb5b-4642-a776-59afdbf294a9';
     $requests = [];
-    $client = new MockHttpClient(function (string $method, string $url, array $options) use ($db, $order, $paymentId, $origin, $expireDuringLookup, &$requests): MockResponse {
+    $client = new MockHttpClient(function (string $method, string $url, array $options) use ($db, $order, $paymentId, $origin, $expireDuringLookup, $body, $intent, &$requests): MockResponse {
         expect($db->isTransactionActive())->toBeFalse();
         $requests[] = [$method, $url];
         if ('POST' === $method) {
-            expect($options['body'])->toBe($db->fetchOne("SELECT convert_from(request_bytes, 'UTF8') FROM payment_creation WHERE order_id = ?", [$order['orderId']]));
+            expect($options['body'])->toBe($body)
+                ->and($options['normalized_headers']['idempotency-key'] ?? [])
+                ->toBe(['Idempotency-Key: '.$intent['provider_key']]);
         } elseif ($expireDuringLookup) {
             $db->executeStatement("UPDATE booking_order SET created_at = statement_timestamp() - INTERVAL '900 seconds',
                 hold_expires_at = statement_timestamp() WHERE id = ?", [$order['orderId']]);
@@ -443,6 +460,7 @@ it('stores only the exact gateway redirect for a payable hold with verified pend
     ['https://gateway.example.test@outside.example.test', false, null],
     ['https://gateway.example.test:8443', false, null],
     ['https://gateway.example.test', true, null],
+    ['https://gateway.example.test', false, 'https://gateway.example.test/pay/135eca36-fb5b-4642-a776-59afdbf294a9', true],
 ]);
 
 it('does not bind a provider ID after another worker acquires the lease during the request', function (): void {
@@ -1208,14 +1226,14 @@ it('persists the exact payment operation before I/O and reuses it after a restar
         SQL;
     $operation = $db->fetchAssociative($select, [$orderId]);
     $expectedBody = '{"amount":{"value":"597.00","currency":"RUB"},"metadata":{"order_id":"'.$orderId
-        .'"},"return_url":"https://eventhub.example.test/en","notification_url":"https://api.example.test/webhooks/gateway"}';
+        .'"},"return_url":"https://eventhub.example.test/en/orders/'.$orderId.'","notification_url":"https://api.example.test/webhooks/gateway"}';
     expect($operation)->toMatchArray([
         'provider_key' => 'eventhub-create-'.$operation['id'],
         'body' => $expectedBody,
         'hash' => hash('sha256', $expectedBody),
         'amount_minor' => 59700,
         'currency' => 'RUB',
-        'return_url' => 'https://eventhub.example.test/en',
+        'return_url' => 'https://eventhub.example.test/en/orders/'.$orderId,
         'notification_url' => 'https://api.example.test/webhooks/gateway',
         'message_type' => 'payment.create',
         'schema_version' => 1,

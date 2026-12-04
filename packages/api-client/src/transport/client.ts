@@ -5,10 +5,19 @@ import { getBookingOrder } from "../generated/client/getBookingOrder";
 import { getCatalogEvent } from "../generated/client/getCatalogEvent";
 import { getCatalogEventAvailability } from "../generated/client/getCatalogEventAvailability";
 import { getCsrfContext } from "../generated/client/getCsrfContext";
+import { getIdentitySession } from "../generated/client/getIdentitySession";
 import { getLiveness } from "../generated/client/getLiveness";
 import { getOperationDiagnostics } from "../generated/client/getOperationDiagnostics";
+import { getOrderPayment } from "../generated/client/getOrderPayment";
 import { getReadiness } from "../generated/client/getReadiness";
 import { listCatalogEvents } from "../generated/client/listCatalogEvents";
+import { loginAccount } from "../generated/client/loginAccount";
+import { logoutAccount } from "../generated/client/logoutAccount";
+import { registerAccount } from "../generated/client/registerAccount";
+import { requestAccountEmailVerification } from "../generated/client/requestAccountEmailVerification";
+import { requestPasswordRecovery } from "../generated/client/requestPasswordRecovery";
+import { resetAccountPassword } from "../generated/client/resetAccountPassword";
+import { verifyAccountEmail } from "../generated/client/verifyAccountEmail";
 import {
   cancelBookingOrderBodySchema,
   cancelBookingOrderHeadersSchema,
@@ -25,6 +34,8 @@ import {
   createBookingOrderStatus409Schema,
   createBookingOrderStatusDefaultHeadersSchema,
 } from "../generated/schemas/createBookingOrderSchema";
+import { emailRequestInputSchema } from "../generated/schemas/emailRequestInputSchema";
+import { emailVerificationInputSchema } from "../generated/schemas/emailVerificationInputSchema";
 import {
   getBookingOrderPathSchema,
   getBookingOrderStatus200HeadersSchema,
@@ -48,6 +59,11 @@ import {
   getCsrfContextStatus200Schema,
   getCsrfContextStatus200HeadersSchema,
 } from "../generated/schemas/getCsrfContextSchema";
+import {
+  getIdentitySessionStatus200HeadersSchema,
+  getIdentitySessionStatus200Schema,
+  getIdentitySessionStatusDefaultHeadersSchema,
+} from "../generated/schemas/getIdentitySessionSchema";
 import { getLivenessStatus204HeadersSchema } from "../generated/schemas/getLivenessSchema";
 import {
   getOperationDiagnosticsPathSchema,
@@ -55,6 +71,12 @@ import {
   getOperationDiagnosticsStatus200Schema,
   getOperationDiagnosticsStatusDefaultHeadersSchema,
 } from "../generated/schemas/getOperationDiagnosticsSchema";
+import {
+  getOrderPaymentPathSchema,
+  getOrderPaymentStatus200HeadersSchema,
+  getOrderPaymentStatus200Schema,
+  getOrderPaymentStatusDefaultHeadersSchema,
+} from "../generated/schemas/getOrderPaymentSchema";
 import {
   getReadinessStatus200Schema,
   getReadinessStatus200HeadersSchema,
@@ -65,6 +87,20 @@ import {
   listCatalogEventsStatus200Schema,
   listCatalogEventsStatusDefaultHeadersSchema,
 } from "../generated/schemas/listCatalogEventsSchema";
+import {
+  loginAccountBodySchema,
+  loginAccountHeadersSchema,
+  loginAccountStatus200HeadersSchema,
+  loginAccountStatus200Schema,
+  loginAccountStatusDefaultHeadersSchema,
+} from "../generated/schemas/loginAccountSchema";
+import {
+  logoutAccountHeadersSchema,
+  logoutAccountStatus204HeadersSchema,
+  logoutAccountStatusDefaultHeadersSchema,
+} from "../generated/schemas/logoutAccountSchema";
+import { passwordResetInputSchema } from "../generated/schemas/passwordResetInputSchema";
+import { registrationInputSchema } from "../generated/schemas/registrationInputSchema";
 import type {
   BookingAcceptance,
   BookingCancellation,
@@ -73,13 +109,20 @@ import type {
   BookingOrderInput,
   CatalogEventPage,
   CsrfContext,
+  EmailRequestInput,
+  EmailVerificationInput,
   GetCatalogEventAvailabilityResponse,
   GetCatalogEventPath,
   GetCatalogEventQuery,
   GetCatalogEventResponse,
+  IdentitySession,
   ListCatalogEventsQuery,
+  LoginInput,
   OperationDiagnostics,
+  OrderPaymentStatus,
+  PasswordResetInput,
   Readiness,
+  RegistrationInput,
 } from "../generated/types";
 import { ApiClientError } from "./errors";
 import { createValidatedTransport } from "./validated-fetch";
@@ -88,6 +131,7 @@ import type { FetchImplementation, ResponsePolicy, TransportOptions } from "./va
 export type ClientOptions = { baseURL: string; fetch?: FetchImplementation; headers?: HeadersInit };
 export type ServerClientOptions = ClientOptions & { cookieHeader?: string };
 export type CallOptions = { signal?: AbortSignal; headers?: HeadersInit; csrfToken?: string };
+type IdentityCommandOptions = CallOptions & { csrfToken: string };
 export type BookingCommandOptions = CallOptions & { csrfToken: string; idempotencyKey: string };
 type ReadOptions = Pick<CallOptions, "signal">;
 export type EventHubClient = {
@@ -107,11 +151,26 @@ export type EventHubClient = {
   getLiveness(options?: CallOptions): Promise<void>;
   getReadiness(options?: CallOptions): Promise<Readiness>;
   getCsrfContext(options?: CallOptions): Promise<CsrfContext>;
+  getIdentitySession(options?: ReadOptions): Promise<IdentitySession>;
+  loginAccount(input: LoginInput, options: IdentityCommandOptions): Promise<IdentitySession>;
+  logoutAccount(options: IdentityCommandOptions): Promise<void>;
+  registerAccount(input: RegistrationInput, options: IdentityCommandOptions): Promise<void>;
+  requestAccountEmailVerification(
+    input: EmailRequestInput,
+    options: IdentityCommandOptions,
+  ): Promise<void>;
+  requestPasswordRecovery(input: EmailRequestInput, options: IdentityCommandOptions): Promise<void>;
+  verifyAccountEmail(input: EmailVerificationInput, options: IdentityCommandOptions): Promise<void>;
+  resetAccountPassword(input: PasswordResetInput, options: IdentityCommandOptions): Promise<void>;
   createBookingOrder(
     input: BookingOrderInput,
     options: BookingCommandOptions,
   ): Promise<BookingAcceptance>;
   getBookingOrder(orderId: BookingOrder["orderId"], options?: CallOptions): Promise<BookingOrder>;
+  getOrderPayment(
+    orderId: BookingOrder["orderId"],
+    options?: ReadOptions,
+  ): Promise<OrderPaymentStatus>;
   getOperationDiagnostics(
     operationId: OperationDiagnostics["operationId"],
     options?: CallOptions,
@@ -224,6 +283,28 @@ function configure(
       signal: options?.signal,
     };
   }
+  function identityCommand<T>(
+    body: { success: true; data: T } | { success: false },
+    status: 202 | 204,
+    options: IdentityCommandOptions,
+  ) {
+    const headers = loginAccountHeadersSchema.safeParse({ "X-CSRF-Token": options.csrfToken });
+    if (credentials !== "include" || !headers.success || !body.success)
+      throw new ApiClientError("schema");
+    const responseHeaders = getIdentitySessionStatus200HeadersSchema.omit({ "X-Robots-Tag": true });
+    return {
+      ...call(
+        {
+          success: new Map([[status, undefined]]),
+          headers: responseHeaders,
+          problemHeaders: responseHeaders,
+        },
+        options,
+      ),
+      body: body.data,
+      headers: headers.data,
+    };
+  }
   return {
     async listCatalogEvents(input, options) {
       const query = listCatalogEventsQuerySchema.safeParse(input);
@@ -326,6 +407,89 @@ function configure(
       );
       return result.data;
     },
+    async getIdentitySession(options) {
+      const browser = credentials === "include";
+      const result = await getIdentitySession(
+        call(
+          {
+            success: new Map([[200, getIdentitySessionStatus200Schema]]),
+            headers: browser
+              ? getIdentitySessionStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
+              : getIdentitySessionStatus200HeadersSchema,
+            problemHeaders: browser
+              ? getIdentitySessionStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
+              : getIdentitySessionStatusDefaultHeadersSchema,
+          },
+          options,
+        ),
+      );
+      return result.data;
+    },
+    async loginAccount(input, options) {
+      const headers = loginAccountHeadersSchema.safeParse({ "X-CSRF-Token": options.csrfToken });
+      const body = loginAccountBodySchema.safeParse(input);
+      if (credentials !== "include" || !headers.success || !body.success)
+        throw new ApiClientError("schema");
+      const result = await loginAccount({
+        ...call(
+          {
+            success: new Map([[200, loginAccountStatus200Schema]]),
+            headers: loginAccountStatus200HeadersSchema.omit({
+              "X-Robots-Tag": true,
+              "Set-Cookie": true,
+            }),
+            problemHeaders: loginAccountStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true }),
+          },
+          options,
+        ),
+        headers: headers.data,
+        body: body.data,
+      });
+      return result.data;
+    },
+    async logoutAccount(options) {
+      const headers = logoutAccountHeadersSchema.safeParse({ "X-CSRF-Token": options.csrfToken });
+      if (credentials !== "include" || !headers.success) throw new ApiClientError("schema");
+      await logoutAccount({
+        ...call(
+          {
+            success: new Map([[204, undefined]]),
+            headers: logoutAccountStatus204HeadersSchema.omit({
+              "X-Robots-Tag": true,
+              "Set-Cookie": true,
+            }),
+            problemHeaders: logoutAccountStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true }),
+          },
+          options,
+        ),
+        headers: headers.data,
+      });
+    },
+    async registerAccount(input, options) {
+      await registerAccount(
+        identityCommand(registrationInputSchema.safeParse(input), 202, options),
+      );
+    },
+    async requestAccountEmailVerification(input, options) {
+      await requestAccountEmailVerification(
+        identityCommand(emailRequestInputSchema.safeParse(input), 202, options),
+      );
+    },
+    async requestPasswordRecovery(input, options) {
+      await requestPasswordRecovery(
+        identityCommand(emailRequestInputSchema.safeParse(input), 202, options),
+      );
+    },
+    async verifyAccountEmail(input, options) {
+      await verifyAccountEmail(
+        identityCommand(emailVerificationInputSchema.safeParse(input), 204, options),
+      );
+    },
+    async resetAccountPassword(input, options) {
+      await resetAccountPassword(
+        identityCommand(passwordResetInputSchema.safeParse(input), 204, options),
+      );
+    },
     async createBookingOrder(input, options) {
       const headers = createBookingOrderHeadersSchema.safeParse({
         "Idempotency-Key": options.idempotencyKey,
@@ -378,6 +542,28 @@ function configure(
         ),
         path: path.data,
       });
+      return result.data;
+    },
+    async getOrderPayment(orderId, options) {
+      const path = getOrderPaymentPathSchema.safeParse({ orderId });
+      if (!path.success) throw new ApiClientError("schema");
+      const browser = credentials === "include";
+      const result = await getOrderPayment({
+        ...call(
+          {
+            success: new Map([[200, getOrderPaymentStatus200Schema]]),
+            headers: browser
+              ? getOrderPaymentStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
+              : getOrderPaymentStatus200HeadersSchema,
+            problemHeaders: browser
+              ? getOrderPaymentStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
+              : getOrderPaymentStatusDefaultHeadersSchema,
+          },
+          options,
+        ),
+        path: path.data,
+      });
+      if (result.data.orderId !== orderId) throw new ApiClientError("schema");
       return result.data;
     },
     async cancelBookingOrder(orderId, input, options) {

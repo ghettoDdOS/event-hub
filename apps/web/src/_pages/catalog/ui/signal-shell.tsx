@@ -10,11 +10,13 @@ export function SignalShell({
   locale,
   localeHref,
   languageLabel,
+  accountLabel,
   children,
 }: {
   locale: Locale;
   localeHref: string;
   languageLabel: string;
+  accountLabel: string;
   children: ReactNode;
 }) {
   const alternate = locale === "ru" ? "en" : "ru";
@@ -47,6 +49,9 @@ export function SignalShell({
               );
             })}
           </nav>
+          <ButtonLink href={`/${locale}/login`} variant="ghost">
+            {accountLabel}
+          </ButtonLink>
         </div>
       </header>
       {children}

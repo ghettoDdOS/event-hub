@@ -123,7 +123,12 @@ export function CatalogScreen({
     search.current?.focus();
   }
   return (
-    <SignalShell locale={locale} localeHref={localeHref} languageLabel={messages.language}>
+    <SignalShell
+      locale={locale}
+      localeHref={localeHref}
+      languageLabel={messages.language}
+      accountLabel={messages.account}
+    >
       <main id="content">
         <div className={styles.poster}>
           <div className={styles.wrap}>
