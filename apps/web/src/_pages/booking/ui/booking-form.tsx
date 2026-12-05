@@ -68,6 +68,10 @@ export function BookingForm({
   const element = useRef<HTMLFormElement>(null);
   const id = useId();
   const destination = `/${locale}/events/${eventId}/book/${mode}`;
+  const capacityMessage = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (failure === "capacity") capacityMessage.current?.focus();
+  }, [failure]);
   useEffect(() => {
     const controller = new AbortController();
     if (mode === "self") {
@@ -309,7 +313,15 @@ export function BookingForm({
                   </Button>
                 </div>
               )}
-              {failure && <p role="alert">{t[failure]}</p>}
+              {failure === "capacity" ? (
+                <div role="alert">
+                  <p ref={capacityMessage} tabIndex={-1}>
+                    {t.capacity}
+                  </p>
+                </div>
+              ) : (
+                failure && <p role="alert">{t[failure]}</p>
+              )}
               {failure === "expiredSession" ? (
                 <ButtonLink
                   className="min-h-12"

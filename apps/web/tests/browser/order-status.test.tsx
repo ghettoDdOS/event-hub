@@ -59,6 +59,9 @@ function render(order = initial) {
 it("waits for the order to confirm even after the payment reports success", async () => {
   const api = render();
   await expect.element(page.getByText(en.Order.preparing)).toBeVisible();
+  const status = page.getByRole("status");
+  const region = status.element();
+  await expect.element(status.getByRole("paragraph").last()).toHaveTextContent(en.Order.preparing);
   await expect.element(page.getByRole("link", { name: /^Pay/ })).not.toBeInTheDocument();
   api.getOrderPayment.mockResolvedValue({
     orderId,
@@ -68,10 +71,13 @@ it("waits for the order to confirm even after the payment reports success", asyn
   });
   await page.getByRole("button", { name: "Check status" }).click();
   await expect.element(page.getByText(en.Order.succeeded)).toBeVisible();
+  expect(status.element()).toBe(region);
   await expect.element(page.getByText(en.Order.confirmed, { exact: true })).not.toBeInTheDocument();
   api.getBookingOrder.mockResolvedValue({ ...initial, state: { status: "confirmed" } });
   await page.getByRole("button", { name: "Check status" }).click();
   await expect.element(page.getByText(en.Order.confirmed, { exact: true })).toBeVisible();
+  expect(status.element()).toBe(region);
+  await expect.element(status.getByRole("paragraph")).toHaveTextContent(en.Order.confirmed);
   await expect.element(page.getByRole("link", { name: /^Pay/ })).not.toBeInTheDocument();
 });
 

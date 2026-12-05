@@ -105,6 +105,7 @@ it("keeps colleagues after a capacity refusal and never reports success", async 
     .fill("colleague@example.test");
   await page.getByRole("button", { name: "Confirm registration", exact: true }).click();
   await expect.element(page.getByRole("alert")).toHaveTextContent(en.Booking.capacity);
+  await expect.element(page.getByText(en.Booking.capacity, { exact: true })).toHaveFocus();
   await expect
     .element(page.getByRole("textbox", { name: "Name 1", exact: true }))
     .toHaveValue("Colleague");

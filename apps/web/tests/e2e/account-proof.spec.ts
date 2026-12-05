@@ -185,4 +185,5 @@ test("registers, confirms from a second tab, and rejects a reused code", async (
   expect(uses).toBe(1);
   await tab.getByRole("button", { name: "Confirm your email" }).click();
   await expect(tab.getByRole("main").getByRole("alert")).toContainText("already used");
+  await expect(tab.getByRole("main").getByRole("alert").getByText("already used")).toBeFocused();
 });
