@@ -131,7 +131,7 @@ case "$action" in
         api php bin/console app:fixtures:install
     fi
     "${dc[@]}" run --rm --no-deps relay php bin/console app:background:setup --no-interaction
-    "${dc[@]}" up -d --no-build api worker api-http relay booking-expiry-scheduler booking-expiry booking-reschedules payments notifications
+    "${dc[@]}" up -d --no-build api worker api-http relay booking-expiry-scheduler booking-expiry booking-reschedules participant-csv-cleanup payments notifications
     if [[ "$stack" == full ]]; then
       "${dc[@]}" up -d cms-db cms-php
       "${dc[@]}" up -d --wait cms-web

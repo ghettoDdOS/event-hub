@@ -126,6 +126,12 @@ paths:
     $ref: paths/workspace/own_registrations.yaml
   /api/events/{eventId}/participants:
     $ref: paths/workspace/event_participants.yaml
+  /api/events/{eventId}/participants/exports:
+    $ref: paths/workspace/participant_exports.yaml
+  /api/events/{eventId}/participants/exports/{exportId}:
+    $ref: paths/workspace/participant_export.yaml
+  /api/events/{eventId}/participants/exports/{exportId}/download:
+    $ref: paths/workspace/participant_export_download.yaml
   /api/admin/operations/{operationId}:
     $ref: paths/workspace/operation_diagnostics.yaml
   /api/admin/operations/{operationId}/retry:

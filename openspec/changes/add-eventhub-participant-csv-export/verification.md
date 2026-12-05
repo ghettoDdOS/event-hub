@@ -1,0 +1,425 @@
+# Проверки реализации
+
+## 4 декабря 2026 года
+
+Первый контрольный срез (3/7, до продолжения ниже), не кандидат для выкладки: реализованы контракт,
+приём запроса, чтение состояния и сериализация снимка. Worker, постоянное
+хранилище, скачивание, аудит, очистка и Web ещё не реализованы.
+В частности, публикация CSV-сообщений в действующий jobs consumer до задачи
+2.2 не является поддержанным сценарием.
+
+### Изолированное окружение
+
+Использованы только собственные Compose projects `eventhub-csv-export-api`
+(PostgreSQL и RabbitMQ) и `eventhub-csv-export-deps` (Mailpit и Toxiproxy).
+Конфигурация синтетическая, находится вне репозитория.
+Для AMQP timeout-теста собственный Toxiproxy подключён также к собственной
+сети `eventhub-csv-export-api_product`. Чужие контейнеры, сети, тома и порты
+не использовались; тома не удалялись.
+
+Первый полный прогон на ранее использовавшейся тестовой БД завершился
+с результатом 328 passed, 18 failed, 6 skipped. Он выявил оставшиеся
+тестовые данные и недоступность RabbitMQ из сети Toxiproxy. CSV HTTP fixtures
+теперь очищаются как до, так и после каждого теста, включая delivery.
+Повтор выполнен на новой пустой БД `eventhub_csv_full_20261204`, без сброса
+или удаления прежней БД.
+
+### API
+
+Целевой прогон через API Docker runtime:
+
+```sh
+env API_ENV_FILE=/tmp/eventhub-csv-export.env \
+  API_DOCKER_NETWORK=eventhub-csv-export-api_product \
+  bash apps/api/bin/runtime.sh vendor/bin/pest \
+  tests/Integration/ParticipantCsvSnapshotTest.php \
+  tests/Http/ParticipantCsvExportTest.php
+```
+
+Результат: **26 passed, 126 assertions**.
+
+Проверены:
+
+- атомарность command receipt, запроса и outbox, включая принудительный отказ записи;
+- текущие роль и назначение организатора, недоступность CMS и обход CMS администратором;
+- изоляция состояния по владельцу и событию, в том числе для другого администратора;
+- повтор исходного запроса после завершения, конфликт изменённого payload,
+  новая выгрузка с новым ключом и ограниченное ожидание конкурентной команды;
+- field errors без создания receipt при неверном фильтре или лишних полях;
+- все четыре статуса, московская дата подтверждения, сохранение даты при отмене
+  и пустая дата у ни разу не подтверждённых записей;
+- BOM, порядок колонок, кавычки, переносы, обратная косая черта, нейтрализация
+  формул в имени и e-mail;
+- ровно 15 000 строк, отказ вместо усечения на 15 001-й, фильтр до ограничения
+  и стабильный порядок строк.
+
+Контрольная инверсия условия защиты CSV-ячеек дала **9 failed**.
+Условие восстановлено; приведённый целевой прогон выполнен после восстановления.
+
+Полный API прогон выполнен штатным `composer test` после применения всех
+21 миграций на новую БД в API Docker runtime. Локальный wrapper
+`/tmp/eventhub-csv-full-suite.php` менял только имя тестовой БД в переданном DSN,
+затем последовательно запускал миграции и `composer test`.
+
+```sh
+env API_IMAGE=eventhub-scaffold-backend-php:8.5.12 \
+  DEPENDENCY_NETWORK=eventhub-csv-export-deps_default \
+  docker compose --env-file /tmp/eventhub-csv-export.env \
+  -p eventhub-csv-export-api \
+  -f compose.product.yaml -f compose.product.dev.yaml \
+  run --rm -T --no-deps \
+  -v /tmp/eventhub-csv-full-suite.php:/tmp/eventhub-csv-full-suite.php:ro \
+  -e APP_ENV=test -e API_TEST_INFRASTRUCTURE=1 \
+  api php /tmp/eventhub-csv-full-suite.php eventhub_csv_full_20261204
+```
+
+Результат: **346 passed, 3396 assertions, 6 skipped**, exit code 0.
+Шесть сценариев реального payment gateway пропущены штатными guards:
+выделенный gateway с test controls не запускался. Это не результат их проверки.
+
+`composer analyse` и `composer format:check` через API Docker runtime
+завершились с exit code 0; PHPStan не обнаружил ошибок.
+
+### Contracts и клиент
+
+- `bun run --cwd packages/contracts lint`: четыре контракта валидны,
+  17 существующих ignored problems.
+- `bun run --cwd packages/api-client generate`: клиент перегенерирован.
+- `bun run --cwd packages/api-client generate:check`: 207 файлов актуальны.
+- `bun run --cwd packages/api-client typecheck`: exit code 0.
+- `bun run --cwd packages/api-client test:unit`: **103 passed** вне sandbox.
+  Исходная попытка внутри sandbox дала пять ошибок `spawnSync bun EPERM`;
+  они не были засчитаны как PASS.
+- `bun run --cwd packages/api-client fmt:check`: exit code 0.
+- `bun run lint`: exit code 0.
+
+### Границы проверки
+
+HTTP-тесты используют настоящий Symfony и выделенный PostgreSQL, но проверка
+назначения организатора подменяет только внешний CMS HTTP transport.
+Это не HTTPS-приёмка реальных Web, Symfony и CMS.
+
+Общий acceptance-стенд не изменялся. На первом срезе задачи 2.2, 2.3, 3.1 и 3.2 оставались
+незавершёнными. Для 3.1 также требуется согласованная интеграция рабочего
+списка из `add-eventhub-web-workspaces`; ветки самостоятельно не сливались.
+
+## Продолжение: Worker, Выдача И Очистка
+
+Реализованы и проверены задачи 2.2 и 2.3. Общий прогресс: **5/7**;
+Web и реальная HTTPS-приёмка остаются открытыми.
+
+### Целевой API Набор
+
+```sh
+env API_ENV_FILE=/tmp/eventhub-csv-export.env \
+  API_DOCKER_NETWORK=eventhub-csv-export-api_product \
+  bash apps/api/bin/runtime.sh vendor/bin/pest \
+  tests/Integration/ParticipantCsvWorkerTest.php \
+  tests/Integration/ParticipantCsvDownloadTest.php \
+  tests/Integration/ParticipantCsvMigrationTest.php \
+  tests/Integration/ParticipantCsvSnapshotTest.php \
+  tests/Http/ParticipantCsvExportTest.php
+```
+
+Итоговый повтор после восстановления контрольной мутации:
+**42 passed, 235 assertions**, exit code 0.
+
+Добавлены и проверены:
+
+- единый набор handlers общей jobs-очереди для переносов и CSV;
+- повторная проверка назначения до обработки, отсутствие файла при отзыве,
+  восстановление того же запроса после CMS 503 и временного отказа хранилища;
+- отказ с безопасным `failureCode` при 15 001 строке и отображение терминального
+  отказа после исчерпания штатных Background retries;
+- эксклюзивная запись, fsync, атомарное переименование, права 0700/0600,
+  fencing и неизменность готового файла/срока при повторе;
+- реальный console worker и RabbitMQ: SIGKILL после записи файла, до commit,
+  повторное получение сообщения новым процессом и одна опубликованная ссылка;
+  оставшийся несвязанный артефакт не является вторым готовым результатом;
+- приватная выдача с текущими правами, изоляция по автору/событию, отказ после
+  отзыва назначения и при недоступности CMS, обход CMS владельцем-администратором;
+- настоящий Symfony HTTP attachment с BOM и `no-store`; отказ 410 на точной
+  границе 24 часов до очистки, согласованность состояния с микросекундной границей;
+- аудит одного создания при replay и только разрешённых выдач: автор,
+  событие, фильтр, request ID; содержимого CSV в аудите нет;
+- повторная очистка просроченных и старых несвязанных `.csv`/`.part`,
+  сохранение действующего файла независимо от mtime;
+- сохранение ссылки при недоступном хранилище и успешный следующий проход;
+  реальный cleanup CLI, остановка loop по SIGTERM, отсутствие строк участников
+  и ключей файлов в выводе;
+- up/down пустой схемы всех трёх миграций и отказ отката при наличии истории,
+  артефактов или причин отказа, без потери метаданных.
+
+Сначала зафиксированы RED для отсутствующего worker, проверок ошибок,
+отсутствующих download/cleanup, создания аудита, HTTP-маршрута, terminal failure,
+причины превышения лимита и очистки при отключённом хранилище.
+Отдельно RED обнаружил раннее истечение при округлении timestamp до секунд;
+сравнение теперь использует исходную точность PostgreSQL.
+Контрольная инверсия условия обработки `preparing` дала ожидаемый FAIL
+(`preparing` вместо `ready`); условие восстановлено до итогового прогона.
+
+Первый CLI-прогон также обнаружил некорректный JSON синтетического
+`NOTIFICATION_PROOF_KEYS` при передаче через Docker env-file: тестовый дочерний
+процесс теперь явно получает `{}`. Это не было засчитано как успешная проверка.
+
+### Полный Набор И Tooling
+
+Полный штатный `composer test` выполнен тем же wrapper, что и на первом срезе,
+но на новой БД `eventhub_csv_full_2026120402`. Прежние БД не сбрасывались.
+Применены все 23 миграции.
+
+```sh
+env API_IMAGE=eventhub-scaffold-backend-php:8.5.12 \
+  DEPENDENCY_NETWORK=eventhub-csv-export-deps_default \
+  docker compose --env-file /tmp/eventhub-csv-export.env \
+  -p eventhub-csv-export-api \
+  -f compose.product.yaml -f compose.product.dev.yaml \
+  run --rm -T --no-deps \
+  -v /tmp/eventhub-csv-full-suite.php:/tmp/eventhub-csv-full-suite.php:ro \
+  -e APP_ENV=test -e API_TEST_INFRASTRUCTURE=1 \
+  api php /tmp/eventhub-csv-full-suite.php eventhub_csv_full_2026120402
+```
+
+Результат: **361 passed, 3494 assertions, 6 skipped**, exit code 0.
+Шесть пропусков относятся к недоступному реальному payment gateway.
+Тест отката CSV-миграций добавлен после этого полного прогона и включён
+в приведённый выше финальный целевой набор.
+
+- `composer analyse`: ошибок нет, dev container XML предварительно обновлён.
+- `composer format:check`: 0 исправлений из 271 файла.
+- `bun run lint:contracts`: все четыре контракта валидны, 17 прежних ignored problems.
+- `bun run --cwd packages/api-client generate`, `bun run generate:check`:
+  output актуален, 207 файлов; добавлен безопасный `failureCode`.
+- `bun run --cwd packages/api-client typecheck`: exit code 0.
+- `bun run --cwd packages/api-client test:unit`: **103 passed** вне sandbox.
+- `bun run lint` и scoped `oxfmt --check`: exit code 0.
+- `bash apps/api/bin/test-product-config.sh`: dev/prod и full layers прошли.
+- `bash apps/api/bin/test-product-preflight.sh`: все четыре сценария прошли.
+- `bash -n` изменённых shell runners и `openspec validate ... --strict`: exit code 0.
+
+### Production Image И Границы Проверки
+
+`bash apps/api/bin/test-product-smoke.sh` собрал отдельный production image
+`eventhub-api-product-fifjv1qe-php:local`, создал только свои projects и применил
+23 миграции, но **не прошёл полный smoke**: при создании своей edge-сети Docker
+вернул `all predefined address pools have been fully subnetted`.
+Скрипт остановил свои projects; все тома сохранены. Глобальный IPAM и чужие
+сети не изменялись.
+
+Отдельная проверка постоянного хранения использовала этот image без сети
+и публичных портов: один контейнер записал синтетический CSV в свой сохранённый
+том `eventhub-api-product-fifjv1qe_api-participant-csv`, второй новый контейнер
+прочитал ровно те же байты. Подтверждены UID 33, каталог 0700 и файл 0600.
+Probe находится в `/tmp/eventhub-csv-volume-probe.php`; том не удалялся.
+
+Дополнительный `eventhub-csv-export-production-check` запускал только
+production API, nginx, jobs и cleanup через временный overlay
+`/tmp/eventhub-csv-production-existing-networks.yaml`.
+Он подключался только к уже существовавшим собственным сетям
+`eventhub-csv-export-api_product` и `eventhub-csv-export-deps_default`,
+использовал свою тестовую БД и случайный loopback-порт 33161.
+Новых подсетей не выделялось. Подтверждены:
+
+- readiness 200 с `{"status":"ready"}`;
+- CSV download без сессии: 401 Problem Details, `AUTHENTICATION_REQUIRED`,
+  `no-store, private`, `noindex`, без выдачи файла;
+- production cleanup CLI: exit code 0;
+- все четыре контейнера running, restart count 0.
+
+Затем только этот дополнительный project остановлен через `down`;
+тома и существующие сети сохранены. Это ограниченная production-проверка,
+не успешный полный штатный smoke и не HTTPS-приёмка реальных Web/API/CMS.
+
+Для 3.1 согласованный готовый commit кабинетов ещё не предоставлен:
+доступный ref `openspec/add-eventhub-web-workspaces` на момент проверки
+указывал на базовый `c6f00c04d41605998c6247f7935b88d3aee1d9c4`.
+Координатор подтвердил, что кандидат будет согласован после готовности кабинетов.
+Соседние ветки и файлы не переносились. Общий acceptance deployment не изменялся;
+browser E2E и задача 3.2 остаются невыполненными.
+
+## Продолжение: Независимый Web-Контрол
+
+По согласованию с координатором и владельцем `add-eventhub-web-workspaces`
+подготовлен `ParticipantCsvExport` с публичным entry
+`apps/web/src/features/participant-csv-export/index.ts`.
+Предполагаемая точка подключения: панель фильтров на
+`/{locale}/workspace/events/{eventId}/participants` после успешного
+авторизованного чтения списка. Своя страница, route или дубликат списка не созданы.
+
+Публичные props: `eventId`, текущий `status` из generated контракта
+(`null` без фильтра), `messages` из RU/EN `ParticipantCsvExport`.
+Необязательный `client` используется для клиентской композиции и тестов;
+серверный родитель передаёт только сериализуемые props.
+Курсор не принимается. Внешний список должен валидировать URL-фильтр через
+generated `listEventParticipantsQuerySchema`.
+
+Добавлены только CSV-методы рукописного API client и политика бинарного ответа
+в существующем transport. JSON/Problem Details и прежние гарантии не обходятся.
+Обновлённый control:
+
+- получает CSRF текущей сессии по действию, фиксирует фильтр и idempotency key;
+- при неизвестном исходе повторяет исходную команду даже после изменения фильтра;
+- опрашивает состояние без блокировки соседних элементов; после сбоя чтения
+  допускает явный повтор проверки, без второго POST;
+- показывает состояния, локальные RU/EN ошибки, ограничение 15 000
+  и новое формирование с новым ключом и актуальным фильтром;
+- получает CSV через защищённый transport как Blob, не через публичную ссылку;
+  временный object URL используется только для локального скачивания и освобождается;
+- прекращает работу после unmount или смены мероприятия, не применяет старый
+  ответ и не сохраняет поздно полученный файл;
+- обрабатывает download 410 как истечение, 403 как потерю доступа;
+  upstream diagnostics, CSRF и содержимое CSV не выводятся в DOM.
+
+Дополнительно найдено расхождение download-контракта с настоящим Symfony:
+`StreamedResponse` после установки `Cache-Control: no-store` фактически отдаёт
+`no-store, private`. Это проверено диагностической командой в собственном
+API Docker runtime с синтетическим пустым callback, без данных участников.
+Прежний CSV success-header ссылался на `PrivateNoStore` с точным `const: no-store`,
+поэтому проверенный transport отвергал правильный ответ.
+Добавлены три RED-regression для безопасных companion directives.
+Только CSV download переведён на существующий `NoStore` с обязательным
+настоящим no-store и безопасными companions; общий `PrivateNoStore` и другие
+endpoint не изменены. Клиент перегенерирован штатным codegen.
+Browser download-fixture теперь воспроизводит `no-store, private`.
+
+### Проверки Независимой Части
+
+RED: 18 transport-тестов обнаружили отсутствие методов.
+Для browser сначала не разрешался импорт отсутствующего feature; после
+минимального пустого компонента все 8 исходных поведенческих сценариев дали FAIL
+на отсутствующих действиях. Далее набор расширен проверками жизненного цикла.
+
+Контрольная мутация `retry && intent` в `!retry && intent` дала ожидаемый FAIL
+сценария неизвестного исхода: повтор с новым фильтром не вернул исходную выгрузку.
+Условие восстановлено до финального полного browser-прогона.
+
+```sh
+bun run --cwd packages/api-client test:unit
+bun run --cwd packages/api-client typecheck
+bun run --cwd apps/web test:unit
+bun run --cwd apps/web test:browser
+env NEXT_PUBLIC_API_URL=https://api.fixture.test \
+  API_INTERNAL_URL=http://api.fixture.test \
+  bun run --cwd apps/web typecheck
+bun run generate:check
+bun run lint:contracts
+bun run lint
+```
+
+Фактические результаты:
+
+- API-client unit: **124 passed**, включая 21 CSV transport-сценарий.
+- Web unit: **57 passed**.
+- Web browser: **33 passed**, включая 12 CSV-сценариев в настоящем Chromium.
+- Typecheck API client и Web: exit code 0 с указанными синтетическими origins.
+- Generated freshness: **207 файлов**, exit code 0; output не перезаписывался.
+- Contracts: четыре контракта валидны, 17 прежних ignored problems.
+- Root lint: exit code 0.
+
+Первый browser-запуск внутри sandbox остановился на `listen EPERM`.
+Полный client unit suite внутри sandbox дал пять `spawnSync bun EPERM`
+в generation-тестах. Эти попытки не засчитаны; приведённые успешные прогоны
+выполнены вне sandbox. Первый Web typecheck без обязательного env остановился
+на validation, затем повторён с синтетическими origins.
+
+Проверены неизменные BOM/байты бинарного файла, выбор schema по статусу,
+неверные media type/cache/noindex, безопасные Problems 401/403/404/409/410/503,
+изоляция ресурсов, server session cookie, signal при чтении тела,
+клавиатура, повтор после неизвестного исхода, смена фильтра/мероприятия,
+отмена command/poll/download и отсутствие горизонтального overflow на 320px.
+Скриншоты синтетического harness сохранены в игнорируемом
+`apps/web/.vitest/attachments/csv-control-{desktop,mobile}.png`.
+Они проверяют только независимый control, не готовый рабочий список.
+
+### Оставшиеся Зависимости
+
+Задача 3.1 остаётся открытой до согласованного переноса кабинетов, подключения
+feature и browser E2E реального маршрута. Задача 3.2 требует отдельного
+согласованного окна и собственного HTTPS-стенда с настоящими Web/API/CMS.
+Независимые browser-тесты используют fetch fixtures и не доказывают
+CORS/CSRF/TLS, авторизацию или аудит настоящего Symfony/CMS.
+Product HTTPS runtime и общий acceptance-стенд на этом этапе не запускались
+и не изменялись; выполнена только описанная диагностическая команда в собственном
+API Docker. Чужие worktrees, Docker-сети, тома и порты не использовались.
+Серверный portable-кандидат `/tmp/eventhub-csv-server-candidate-W4nd01.tar.gz`
+оставлен неизменным срезом; новые Web/transport-правки и исправление download-header
+в него не включены. При интеграции старого кандидата это исправление обязательно;
+его прежний download-контракт не соответствует реальному заголовку Symfony.
+
+## Совмещённый Web-Кандидат, 4 Декабря 2026
+
+По поручению координатора интеграция выполнена только в самостоятельной копии
+`/tmp/eventhub-csv-integration-OMYRbJ/repo`. Исходные product-файлы этого worktree,
+другие worktrees и master не изменялись. База копии:
+`c6f00c04d41605998c6247f7935b88d3aee1d9c4`.
+Сначала применён кандидат рабочих кабинетов
+`/tmp/eventhub-workspace-candidate.jON1Xp.patch`
+(SHA-256 `66e56f5c9fc11093947413aa550921c29ea1e6598a186fa644d39cb570a8adda`),
+затем CSV handwritten delta и исходный OpenAPI. Generated-клиент не совмещался
+вручную: он заново создан из объединённого контракта, 221 файл.
+Конфликт README разрешён сохранением разделов обеих возможностей.
+
+CSV встроен только в `ready` списка с `event.data.eventId` и
+`activeStatus ?? null`. Route E2E выявил потерю активной выгрузки при native
+переходе по фильтру/пагинации. Эти ссылки переведены на Next Link через тонкий
+`WorkspaceLink`, использующий стили общего UI kit и `prefetch={false}`.
+Отдельный RED воспроизвёл смещение текста pager из-за scaffold `nav a`:
+правило узко исключает `[data-slot="button"]`. Проверены геометрия текста,
+десктопные скриншоты и RU/EN мобильные скриншоты, в том числе на 320px.
+
+Согласованная координатором проверка отказа 403/503 различает текущий DOM
+и исходный документ, сохраняющий прежний авторизованный inline RSC snapshot
+после soft navigation. Проверяются удаление прежних строк, capacity и CSV
+из `main`, новый denied RSC без PII/диагностики и свежий authenticated GET:
+raw SSR HTML без PII/диагностики, с `no-store` и `noindex, nofollow`.
+Проверка прямого чужого входа сохранена. Политика доступа не ослаблялась.
+
+### Команды И Результаты
+
+Команды выполнялись из `/tmp/eventhub-csv-integration-OMYRbJ/repo`:
+
+```sh
+env NEXT_PUBLIC_API_URL=https://api.eventhub.example.test \
+  API_INTERNAL_URL=http://127.0.0.1:34727 bun run --cwd apps/web build
+env WEB_E2E_PORT=34717 WEB_E2E_API_PORT=34727 bun run --cwd apps/web test:e2e
+bun run --cwd apps/web test:browser
+bun run --cwd apps/web test:unit
+bun run --cwd packages/api-client test:unit
+env NEXT_PUBLIC_API_URL=https://api.eventhub.example.test \
+  API_INTERNAL_URL=http://127.0.0.1:34727 bun run --cwd apps/web typecheck
+bun run --cwd packages/api-client typecheck
+bun run lint:contracts
+bun run generate:check
+bun run lint
+```
+
+- Production build и оба typecheck: exit code 0.
+- Полный app-local route E2E: **44 passed**, desktop/mobile, включая 8 CSV cases.
+- Полный Web Browser Mode: **33 passed**; Web unit: **57 passed**.
+- Полный API-client unit: **127 passed**.
+- Contracts: четыре валидных контракта, 17 прежних ignored problems.
+- Generated freshness: **221 файл**, exit code 0.
+- Root lint, scoped oxfmt и `git diff --check`: exit code 0.
+- Независимое read-only ревью CSV/Web integration: findings нет;
+  reviewer runtime не запускал и не подтверждает HTTPS.
+
+Неудачные промежуточные попытки не засчитаны: Turbopack отверг внешние symlinks
+dependencies (заменены локальной копией); route fixture сначала требовала JSON
+import attributes, правильный URL exports и exposed `X-Request-ID` для
+cross-origin CSRF. Первый интегрированный route прогон обнаружил потерю job
+при native navigation. Следующий показал четыре описанных выше расхождения
+проверки старого document snapshot. Layout RED получил `display: block`;
+после CSS-исправления слишком строгое ожидание `inline-flex` уточнено на
+computed `flex` для flex item. Финальный полный route прогон: 44/44.
+
+### Граница Готовности
+
+Координатор подтвердил: 3.1 отмечается только в проверенном совмещённом
+кандидате после финальной сверки патчей. Здесь 3.1 остаётся открытой до
+контролируемого импорта, поскольку композиция рабочих кабинетов не перенесена
+в исходный checkout. Задача 3.2 открыта везде. Fixture E2E не доказывает
+настоящие Symfony/CMS, CORS/CSRF/cookies/TLS, файл и аудит.
+Общий HTTPS-стенд оставлен без мутаций; окно согласуется отдельно.
+PHP/Docker-проверки в этом интеграционном ходе не повторялись.
+Переносимые combined/delta patches, порядок применения, SHA-256 и результат
+проверки применимости фиксируются в отдельном manifest рядом с кандидатом.

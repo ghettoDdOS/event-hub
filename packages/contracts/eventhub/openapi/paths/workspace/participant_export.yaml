@@ -1,0 +1,47 @@
+get:
+  operationId: getParticipantCsvExport
+  summary: Read participant CSV export state
+  tags: [Workspaces]
+  security:
+    - session: []
+  description: |
+    Returns the state of an export owned by the current account. The event,
+    owner and current organizational access are checked again on every request.
+  parameters:
+    - $ref: ../../components/parameters/CatalogEventId.yaml
+    - name: exportId
+      in: path
+      required: true
+      schema:
+        $ref: ../../components/schemas/BookingId.yaml
+  responses:
+    "200":
+      description: Current export state.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ParticipantCsvExport.yaml
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid event or export ID.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account.
+    "403":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Current account lacks current organizational access.
+    "404":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: The export is not owned by the current account or does not exist.
+    "503":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Current CMS assignment could not be verified.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml

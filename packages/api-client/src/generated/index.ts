@@ -90,8 +90,60 @@ export type {
   CreateBookingOrderStatusDefault,
   CreateBookingOrderStatusDefaultHeaders,
 } from "./types/CreateBookingOrder";
+export type {
+  CreateParticipantCsvExportBody,
+  CreateParticipantCsvExportHeaders,
+  CreateParticipantCsvExportOptions,
+  CreateParticipantCsvExportPath,
+  CreateParticipantCsvExportResponse,
+  CreateParticipantCsvExportResponses,
+  CreateParticipantCsvExportStatus202,
+  CreateParticipantCsvExportStatus202Headers,
+  CreateParticipantCsvExportStatus400,
+  CreateParticipantCsvExportStatus400Headers,
+  CreateParticipantCsvExportStatus401,
+  CreateParticipantCsvExportStatus401Headers,
+  CreateParticipantCsvExportStatus403,
+  CreateParticipantCsvExportStatus403Headers,
+  CreateParticipantCsvExportStatus404,
+  CreateParticipantCsvExportStatus404Headers,
+  CreateParticipantCsvExportStatus409,
+  CreateParticipantCsvExportStatus409Headers,
+  CreateParticipantCsvExportStatus413,
+  CreateParticipantCsvExportStatus413Headers,
+  CreateParticipantCsvExportStatus422,
+  CreateParticipantCsvExportStatus422Headers,
+  CreateParticipantCsvExportStatus503,
+  CreateParticipantCsvExportStatus503Headers,
+  CreateParticipantCsvExportStatusDefault,
+  CreateParticipantCsvExportStatusDefaultHeaders,
+} from "./types/CreateParticipantCsvExport";
 export type { CsrfContext } from "./types/CsrfContext";
 export type { DisplayName } from "./types/DisplayName";
+export type {
+  DownloadParticipantCsvExportOptions,
+  DownloadParticipantCsvExportPath,
+  DownloadParticipantCsvExportResponse,
+  DownloadParticipantCsvExportResponses,
+  DownloadParticipantCsvExportStatus200,
+  DownloadParticipantCsvExportStatus200Headers,
+  DownloadParticipantCsvExportStatus400,
+  DownloadParticipantCsvExportStatus400Headers,
+  DownloadParticipantCsvExportStatus401,
+  DownloadParticipantCsvExportStatus401Headers,
+  DownloadParticipantCsvExportStatus403,
+  DownloadParticipantCsvExportStatus403Headers,
+  DownloadParticipantCsvExportStatus404,
+  DownloadParticipantCsvExportStatus404Headers,
+  DownloadParticipantCsvExportStatus409,
+  DownloadParticipantCsvExportStatus409Headers,
+  DownloadParticipantCsvExportStatus410,
+  DownloadParticipantCsvExportStatus410Headers,
+  DownloadParticipantCsvExportStatus503,
+  DownloadParticipantCsvExportStatus503Headers,
+  DownloadParticipantCsvExportStatusDefault,
+  DownloadParticipantCsvExportStatusDefaultHeaders,
+} from "./types/DownloadParticipantCsvExport";
 export type { EmailAddress } from "./types/EmailAddress";
 export type { EmailRequestInput } from "./types/EmailRequestInput";
 export type { EmailVerificationInput } from "./types/EmailVerificationInput";
@@ -217,6 +269,26 @@ export type {
   GetOrderPaymentStatusDefault,
   GetOrderPaymentStatusDefaultHeaders,
 } from "./types/GetOrderPayment";
+export type {
+  GetParticipantCsvExportOptions,
+  GetParticipantCsvExportPath,
+  GetParticipantCsvExportResponse,
+  GetParticipantCsvExportResponses,
+  GetParticipantCsvExportStatus200,
+  GetParticipantCsvExportStatus200Headers,
+  GetParticipantCsvExportStatus400,
+  GetParticipantCsvExportStatus400Headers,
+  GetParticipantCsvExportStatus401,
+  GetParticipantCsvExportStatus401Headers,
+  GetParticipantCsvExportStatus403,
+  GetParticipantCsvExportStatus403Headers,
+  GetParticipantCsvExportStatus404,
+  GetParticipantCsvExportStatus404Headers,
+  GetParticipantCsvExportStatus503,
+  GetParticipantCsvExportStatus503Headers,
+  GetParticipantCsvExportStatusDefault,
+  GetParticipantCsvExportStatusDefaultHeaders,
+} from "./types/GetParticipantCsvExport";
 export type {
   GetReadinessOptions,
   GetReadinessResponse,
@@ -369,6 +441,11 @@ export type {
   OwnRegistrationPage,
   OwnRegistrationPageItemsRefundStatusEnumKey,
 } from "./types/OwnRegistrationPage";
+export type {
+  ParticipantCsvExport,
+  ParticipantCsvExportFailureCodeEnumKey,
+  ParticipantCsvExportStatusEnumKey,
+} from "./types/ParticipantCsvExport";
 export type { PasswordResetInput } from "./types/PasswordResetInput";
 export type {
   Payment,
@@ -559,6 +636,8 @@ export type {
 export type { WorkspaceCursor } from "./types/WorkspaceCursor";
 export { cancelBookingOrder } from "./client/cancelBookingOrder";
 export { createBookingOrder } from "./client/createBookingOrder";
+export { createParticipantCsvExport } from "./client/createParticipantCsvExport";
+export { downloadParticipantCsvExport } from "./client/downloadParticipantCsvExport";
 export { getBookingOrder } from "./client/getBookingOrder";
 export { getCatalogEvent } from "./client/getCatalogEvent";
 export { getCatalogEventAvailability } from "./client/getCatalogEventAvailability";
@@ -567,6 +646,7 @@ export { getIdentitySession } from "./client/getIdentitySession";
 export { getLiveness } from "./client/getLiveness";
 export { getOperationDiagnostics } from "./client/getOperationDiagnostics";
 export { getOrderPayment } from "./client/getOrderPayment";
+export { getParticipantCsvExport } from "./client/getParticipantCsvExport";
 export { getReadiness } from "./client/getReadiness";
 export { grantAccountRole } from "./client/grantAccountRole";
 export { listCatalogEvents } from "./client/listCatalogEvents";
@@ -669,8 +749,63 @@ export {
   createBookingOrderStatusDefaultHeadersSchema,
   createBookingOrderStatusDefaultSchema,
 } from "./schemas/createBookingOrderSchema";
+export {
+  createParticipantCsvExportBodySchema,
+  createParticipantCsvExportErrorSchema,
+  createParticipantCsvExportHeaderIdempotencyKeySchema,
+  createParticipantCsvExportHeaderXCSRFTokenSchema,
+  createParticipantCsvExportHeadersSchema,
+  createParticipantCsvExportPathEventIdSchema,
+  createParticipantCsvExportPathSchema,
+  createParticipantCsvExportResponseSchema,
+  createParticipantCsvExportStatus202HeadersSchema,
+  createParticipantCsvExportStatus202Schema,
+  createParticipantCsvExportStatus400HeadersSchema,
+  createParticipantCsvExportStatus400Schema,
+  createParticipantCsvExportStatus401HeadersSchema,
+  createParticipantCsvExportStatus401Schema,
+  createParticipantCsvExportStatus403HeadersSchema,
+  createParticipantCsvExportStatus403Schema,
+  createParticipantCsvExportStatus404HeadersSchema,
+  createParticipantCsvExportStatus404Schema,
+  createParticipantCsvExportStatus409HeadersSchema,
+  createParticipantCsvExportStatus409Schema,
+  createParticipantCsvExportStatus413HeadersSchema,
+  createParticipantCsvExportStatus413Schema,
+  createParticipantCsvExportStatus422HeadersSchema,
+  createParticipantCsvExportStatus422Schema,
+  createParticipantCsvExportStatus503HeadersSchema,
+  createParticipantCsvExportStatus503Schema,
+  createParticipantCsvExportStatusDefaultHeadersSchema,
+  createParticipantCsvExportStatusDefaultSchema,
+} from "./schemas/createParticipantCsvExportSchema";
 export { csrfContextSchema } from "./schemas/csrfContextSchema";
 export { displayNameSchema } from "./schemas/displayNameSchema";
+export {
+  downloadParticipantCsvExportErrorSchema,
+  downloadParticipantCsvExportPathEventIdSchema,
+  downloadParticipantCsvExportPathExportIdSchema,
+  downloadParticipantCsvExportPathSchema,
+  downloadParticipantCsvExportResponseSchema,
+  downloadParticipantCsvExportStatus200HeadersSchema,
+  downloadParticipantCsvExportStatus200Schema,
+  downloadParticipantCsvExportStatus400HeadersSchema,
+  downloadParticipantCsvExportStatus400Schema,
+  downloadParticipantCsvExportStatus401HeadersSchema,
+  downloadParticipantCsvExportStatus401Schema,
+  downloadParticipantCsvExportStatus403HeadersSchema,
+  downloadParticipantCsvExportStatus403Schema,
+  downloadParticipantCsvExportStatus404HeadersSchema,
+  downloadParticipantCsvExportStatus404Schema,
+  downloadParticipantCsvExportStatus409HeadersSchema,
+  downloadParticipantCsvExportStatus409Schema,
+  downloadParticipantCsvExportStatus410HeadersSchema,
+  downloadParticipantCsvExportStatus410Schema,
+  downloadParticipantCsvExportStatus503HeadersSchema,
+  downloadParticipantCsvExportStatus503Schema,
+  downloadParticipantCsvExportStatusDefaultHeadersSchema,
+  downloadParticipantCsvExportStatusDefaultSchema,
+} from "./schemas/downloadParticipantCsvExportSchema";
 export { emailAddressSchema } from "./schemas/emailAddressSchema";
 export { emailRequestInputSchema } from "./schemas/emailRequestInputSchema";
 export { emailVerificationInputSchema } from "./schemas/emailVerificationInputSchema";
@@ -793,6 +928,27 @@ export {
   getOrderPaymentStatusDefaultHeadersSchema,
   getOrderPaymentStatusDefaultSchema,
 } from "./schemas/getOrderPaymentSchema";
+export {
+  getParticipantCsvExportErrorSchema,
+  getParticipantCsvExportPathEventIdSchema,
+  getParticipantCsvExportPathExportIdSchema,
+  getParticipantCsvExportPathSchema,
+  getParticipantCsvExportResponseSchema,
+  getParticipantCsvExportStatus200HeadersSchema,
+  getParticipantCsvExportStatus200Schema,
+  getParticipantCsvExportStatus400HeadersSchema,
+  getParticipantCsvExportStatus400Schema,
+  getParticipantCsvExportStatus401HeadersSchema,
+  getParticipantCsvExportStatus401Schema,
+  getParticipantCsvExportStatus403HeadersSchema,
+  getParticipantCsvExportStatus403Schema,
+  getParticipantCsvExportStatus404HeadersSchema,
+  getParticipantCsvExportStatus404Schema,
+  getParticipantCsvExportStatus503HeadersSchema,
+  getParticipantCsvExportStatus503Schema,
+  getParticipantCsvExportStatusDefaultHeadersSchema,
+  getParticipantCsvExportStatusDefaultSchema,
+} from "./schemas/getParticipantCsvExportSchema";
 export {
   getReadinessErrorSchema,
   getReadinessResponseSchema,
@@ -946,6 +1102,7 @@ export { organizerSchema } from "./schemas/organizerSchema";
 export { organizerSearchSchema } from "./schemas/organizerSearchSchema";
 export { ownOrderPageSchema } from "./schemas/ownOrderPageSchema";
 export { ownRegistrationPageSchema } from "./schemas/ownRegistrationPageSchema";
+export { participantCsvExportSchema } from "./schemas/participantCsvExportSchema";
 export { passwordResetInputSchema } from "./schemas/passwordResetInputSchema";
 export { paymentSchema } from "./schemas/paymentSchema";
 export { problemSchema } from "./schemas/problemSchema";
@@ -1155,6 +1312,10 @@ export {
 export { orderPaymentStatusStateStatusEnum2 } from "./types/OrderPaymentStatus";
 export { ownOrderPageItemsPaymentStatusEnum } from "./types/OwnOrderPage";
 export { ownRegistrationPageItemsRefundStatusEnum } from "./types/OwnRegistrationPage";
+export {
+  participantCsvExportFailureCodeEnum,
+  participantCsvExportStatusEnum,
+} from "./types/ParticipantCsvExport";
 export {
   paymentCancellationDetailsPartyEnum,
   paymentCancellationDetailsReasonEnum,

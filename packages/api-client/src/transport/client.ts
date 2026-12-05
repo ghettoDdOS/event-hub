@@ -3,6 +3,8 @@ import type { ZodType } from "zod";
 import { createClient } from "../generated/.kubb/client";
 import { cancelBookingOrder } from "../generated/client/cancelBookingOrder";
 import { createBookingOrder } from "../generated/client/createBookingOrder";
+import { createParticipantCsvExport } from "../generated/client/createParticipantCsvExport";
+import { downloadParticipantCsvExport } from "../generated/client/downloadParticipantCsvExport";
 import { getBookingOrder } from "../generated/client/getBookingOrder";
 import { getCatalogEvent } from "../generated/client/getCatalogEvent";
 import { getCatalogEventAvailability } from "../generated/client/getCatalogEventAvailability";
@@ -11,6 +13,7 @@ import { getIdentitySession } from "../generated/client/getIdentitySession";
 import { getLiveness } from "../generated/client/getLiveness";
 import { getOperationDiagnostics } from "../generated/client/getOperationDiagnostics";
 import { getOrderPayment } from "../generated/client/getOrderPayment";
+import { getParticipantCsvExport } from "../generated/client/getParticipantCsvExport";
 import { getReadiness } from "../generated/client/getReadiness";
 import { listCatalogEvents } from "../generated/client/listCatalogEvents";
 import { loginAccount } from "../generated/client/loginAccount";
@@ -36,6 +39,20 @@ import {
   createBookingOrderStatus409Schema,
   createBookingOrderStatusDefaultHeadersSchema,
 } from "../generated/schemas/createBookingOrderSchema";
+import {
+  createParticipantCsvExportPathSchema,
+  createParticipantCsvExportHeadersSchema,
+  createParticipantCsvExportBodySchema,
+  createParticipantCsvExportStatus202Schema,
+  createParticipantCsvExportStatus202HeadersSchema,
+  createParticipantCsvExportStatusDefaultHeadersSchema,
+} from "../generated/schemas/createParticipantCsvExportSchema";
+import {
+  downloadParticipantCsvExportPathSchema,
+  downloadParticipantCsvExportStatus200Schema,
+  downloadParticipantCsvExportStatus200HeadersSchema,
+  downloadParticipantCsvExportStatusDefaultHeadersSchema,
+} from "../generated/schemas/downloadParticipantCsvExportSchema";
 import {
   getBookingOrderPathSchema,
   getBookingOrderStatus200HeadersSchema,
@@ -72,6 +89,12 @@ import {
   getOperationDiagnosticsStatusDefaultHeadersSchema,
 } from "../generated/schemas/getOperationDiagnosticsSchema";
 import * as orderPayment from "../generated/schemas/getOrderPaymentSchema";
+import {
+  getParticipantCsvExportPathSchema,
+  getParticipantCsvExportStatus200Schema,
+  getParticipantCsvExportStatus200HeadersSchema,
+  getParticipantCsvExportStatusDefaultHeadersSchema,
+} from "../generated/schemas/getParticipantCsvExportSchema";
 import {
   getReadinessStatus200Schema,
   getReadinessStatus200HeadersSchema,
@@ -122,6 +145,7 @@ import type {
   Readiness,
   RegistrationInput,
 } from "../generated/types";
+import type { ParticipantCsvExport, CreateParticipantCsvExportBody } from "../generated/types";
 import { ApiClientError } from "./errors";
 import { createValidatedTransport } from "./validated-fetch";
 import type { FetchImplementation, ResponsePolicy, TransportOptions } from "./validated-fetch";
@@ -133,6 +157,21 @@ export type BookingCommandOptions = CallOptions & { csrfToken: string; idempoten
 type IdentityCommandOptions = ReadOptions & { csrfToken: string };
 type ReadOptions = Pick<CallOptions, "signal">;
 export type EventHubClient = {
+  createParticipantCsvExport(
+    eventId: ParticipantCsvExport["eventId"],
+    input: CreateParticipantCsvExportBody,
+    options: BookingCommandOptions,
+  ): Promise<ParticipantCsvExport>;
+  getParticipantCsvExport(
+    eventId: ParticipantCsvExport["eventId"],
+    exportId: ParticipantCsvExport["exportId"],
+    options?: ReadOptions,
+  ): Promise<ParticipantCsvExport>;
+  downloadParticipantCsvExport(
+    eventId: ParticipantCsvExport["eventId"],
+    exportId: ParticipantCsvExport["exportId"],
+    options?: ReadOptions,
+  ): Promise<Blob>;
   listCatalogEvents(
     query: ListCatalogEventsQuery,
     options?: ReadOptions,
@@ -301,6 +340,88 @@ function configure(
     };
   }
   return {
+    async createParticipantCsvExport(eventId, input, options) {
+      const path = createParticipantCsvExportPathSchema.safeParse({ eventId });
+      const body = createParticipantCsvExportBodySchema.safeParse(input);
+      const headers = createParticipantCsvExportHeadersSchema.safeParse({
+        "Idempotency-Key": options.idempotencyKey,
+        "X-CSRF-Token": options.csrfToken,
+      });
+      if (!path.success || !body.success || !headers.success) throw new ApiClientError("schema");
+      const result = await createParticipantCsvExport({
+        ...call(
+          {
+            success: new Map([[202, createParticipantCsvExportStatus202Schema]]),
+            headers:
+              credentials === "include"
+                ? createParticipantCsvExportStatus202HeadersSchema.omit({ "X-Robots-Tag": true })
+                : createParticipantCsvExportStatus202HeadersSchema,
+            problemHeaders:
+              credentials === "include"
+                ? createParticipantCsvExportStatusDefaultHeadersSchema.omit({
+                    "X-Robots-Tag": true,
+                  })
+                : createParticipantCsvExportStatusDefaultHeadersSchema,
+          },
+          options,
+        ),
+        path: path.data,
+        body: body.data,
+        headers: headers.data,
+      });
+      if (result.data.eventId !== eventId || result.data.filterStatus !== body.data.status)
+        throw new ApiClientError("schema");
+      return result.data;
+    },
+    async getParticipantCsvExport(eventId, exportId, options) {
+      const path = getParticipantCsvExportPathSchema.safeParse({ eventId, exportId });
+      if (!path.success) throw new ApiClientError("schema");
+      const result = await getParticipantCsvExport({
+        ...call(
+          {
+            success: new Map([[200, getParticipantCsvExportStatus200Schema]]),
+            headers:
+              credentials === "include"
+                ? getParticipantCsvExportStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
+                : getParticipantCsvExportStatus200HeadersSchema,
+            problemHeaders:
+              credentials === "include"
+                ? getParticipantCsvExportStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
+                : getParticipantCsvExportStatusDefaultHeadersSchema,
+          },
+          options,
+        ),
+        path: path.data,
+      });
+      if (result.data.eventId !== eventId || result.data.exportId !== exportId)
+        throw new ApiClientError("schema");
+      return result.data;
+    },
+    async downloadParticipantCsvExport(eventId, exportId, options) {
+      const path = downloadParticipantCsvExportPathSchema.safeParse({ eventId, exportId });
+      if (!path.success) throw new ApiClientError("schema");
+      const result = await downloadParticipantCsvExport({
+        ...call(
+          {
+            success: new Map([[200, downloadParticipantCsvExportStatus200Schema]]),
+            headers:
+              credentials === "include"
+                ? downloadParticipantCsvExportStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
+                : downloadParticipantCsvExportStatus200HeadersSchema,
+            problemHeaders:
+              credentials === "include"
+                ? downloadParticipantCsvExportStatusDefaultHeadersSchema.omit({
+                    "X-Robots-Tag": true,
+                  })
+                : downloadParticipantCsvExportStatusDefaultHeadersSchema,
+            binary: { mediaType: "text/csv" },
+          },
+          options,
+        ),
+        path: path.data,
+      });
+      return result.data;
+    },
     async listCatalogEvents(input, options) {
       const query = listCatalogEventsQuerySchema.safeParse(input);
       if (!query.success) throw new ApiClientError("schema");

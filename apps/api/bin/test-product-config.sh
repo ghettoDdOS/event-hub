@@ -6,13 +6,15 @@ for mode in dev prod; do
     jq -e --arg mode "$mode" '
       (.services | keys == [
         "api", "api-http", "booking-expiry", "booking-expiry-scheduler", "booking-reschedules",
-        "notifications", "payments", "postgres", "rabbitmq", "relay", "worker"
+        "notifications", "participant-csv-cleanup", "payments", "postgres", "rabbitmq", "relay", "worker"
       ]) and
-      (.volumes | keys == (if $mode == "prod" then ["api-postgres", "api-rabbitmq", "api-technical-logs", "api-unleash-cache"] else ["api-postgres", "api-rabbitmq"] end)) and
+      (.volumes | keys == (if $mode == "prod" then ["api-participant-csv", "api-postgres", "api-rabbitmq", "api-technical-logs", "api-unleash-cache"] else ["api-postgres", "api-rabbitmq"] end)) and
       (.networks.product.internal == true) and (.networks.dependencies.external == true) and
       (.services.postgres.ports == null) and (.services.rabbitmq.ports == null) and
       (.services.api.environment | has("CMS_READ_KEY") and has("CMS_MEDIA_ORIGIN")) and
       (.services.worker.environment.CMS_READ_KEY == .services.api.environment.CMS_READ_KEY) and
+      (.services["booking-reschedules"].environment.CMS_READ_KEY == .services.api.environment.CMS_READ_KEY) and
+      (.services["booking-reschedules"].environment.CMS_API_URL == .services.api.environment.CMS_API_URL) and
       (.services.worker.environment.CMS_MEDIA_ORIGIN == .services.api.environment.CMS_MEDIA_ORIGIN) and
       (.services.api.environment.PAYMENT_NOTIFICATION_URL | endswith("/webhooks/gateway")) and
       (.services.worker.environment.PAYMENT_NOTIFICATION_URL == .services.api.environment.PAYMENT_NOTIFICATION_URL) and
@@ -22,6 +24,7 @@ for mode in dev prod; do
         ["booking-expiry-scheduler", "app:booking:schedule-expiry", "--loop"],
         ["booking-expiry", "app:booking:consume-expiry"],
         ["booking-reschedules", "app:booking:consume-reschedules"],
+        ["participant-csv-cleanup", "app:booking:cleanup-participant-csv", "--loop"],
         ["payments", "app:payments:consume"],
         ["notifications", "app:notifications:consume"]
       ] | all(. as [$name, $command, $option] |
@@ -33,7 +36,7 @@ for mode in dev prod; do
         $services[$name].environment.APP_ENV == $services.api.environment.APP_ENV and
         ($services[$name].environment | has("UNLEASH_API_TOKEN") | not) and
         (if $mode == "prod" then $services[$name].read_only and
-          $services[$name].volumes == $services.worker.volumes else
+          ($services[$name].volumes | map(select(.source != "api-participant-csv"))) == $services.worker.volumes else
           $services[$name].build.target == "development" end)
       )) and
       (if $mode == "prod" then
@@ -42,6 +45,13 @@ for mode in dev prod; do
         .services.api.environment.APP_DEBUG == "0" and
         (.services.api.volumes | any(.source == "api-technical-logs" and .target == "/app/technical-logs")) and
         (.services.api.volumes | any(.source == "api-unleash-cache" and .target == "/app/unleash-cache")) and
+        (.services.api.volumes | any(.source == "api-participant-csv" and .target == "/app/participant-csv")) and
+        (.services["booking-reschedules"].volumes | any(.source == "api-participant-csv" and .target == "/app/participant-csv")) and
+        (.services.api.environment.PARTICIPANT_CSV_DIRECTORY == "/app/participant-csv") and
+        (.services["booking-reschedules"].environment.PARTICIPANT_CSV_DIRECTORY == "/app/participant-csv") and
+        (.services["participant-csv-cleanup"].environment.PARTICIPANT_CSV_DIRECTORY == "/app/participant-csv") and
+        (.services["participant-csv-cleanup"].volumes | any(.source == "api-participant-csv" and .target == "/app/participant-csv")) and
+        (.services["api-http"].volumes | all(.source != "api-participant-csv")) and
         (.services.worker.volumes | all(.source != "api-unleash-cache")) and
         (.services.worker.environment | has("UNLEASH_API_TOKEN") | not) and
         (.services.api.environment.API_TECHNICAL_LOG_DIR == "/app/technical-logs") and
@@ -62,10 +72,10 @@ for mode in dev prod; do
     jq -e --arg mode "$mode" --arg root "$PWD" '
       (.services | keys == [
         "api", "api-http", "booking-expiry", "booking-expiry-scheduler", "booking-reschedules",
-        "cms-db", "cms-php", "cms-web", "edge", "notifications", "payments", "postgres", "rabbitmq", "relay", "web", "worker"
+        "cms-db", "cms-php", "cms-web", "edge", "notifications", "participant-csv-cleanup", "payments", "postgres", "rabbitmq", "relay", "web", "worker"
       ]) and
       (.volumes | keys == (["api-postgres", "api-rabbitmq", "cms-core", "cms-database", "cms-state", "cms-upload"] +
-        (if $mode == "prod" then ["api-technical-logs", "api-unleash-cache"] else [] end) | sort)) and
+        (if $mode == "prod" then ["api-participant-csv", "api-technical-logs", "api-unleash-cache"] else [] end) | sort)) and
       (.services.api.deploy.replicas == 2) and
       (.services["api-http"].ports == null) and (.services["cms-web"].ports == null) and
       (.services["cms-db"].networks | keys == ["cms"]) and

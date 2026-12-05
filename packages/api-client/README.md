@@ -70,6 +70,18 @@ SSR smoke с проверкой этого свойства выполнен п�
 Клиент не запускает заказ автоматически. Наличие методов не означает готовность
 Booking runtime, оплаты или отмены.
 
+CSV-операции доступны через `createParticipantCsvExport`,
+`getParticipantCsvExport` и `downloadParticipantCsvExport`. Создание получает
+event ID, generated body с фильтром и явные CSRF/idempotency options;
+курсор списка не принимается. Неизвестный исход команды требует того же ключа
+и фильтра, а осознанная новая выгрузка получает новый ключ.
+Скачивание возвращает `Blob`: transport проверяет отдельный статус успеха,
+CSV media type и приватные заголовки до выдачи байтов. Ошибки скачивания
+разбираются как Problem Details, а не превращаются в файл.
+Сохраняются текущая сессия, no-store, запрет redirects и AbortSignal.
+Содержимое Blob нельзя помещать в HTML, localStorage/sessionStorage или telemetry.
+Наличие этих методов не подтверждает интеграцию списка участников и HTTPS-приёмку.
+
 Публичные exports: `.` — безопасный client, ошибки и типы конфигурации;
 `./types` — generated типы; `./schemas` — generated Zod schemas.
 Raw generated operations не являются публичным export: они применяют общий

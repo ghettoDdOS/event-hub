@@ -134,7 +134,17 @@ services:
 
   booking-reschedules:
     <<: *business-worker
+    environment:
+      <<: *business-worker-environment
+      CMS_API_URL: ${CMS_API_URL:?Set CMS origin}
+      CMS_READ_KEY: ${CMS_READ_KEY:-}
+      CMS_ORGANIZER_DIRECTORY_KEY: ${CMS_ORGANIZER_DIRECTORY_KEY:-}
+      CMS_ORGANIZER_DIRECTORY_PREVIOUS_KEY: ${CMS_ORGANIZER_DIRECTORY_PREVIOUS_KEY:-}
     command: [php, bin/console, "app:booking:consume-reschedules", --no-interaction]
+
+  participant-csv-cleanup:
+    <<: *business-worker
+    command: [php, bin/console, "app:booking:cleanup-participant-csv", --loop, --no-interaction]
 
   payments:
     <<: *business-worker
