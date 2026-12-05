@@ -31,12 +31,8 @@ final readonly class ContentReadProvider
         if (null !== $after && (null === $expectedGeneration || !self::isUuid($after))) {
             throw new \InvalidArgumentException('Continuation requires a valid UUID and generation.');
         }
-        $page = $this->read($kind, $expectedGeneration, null === $after ? 'TRUE' : 'd.id > ?', null === $after ? [] : [$after], $limit + 1);
-        if (count($page->documents) <= $limit) {
-            return $page;
-        }
 
-        return new ContentReadResult($page->generation, array_slice($page->documents, 0, $limit), $page->documents[$limit - 1]['id']);
+        return $this->pageAfter($kind, $limit, $after, $expectedGeneration);
     }
 
     public function event(string $eventId, ?int $expectedGeneration = null): ContentEvent
@@ -48,6 +44,25 @@ final readonly class ContentReadProvider
         $document = $result->documents[0] ?? throw new UnknownEvent();
 
         return new ContentEvent($result->generation, $document);
+    }
+
+    public function workspaceEvents(int $limit, ?string $after): ContentReadResult
+    {
+        if ($limit < 1 || $limit > self::MAX_DOCUMENTS || (null !== $after && !self::isUuid($after))) {
+            throw new \InvalidArgumentException('Invalid workspace continuation.');
+        }
+
+        return $this->pageAfter('event', $limit, $after, null);
+    }
+
+    private function pageAfter(string $kind, int $limit, ?string $after, ?int $expectedGeneration): ContentReadResult
+    {
+        $page = $this->read($kind, $expectedGeneration, null === $after ? 'TRUE' : 'd.id > ?', null === $after ? [] : [$after], $limit + 1);
+        if (count($page->documents) <= $limit) {
+            return $page;
+        }
+
+        return new ContentReadResult($page->generation, array_slice($page->documents, 0, $limit), $page->documents[$limit - 1]['id']);
     }
 
     /**

@@ -421,5 +421,84 @@ computed `flex` для flex item. Финальный полный route прог
 настоящие Symfony/CMS, CORS/CSRF/cookies/TLS, файл и аудит.
 Общий HTTPS-стенд оставлен без мутаций; окно согласуется отдельно.
 PHP/Docker-проверки в этом интеграционном ходе не повторялись.
+
+## Локальная Интеграционная Ветка 6 Декабря 2026
+
+После отдельного разрешения пользователя создан самостоятельный checkout:
+`.cache/csv-local-integration/repo`, ветка
+`integration/csv-workspaces-20261206`. Это не detached-кандидат предыдущих
+разделов. Исходные ветки CSV, кабинетов и master не изменялись, push и merge
+не выполнялись.
+
+Исходные ревизии:
+
+- CSV: `3ebb0ed976313968c7882af4a50931cd92bc6e0b`.
+- Общая база: `507261b44b7913845792c09b3b9071e6a8a7199f`.
+- Согласованный агентом актуальный снимок кабинетов:
+  `77a32585f0c0b36cd0fe2a4dd781c6d9d035056f`, включая 2.1/2.2.
+
+Перенесён только зафиксированный снимок. Незакоммиченные правки другого
+checkout не читались. Generated output не переносился: клиент заново создан
+из объединённого контракта (221 файл). Единственный текстовый конфликт
+API-client README разрешён сохранением обеих секций.
+Шесть файлов композиции из прошлого glue проверены относительно нового SHA:
+между `afe11c9` и `77a3258` они не менялись, `git apply --check` прошёл.
+Это не использование `afe11c9` как актуальной базы.
+
+Фактические проверки в новой ветке:
+
+```sh
+bun run lint:contracts
+bun run --cwd packages/api-client generate
+bun run generate:check
+bun run --cwd packages/api-client typecheck
+env NEXT_PUBLIC_API_URL=https://api.eventhub.example.test \
+  API_INTERNAL_URL=http://127.0.0.1:44764 bun run --cwd apps/web typecheck
+bun run test:unit
+bun run --cwd apps/web test:browser
+env NEXT_PUBLIC_API_URL=https://api.eventhub.example.test \
+  API_INTERNAL_URL=http://127.0.0.1:44764 bun run --cwd apps/web build
+env WEB_E2E_PORT=44763 WEB_E2E_API_PORT=44764 \
+  NEXT_PUBLIC_API_URL=https://api.eventhub.example.test \
+  API_INTERNAL_URL=http://127.0.0.1:44764 bun run --cwd apps/web test:e2e
+```
+
+PASS: четыре контракта (17 прежних ignored), freshness 221, оба typecheck,
+полный JS unit 249/26 файлов, Web Chromium Browser Mode 45/9 файлов,
+production build, полный fixture route E2E 80/80 desktop/mobile.
+Из них восемь проверяют CSV. Порты 44763/44764 проверены свободными,
+runtime не переиспользовался, Playwright завершил свои серверы.
+Скриншоты EN desktop и RU mobile 320 просмотрены: CSV controls не
+перекрываются, нет горизонтального переполнения; существующая узкая таблица
+участников не перерабатывалась.
+
+Дополнительно подготовлены настоящий browser probe `create/after-revoke/audit`,
+параметризованный SQL metadata-only аудита и offline verifier с 17 тестами.
+Для verifier зафиксирован RED (13 assertions failed до реализации), затем
+GREEN 14/14; первый sandbox-запуск остановился на сетевых интерфейсах
+Storybook, повтор вне sandbox воспроизвёл RED. Product probe прошёл
+TypeScript/oxlint, но на этом этапе ещё не исполнялся на настоящем стенде.
+
+Read-only ревью probe обнаружило два пробела в доказательствах: проверялся
+код отказа, но не PII в теле, и не учитывались requestId повтора и реальные
+количества экспортов/outbox intents. Добавлены регрессионные проверки:
+RED 2 failed / 15 passed, после реализации полный root unit GREEN 249/249,
+включая 17 verifier cases. Product TypeScript и scoped oxlint повторены,
+exit code 0. SQL теперь выбирает семь requestId и считает реальные строки;
+на PostgreSQL этот SQL пока не запускался.
+
+В full CA overlay добавлен `booking-reschedules`: именно этот jobs consumer
+обрабатывает CSV и обращается к CMS. Config regression сначала завершился
+с exit code 1 из-за отсутствовавшего CA mount/env, затем после исправления
+`bash apps/api/bin/test-product-config.sh` завершился с exit code 0.
+Эта проверка не запускала контейнеры и не доказывает runtime TLS.
+
+Предупреждения Node о `module.register`, Playwright о FORCE_COLOR и Next
+об outer package.json не выдаются за ошибки или отсутствие предупреждений.
+PHP suites и реальный HTTPS на этом этапе не повторялись.
+Согласован новый собственный full HTTPS runtime с новой установкой из pinned
+архива и отдельными томами; разрешение не означает фактический запуск.
+Сначала проверяются кабинеты, затем CSV. 3.1/3.2 остаются открытыми
+до окончательной сверки и соответствующих фактических подтверждений.
 Переносимые combined/delta patches, порядок применения, SHA-256 и результат
 проверки применимости фиксируются в отдельном manifest рядом с кандидатом.

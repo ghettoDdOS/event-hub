@@ -12,6 +12,11 @@ get:
   parameters:
     - $ref: ../../components/parameters/WorkspacePageSize.yaml
     - $ref: ../../components/parameters/WorkspaceCursor.yaml
+    - name: includeVenueTimeZone
+      in: query
+      description: Include the venue time zone for each registration. Omitted or false preserves the original item shape.
+      schema:
+        type: boolean
   responses:
     "200":
       description: Page of the caller's registrations and current permitted actions.

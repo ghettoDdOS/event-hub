@@ -12,4 +12,5 @@ x-private-ca: &private-ca
 services:
   api: *private-ca
   worker: *private-ca
+  booking-reschedules: *private-ca
   cms-php: *private-ca

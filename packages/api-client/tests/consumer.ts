@@ -7,7 +7,10 @@ import type {
   BookingOrder,
   BookingOrderInput,
   CsrfContext,
+  EventParticipantPage,
   OperationDiagnostics,
+  RetryOriginalOperationResponse,
+  WorkspaceEventPage,
 } from "@eventhub/api-client/types";
 
 const browser: EventHubClient = createBrowserClient({ baseURL: "https://api.example.test" });
@@ -29,4 +32,15 @@ const booked: Promise<BookingAcceptance> = browser.createBookingOrder(input, {
 });
 const order: Promise<BookingOrder> = booked.then(({ orderId }) => server.getBookingOrder(orderId));
 const operation: Promise<OperationDiagnostics> = server.getOperationDiagnostics(input.eventId);
-void [readiness, csrf, error, csrfContextSchema, order, operation];
+const workspace: Promise<WorkspaceEventPage> = server.listWorkspaceEvents({ locale: "en" });
+const participants: Promise<EventParticipantPage> = server.listEventParticipants(input.eventId, {
+  status: "confirmed",
+});
+const retry: Promise<RetryOriginalOperationResponse> = browser.retryOriginalOperation(
+  input.eventId,
+  {
+    csrfToken: "fixture-csrf",
+    idempotencyKey: "fixture-retry",
+  },
+);
+void [readiness, csrf, error, csrfContextSchema, order, operation, workspace, participants, retry];

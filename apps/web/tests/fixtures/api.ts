@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 
 import { respondBooking } from "./booking.ts";
 import { respondCatalog } from "./catalog.ts";
+import { respondWorkspace } from "./workspace.ts";
 
 const requests: {
   cookie: string | null;
@@ -37,6 +38,7 @@ const server = createServer((request, response) => {
     return;
   }
   if (respondCatalog(request, response, url)) return;
+  if (respondWorkspace(request, response, url)) return;
   if (respondBooking(request, response, url)) return;
   if (url.pathname === "/api/identity/session" && request.method === "GET") {
     const requestId = `fixture-${++sequence}`;

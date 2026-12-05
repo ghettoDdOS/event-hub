@@ -23,6 +23,11 @@ export type ListOwnRegistrationsQuery = {
    * @type string | undefined
    */
   cursor?: WorkspaceCursor;
+  /**
+   * @description Include the venue time zone for each registration. Omitted or false preserves the original item shape.
+   * @type boolean | undefined
+   */
+  includeVenueTimeZone?: boolean;
 };
 
 export type ListOwnRegistrationsStatus200 = OwnRegistrationPage;

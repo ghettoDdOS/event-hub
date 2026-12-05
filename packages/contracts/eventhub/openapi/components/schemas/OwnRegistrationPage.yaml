@@ -33,6 +33,11 @@ properties:
           $ref: BookingInstant.yaml
         eventStartsAt:
           $ref: BookingInstant.yaml
+        eventTimeZone:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 64
+          description: Present only with includeVenueTimeZone=true. IANA zone from the accepted venue document, or null when the event or venue is no longer available.
         allowedActions:
           type: array
           maxItems: 1

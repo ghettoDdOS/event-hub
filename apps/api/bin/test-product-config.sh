@@ -108,7 +108,7 @@ TLS_CA_FILE="$PWD/infra/docker/tls/private-ca.ini" EDGE_HTTPS_PORT=29343 HTTPS_P
   -f compose.product.full.yaml -f compose.product.full.prod.yaml -f compose.product.full.ca.yaml \
   config --format json |
   jq -e '(.services.edge.ports[0].target == 29343) and
-    (.services | [.api, .worker, ."cms-php"] | all(
+    (.services | [.api, .worker, ."booking-reschedules", ."cms-php"] | all(
       .environment.PHP_INI_SCAN_DIR == ":/etc/eventhub-php" and
       (.volumes | any(.target == "/etc/eventhub-tls/ca.pem" and .read_only))
     ))'
