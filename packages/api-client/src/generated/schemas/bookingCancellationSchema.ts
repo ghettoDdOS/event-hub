@@ -5,6 +5,7 @@
 
 import * as z from "zod";
 
+import { bookingCancellationRefundStatusSchema } from "./bookingCancellationRefundStatusSchema";
 import { bookingIdSchema } from "./bookingIdSchema";
 import { bookingInstantSchema } from "./bookingInstantSchema";
 
@@ -25,10 +26,8 @@ export const bookingCancellationSchema = z.strictObject({
       "The places this command already released. An attendee receives only their own registration ID.",
     ),
   refund: z.strictObject({
-    status: z
-      .enum(["notApplicable", "notEligible", "awaitingPaymentResolution", "processing"])
-      .describe(
-        "The original immutable decision, not a live financial result.\nnotApplicable: no refund is required for this cancellation.\nnotEligible: paid places were released inside the 24-hour threshold.\nawaitingPaymentResolution: an unpaid hold was released while a\npossibly started payment still needs reconciliation.\nprocessing: the confirmed payment requires a durable refund.\nNeither processing nor awaitingPaymentResolution means money\nhas been returned. The response includes no provider details.\n",
-      ),
+    status: bookingCancellationRefundStatusSchema.describe(
+      "Original immutable decision at acceptance, with no provider details.",
+    ),
   }),
 });

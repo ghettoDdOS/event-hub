@@ -7,11 +7,11 @@ export type { AccountPrincipal } from "./types/AccountPrincipal";
 export type { AccountRoleKey } from "./types/AccountRole";
 export type { BookingAcceptance } from "./types/BookingAcceptance";
 export type { BookingAmountMinor } from "./types/BookingAmountMinor";
-export type {
-  BookingCancellation,
-  BookingCancellationRefundStatusEnumKey,
-} from "./types/BookingCancellation";
+export type { BookingCancellation } from "./types/BookingCancellation";
 export type { BookingCancellationInput } from "./types/BookingCancellationInput";
+export type { BookingCancellationPreview } from "./types/BookingCancellationPreview";
+export type { BookingCancellationPreviewToken } from "./types/BookingCancellationPreviewToken";
+export type { BookingCancellationRefundStatusKey } from "./types/BookingCancellationRefundStatus";
 export type { BookingId } from "./types/BookingId";
 export type { BookingInstant } from "./types/BookingInstant";
 export type { BookingOrder } from "./types/BookingOrder";
@@ -317,6 +317,25 @@ export type {
   ListOwnRegistrationsStatusDefaultHeaders,
 } from "./types/ListOwnRegistrations";
 export type {
+  ListWorkspaceEventsLocaleKey,
+  ListWorkspaceEventsOptions,
+  ListWorkspaceEventsQuery,
+  ListWorkspaceEventsResponse,
+  ListWorkspaceEventsResponses,
+  ListWorkspaceEventsStatus200,
+  ListWorkspaceEventsStatus200Headers,
+  ListWorkspaceEventsStatus400,
+  ListWorkspaceEventsStatus400Headers,
+  ListWorkspaceEventsStatus401,
+  ListWorkspaceEventsStatus401Headers,
+  ListWorkspaceEventsStatus403,
+  ListWorkspaceEventsStatus403Headers,
+  ListWorkspaceEventsStatus503,
+  ListWorkspaceEventsStatus503Headers,
+  ListWorkspaceEventsStatusDefault,
+  ListWorkspaceEventsStatusDefaultHeaders,
+} from "./types/ListWorkspaceEvents";
+export type {
   LoginAccountBody,
   LoginAccountHeaders,
   LoginAccountOptions,
@@ -376,6 +395,36 @@ export type {
   PaymentCancellationDetailsReasonEnumKey,
   PaymentStatusEnumKey,
 } from "./types/Payment";
+export type {
+  PreviewBookingCancellationBody,
+  PreviewBookingCancellationHeaders,
+  PreviewBookingCancellationOptions,
+  PreviewBookingCancellationPath,
+  PreviewBookingCancellationResponse,
+  PreviewBookingCancellationResponses,
+  PreviewBookingCancellationStatus200,
+  PreviewBookingCancellationStatus200Headers,
+  PreviewBookingCancellationStatus400,
+  PreviewBookingCancellationStatus400Headers,
+  PreviewBookingCancellationStatus401,
+  PreviewBookingCancellationStatus401Headers,
+  PreviewBookingCancellationStatus403,
+  PreviewBookingCancellationStatus403Headers,
+  PreviewBookingCancellationStatus404,
+  PreviewBookingCancellationStatus404Headers,
+  PreviewBookingCancellationStatus409,
+  PreviewBookingCancellationStatus409Headers,
+  PreviewBookingCancellationStatus413,
+  PreviewBookingCancellationStatus413Headers,
+  PreviewBookingCancellationStatus415,
+  PreviewBookingCancellationStatus415Headers,
+  PreviewBookingCancellationStatus422,
+  PreviewBookingCancellationStatus422Headers,
+  PreviewBookingCancellationStatus503,
+  PreviewBookingCancellationStatus503Headers,
+  PreviewBookingCancellationStatusDefault,
+  PreviewBookingCancellationStatusDefaultHeaders,
+} from "./types/PreviewBookingCancellation";
 export type { Problem } from "./types/Problem";
 export type { ProofSecret } from "./types/ProofSecret";
 export type { Readiness } from "./types/Readiness";
@@ -557,6 +606,10 @@ export type {
   VerifyCmsOrganizerStatusDefaultHeaders,
 } from "./types/VerifyCmsOrganizer";
 export type { WorkspaceCursor } from "./types/WorkspaceCursor";
+export type {
+  WorkspaceEventPage,
+  WorkspaceEventPageItemsStatusEnumKey,
+} from "./types/WorkspaceEventPage";
 export { cancelBookingOrder } from "./client/cancelBookingOrder";
 export { createBookingOrder } from "./client/createBookingOrder";
 export { getBookingOrder } from "./client/getBookingOrder";
@@ -573,8 +626,10 @@ export { listCatalogEvents } from "./client/listCatalogEvents";
 export { listEventParticipants } from "./client/listEventParticipants";
 export { listOwnOrders } from "./client/listOwnOrders";
 export { listOwnRegistrations } from "./client/listOwnRegistrations";
+export { listWorkspaceEvents } from "./client/listWorkspaceEvents";
 export { loginAccount } from "./client/loginAccount";
 export { logoutAccount } from "./client/logoutAccount";
+export { previewBookingCancellation } from "./client/previewBookingCancellation";
 export { receiveGatewayNotification } from "./client/receiveGatewayNotification";
 export { registerAccount } from "./client/registerAccount";
 export { requestAccountEmailVerification } from "./client/requestAccountEmailVerification";
@@ -591,6 +646,9 @@ export { accountRoleSchema } from "./schemas/accountRoleSchema";
 export { bookingAcceptanceSchema } from "./schemas/bookingAcceptanceSchema";
 export { bookingAmountMinorSchema } from "./schemas/bookingAmountMinorSchema";
 export { bookingCancellationInputSchema } from "./schemas/bookingCancellationInputSchema";
+export { bookingCancellationPreviewSchema } from "./schemas/bookingCancellationPreviewSchema";
+export { bookingCancellationPreviewTokenSchema } from "./schemas/bookingCancellationPreviewTokenSchema";
+export { bookingCancellationRefundStatusSchema } from "./schemas/bookingCancellationRefundStatusSchema";
 export { bookingCancellationSchema } from "./schemas/bookingCancellationSchema";
 export { bookingIdSchema } from "./schemas/bookingIdSchema";
 export { bookingInstantSchema } from "./schemas/bookingInstantSchema";
@@ -602,6 +660,7 @@ export { bookingStateSchema } from "./schemas/bookingStateSchema";
 export {
   cancelBookingOrderBodySchema,
   cancelBookingOrderErrorSchema,
+  cancelBookingOrderHeaderCancellationPreviewSchema,
   cancelBookingOrderHeaderIdempotencyKeySchema,
   cancelBookingOrderHeaderXCSRFTokenSchema,
   cancelBookingOrderHeadersSchema,
@@ -906,6 +965,26 @@ export {
   listOwnRegistrationsStatusDefaultSchema,
 } from "./schemas/listOwnRegistrationsSchema";
 export {
+  listWorkspaceEventsErrorSchema,
+  listWorkspaceEventsQueryCursorSchema,
+  listWorkspaceEventsQueryLocaleSchema,
+  listWorkspaceEventsQueryPageSizeSchema,
+  listWorkspaceEventsQuerySchema,
+  listWorkspaceEventsResponseSchema,
+  listWorkspaceEventsStatus200HeadersSchema,
+  listWorkspaceEventsStatus200Schema,
+  listWorkspaceEventsStatus400HeadersSchema,
+  listWorkspaceEventsStatus400Schema,
+  listWorkspaceEventsStatus401HeadersSchema,
+  listWorkspaceEventsStatus401Schema,
+  listWorkspaceEventsStatus403HeadersSchema,
+  listWorkspaceEventsStatus403Schema,
+  listWorkspaceEventsStatus503HeadersSchema,
+  listWorkspaceEventsStatus503Schema,
+  listWorkspaceEventsStatusDefaultHeadersSchema,
+  listWorkspaceEventsStatusDefaultSchema,
+} from "./schemas/listWorkspaceEventsSchema";
+export {
   loginAccountBodySchema,
   loginAccountErrorSchema,
   loginAccountHeaderXCSRFTokenSchema,
@@ -948,6 +1027,37 @@ export { ownOrderPageSchema } from "./schemas/ownOrderPageSchema";
 export { ownRegistrationPageSchema } from "./schemas/ownRegistrationPageSchema";
 export { passwordResetInputSchema } from "./schemas/passwordResetInputSchema";
 export { paymentSchema } from "./schemas/paymentSchema";
+export {
+  previewBookingCancellationBodySchema,
+  previewBookingCancellationErrorSchema,
+  previewBookingCancellationHeaderXCSRFTokenSchema,
+  previewBookingCancellationHeadersSchema,
+  previewBookingCancellationPathOrderIdSchema,
+  previewBookingCancellationPathSchema,
+  previewBookingCancellationResponseSchema,
+  previewBookingCancellationStatus200HeadersSchema,
+  previewBookingCancellationStatus200Schema,
+  previewBookingCancellationStatus400HeadersSchema,
+  previewBookingCancellationStatus400Schema,
+  previewBookingCancellationStatus401HeadersSchema,
+  previewBookingCancellationStatus401Schema,
+  previewBookingCancellationStatus403HeadersSchema,
+  previewBookingCancellationStatus403Schema,
+  previewBookingCancellationStatus404HeadersSchema,
+  previewBookingCancellationStatus404Schema,
+  previewBookingCancellationStatus409HeadersSchema,
+  previewBookingCancellationStatus409Schema,
+  previewBookingCancellationStatus413HeadersSchema,
+  previewBookingCancellationStatus413Schema,
+  previewBookingCancellationStatus415HeadersSchema,
+  previewBookingCancellationStatus415Schema,
+  previewBookingCancellationStatus422HeadersSchema,
+  previewBookingCancellationStatus422Schema,
+  previewBookingCancellationStatus503HeadersSchema,
+  previewBookingCancellationStatus503Schema,
+  previewBookingCancellationStatusDefaultHeadersSchema,
+  previewBookingCancellationStatusDefaultSchema,
+} from "./schemas/previewBookingCancellationSchema";
 export { problemSchema } from "./schemas/problemSchema";
 export { proofSecretSchema } from "./schemas/proofSecretSchema";
 export { readinessSchema } from "./schemas/readinessSchema";
@@ -1136,12 +1246,14 @@ export {
   verifyCmsOrganizerStatusDefaultSchema,
 } from "./schemas/verifyCmsOrganizerSchema";
 export { workspaceCursorSchema } from "./schemas/workspaceCursorSchema";
+export { workspaceEventPageSchema } from "./schemas/workspaceEventPageSchema";
 export { accountRole } from "./types/AccountRole";
-export { bookingCancellationRefundStatusEnum } from "./types/BookingCancellation";
+export { bookingCancellationRefundStatus } from "./types/BookingCancellationRefundStatus";
 export { catalogEventAvailabilityRegistrationStateEnum } from "./types/CatalogEventAvailability";
 export { createBookingOrderStatus409CodeEnum } from "./types/CreateBookingOrder";
 export { getCatalogEventLocale } from "./types/GetCatalogEvent";
 export { listCatalogEventsLocale } from "./types/ListCatalogEvents";
+export { listWorkspaceEventsLocale } from "./types/ListWorkspaceEvents";
 export { managedAccountRole } from "./types/ManagedAccountRole";
 export { notificationEventEnum } from "./types/Notification";
 export { notificationLocale } from "./types/NotificationLocale";
@@ -1161,3 +1273,4 @@ export {
   paymentStatusEnum,
 } from "./types/Payment";
 export { registrationStatus } from "./types/RegistrationStatus";
+export { workspaceEventPageItemsStatusEnum } from "./types/WorkspaceEventPage";

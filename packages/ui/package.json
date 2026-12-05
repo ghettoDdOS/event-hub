@@ -13,6 +13,8 @@
     "./select": "./src/components/select.tsx",
     "./checkbox": "./src/components/checkbox.tsx",
     "./badge": "./src/components/badge.tsx",
+    "./alert": "./src/components/alert.tsx",
+    "./table": "./src/components/table.tsx",
     "./empty": "./src/components/empty.tsx",
     "./cn": "./src/lib/utils.ts",
     "./styles.css": "./src/styles/globals.css"

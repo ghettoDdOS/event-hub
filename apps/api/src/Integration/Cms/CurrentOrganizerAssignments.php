@@ -10,6 +10,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class CurrentOrganizerAssignments
 {
+    private const string UUID = '/\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/';
     private const int RESPONSE_LIMIT = 32768;
     private const float DEADLINE = 2.0;
 
@@ -25,8 +26,44 @@ final readonly class CurrentOrganizerAssignments
     /** Null means CMS could not establish the assignment. */
     public function includes(string $eventId, string $organizerId): ?bool
     {
-        if (1 !== preg_match('/\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/', $eventId)
-            || false === filter_var($this->origin, \FILTER_VALIDATE_URL)
+        if (1 !== preg_match(self::UUID, $eventId)) {
+            return null;
+        }
+        $assignment = $this->fetch('/events/'.$eventId.'/organizers', true);
+
+        return false === $assignment ? false : self::matches($assignment, $eventId, $organizerId);
+    }
+
+    /** @return array{eventIds: list<string>, nextCursor: ?string}|null */
+    public function events(string $organizerId, int $limit, ?string $after): ?array
+    {
+        $query = ['pageSize' => $limit];
+        if (null !== $after) {
+            $query['afterEventId'] = $after;
+        }
+        $page = $this->fetch('/organizers/'.rawurlencode($organizerId).'/events?'.http_build_query($query));
+        if (!$page instanceof \stdClass || 2 !== \count(get_object_vars($page))
+            || !\is_array($page->eventIds ?? null) || \count($page->eventIds) > $limit || !property_exists($page, 'nextCursor')) {
+            return null;
+        }
+        $ids = [];
+        $previous = $after ?? '';
+        foreach ($page->eventIds as $id) {
+            if (!\is_string($id) || 1 !== preg_match(self::UUID, $id) || strcmp($id, $previous) <= 0) {
+                return null;
+            }
+            $ids[] = $previous = $id;
+        }
+        if (null !== $page->nextCursor && (\count($ids) !== $limit || $page->nextCursor !== $previous)) {
+            return null;
+        }
+
+        return ['eventIds' => $ids, 'nextCursor' => null === $page->nextCursor ? null : $previous];
+    }
+
+    private function fetch(string $path, bool $missingAllowed = false): \stdClass|false|null
+    {
+        if (false === filter_var($this->origin, \FILTER_VALIDATE_URL)
             || 1 !== preg_match('~\Ahttps://[^/\s@?#]+/?\z~', $this->origin)
             || 1 !== preg_match('/\A[\x21-\x7e]{32,512}\z/', $this->key)
             || (null !== $this->iamKey && hash_equals($this->iamKey, $this->key))
@@ -35,14 +72,14 @@ final readonly class CurrentOrganizerAssignments
         }
 
         try {
-            $response = $this->client->request('GET', rtrim($this->origin, '/').'/internal/content/v1/events/'.$eventId.'/organizers', [
+            $response = $this->client->request('GET', rtrim($this->origin, '/').'/internal/content/v1'.$path, [
                 'headers' => ['Accept' => 'application/json', 'Authorization' => 'Bearer '.$this->key],
                 'buffer' => false, 'max_redirects' => 0, 'timeout' => self::DEADLINE, 'max_duration' => self::DEADLINE,
             ]);
             try {
                 $status = $response->getStatusCode();
                 $contentType = $response->getHeaders(false)['content-type'][0] ?? '';
-                if (404 === $status && 1 === preg_match('/\Aapplication\/problem\+json(?:;|\z)/i', $contentType)) {
+                if ($missingAllowed && 404 === $status && 1 === preg_match('/\Aapplication\/problem\+json(?:;|\z)/i', $contentType)) {
                     return false;
                 }
                 if (200 !== $status || 1 !== preg_match('/\Aapplication\/json(?:;|\z)/i', $contentType)) {
@@ -60,7 +97,9 @@ final readonly class CurrentOrganizerAssignments
                     $body .= $part;
                 }
 
-                return self::matches(json_decode($body, false, 8, \JSON_THROW_ON_ERROR), $eventId, $organizerId);
+                $decoded = json_decode($body, false, 8, \JSON_THROW_ON_ERROR);
+
+                return $decoded instanceof \stdClass ? $decoded : null;
             } finally {
                 $response->cancel();
             }

@@ -31,7 +31,7 @@ if ('barrier' === $mode) {
 }
 try {
     $acceptance = 'cancel' === $mode
-        ? $services->get(CancelBooking::class)->cancel($owner, CancellationRequest::fromInput($argv[4], $body), $argv[2])
+        ? $services->get(CancelBooking::class)->cancel($owner, CancellationRequest::fromInput($argv[4], $body), $argv[2], $argv[5] ?? null)
         : $services->get(CreateBooking::class)->place($owner, $body, $argv[2]);
 } catch (BookingRejected $rejection) {
     fwrite(STDOUT, json_encode(['code' => $rejection->getMessage()], JSON_THROW_ON_ERROR)."\n");

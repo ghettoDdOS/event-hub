@@ -48,6 +48,8 @@ use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Psr\Container\ContainerInterface;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -861,17 +863,25 @@ it('records the original partial refund and never revisits a prior late cancella
     $cancel = $container->get(CancelBooking::class);
     $late = CancellationRequest::fromInput($orderId, ['scope' => 'selected', 'registrationIds' => [$places[0]]]);
     $eligible = CancellationRequest::fromInput($orderId, ['scope' => 'selected', 'registrationIds' => [$places[2], $places[1]]]);
+    $latePreview = $cancel->preview($owner, $eligible);
+    expect($latePreview['refund'])->toBe(['status' => 'notEligible']);
     $lateResult = $cancel->cancel($owner, $late, 'late-no-refund');
     expect($lateResult['refund'])->toBe(['status' => 'notEligible'])
         ->and($db->fetchOne('SELECT count(*) FROM payment_refund WHERE provider_payment_id = ?', [$providerId]))->toBe(0);
 
     applyBookingConditions($db, ['startsAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 172800), 'priceMinor' => 35900]);
-    $accepted = $cancel->cancel($owner, $eligible, 'eligible-refund');
+    expect(fn () => $cancel->cancel($owner, $eligible, 'eligible-refund', $latePreview['previewToken']))
+        ->toThrow(BookingRejected::class, 'CANCELLATION_PREVIEW_STALE')
+        ->and($db->fetchOne("SELECT count(*) FROM booking_registration WHERE order_id = ? AND status = 'confirmed'", [$orderId]))->toBe(2)
+        ->and($db->fetchOne('SELECT count(*) FROM payment_refund WHERE provider_payment_id = ?', [$providerId]))->toBe(0);
+    $preview = $cancel->preview($owner, $eligible);
+    expect($preview['refund'])->toBe(['status' => 'processing', 'amountMinor' => 39800]);
     $normalized = CancellationRequest::fromInput($orderId, ['registrationIds' => [$places[1], $places[2]], 'scope' => 'selected']);
+    $accepted = $cancel->cancel($owner, $normalized, 'eligible-refund', $preview['previewToken']);
     expect($accepted['refund'])->toBe(['status' => 'processing'])
         ->and($accepted['releasedRegistrationIds'])->toBe([$places[1], $places[2]])
         ->and($cancel->cancel($owner, $late, 'late-no-refund'))->toBe($lateResult)
-        ->and($cancel->cancel($owner, $normalized, 'eligible-refund'))->toBe($accepted)
+        ->and($cancel->cancel($owner, $eligible, 'eligible-refund', $preview['previewToken']))->toBe($accepted)
         ->and($db->fetchAllAssociative(<<<'SQL'
             SELECT f.amount_minor, f.cause_id, a.registration_id, a.amount_minor AS allocation, o.message_type
             FROM payment_refund f JOIN payment_refund_allocation a ON a.refund_id = f.id
@@ -881,7 +891,83 @@ it('records the original partial refund and never revisits a prior late cancella
             ['amount_minor' => 39800, 'cause_id' => $accepted['cancellationId'], 'registration_id' => $places[2], 'allocation' => 19900, 'message_type' => 'payment.refund'],
         ]);
     applyBookingConditions($db, ['startsAt' => gmdate('Y-m-d\TH:i:s\Z'), 'priceMinor' => 35900]);
-    expect($cancel->cancel($owner, $eligible, 'eligible-refund'))->toBe($accepted);
+    expect($cancel->cancel($owner, $eligible, 'eligible-refund', $preview['previewToken']))->toBe($accepted);
+});
+
+it('rejects a preview one microsecond after the refund cutoff without an event change', function (): void {
+    $container = self::getContainer();
+    $db = $container->get(Connection::class);
+    $cutoff = new DateTimeImmutable(gmdate('Y-m-d\TH:i:s\Z', time() + 7200));
+    applyBookingConditions($db, ['startsAt' => $cutoff->modify('+24 hours')->format('Y-m-d\TH:i:s\Z')]);
+    $owner = createBookingOwner($db);
+    $order = $container->get(CreateBooking::class)->place(
+        $owner, bookingInput(['confirmedPriceMinor' => 19900]), 'at-refund-cutoff',
+    )['orderId'];
+    $providerId = startBookingPaymentFixture($db, $order);
+    expect(applyLateSuccess($container, $db, $order, $providerId, 'paid-at-cutoff'))->toBeNull();
+    $cancel = $container->get(CancelBooking::class);
+    $request = CancellationRequest::fromInput($order, ['scope' => 'whole']);
+    $originalClock = Clock::get();
+    $clock = new MockClock($cutoff);
+    Clock::set($clock);
+    try {
+        $preview = $cancel->preview($owner, $request);
+        expect($preview['refund'])->toBe(['status' => 'processing', 'amountMinor' => 59700]);
+        $clock->modify('+1 microsecond');
+        expect(fn () => $cancel->cancel($owner, $request, 'confirm-at-cutoff', $preview['previewToken']))
+            ->toThrow(BookingRejected::class, 'CANCELLATION_PREVIEW_STALE')
+            ->and($db->fetchOne('SELECT status FROM booking_order WHERE id = ?', [$order]))->toBe('confirmed')
+            ->and($db->fetchOne('SELECT count(*) FROM booking_cancellation WHERE order_id = ?', [$order]))->toBe(0);
+        $current = $cancel->preview($owner, $request);
+        expect($current['refund'])->toBe(['status' => 'notEligible'])
+            ->and($cancel->cancel($owner, $request, 'confirm-at-cutoff', $current['previewToken'])['refund'])->toBe($current['refund'])
+            ->and($db->fetchOne('SELECT count(*) FROM payment_refund WHERE provider_payment_id = ?', [$providerId]))->toBe(0);
+    } finally {
+        Clock::set($originalClock);
+    }
+});
+
+it('rechecks the preview once a concurrent payment releases the event lock', function (): void {
+    $container = self::getContainer();
+    $db = $container->get(Connection::class);
+    applyBookingConditions($db, ['startsAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 172800)]);
+    $owner = createBookingOwner($db);
+    $order = $container->get(CreateBooking::class)->place(
+        $owner, bookingInput(['confirmedPriceMinor' => 19900]), 'pay-before-confirmation',
+    )['orderId'];
+    $providerId = startBookingPaymentFixture($db, $order);
+    $preview = $container->get(CancelBooking::class)->preview($owner, CancellationRequest::fromInput($order, ['scope' => 'whole']));
+    expect($preview['refund'])->toBe(['status' => 'awaitingPaymentResolution']);
+    $confirm = new Process([
+        PHP_BINARY, 'tests/Support/booking-process.php', $owner->id, 'cancel-racing-payment', 'cancel', $order, $preview['previewToken'],
+    ], dirname(__DIR__, 2), input: '{"scope":"whole"}', timeout: 10);
+    $payments = $container->get(BookingPayments::class);
+    try {
+        $payments->withLockedOrder($order, static function () use ($db, $order, $payments, $confirm): void {
+            $confirm->start();
+            expect($confirm->waitUntil(static fn (string $type, string $output): bool => Process::OUT === $type && str_contains($output, "\n")))->toBeTrue();
+            $pid = (int) trim($confirm->getOutput());
+            $deadline = microtime(true) + 0.45;
+            do {
+                $waiting = $db->fetchOne('SELECT count(*) FROM pg_locks WHERE pid = ? AND NOT granted', [$pid]);
+                if ($waiting > 0) {
+                    break;
+                }
+                usleep(5000);
+            } while (microtime(true) < $deadline);
+            expect($waiting)->toBeGreaterThan(0);
+            $db->executeStatement("UPDATE payment_creation SET stage = 'verified', provider_status = 'succeeded' WHERE order_id = ?", [$order]);
+            $payments->confirmHeldOrder($order);
+        });
+        expect($confirm->wait())->toBe(0)
+            ->and(json_decode(explode("\n", trim($confirm->getOutput()), 2)[1], true, flags: JSON_THROW_ON_ERROR))
+            ->toBe(['code' => 'CANCELLATION_PREVIEW_STALE'])
+            ->and($db->fetchOne('SELECT status FROM booking_order WHERE id = ?', [$order]))->toBe('confirmed')
+            ->and($db->fetchOne('SELECT count(*) FROM booking_cancellation WHERE order_id = ?', [$order]))->toBe(0)
+            ->and($db->fetchOne('SELECT count(*) FROM payment_refund WHERE provider_payment_id = ?', [$providerId]))->toBe(0);
+    } finally {
+        $confirm->stop();
+    }
 });
 
 it('rejects a new cancellation at the accepted start without releasing an active place', function (): void {

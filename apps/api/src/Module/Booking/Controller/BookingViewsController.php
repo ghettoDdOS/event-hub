@@ -36,6 +36,19 @@ final readonly class BookingViewsController
         return $this->respond(fn (AccountPrincipal $actor): array => $this->views->registrations($actor, ...self::pagination($request)));
     }
 
+    #[Route('/api/workspace/events', name: 'listWorkspaceEvents', defaults: self::PRIVATE_READ, methods: ['GET'])]
+    public function workspaceEvents(Request $request): JsonResponse
+    {
+        return $this->respond(function (AccountPrincipal $actor) use ($request): array {
+            $locale = $request->query->all()['locale'] ?? null;
+            if ('ru' !== $locale && 'en' !== $locale) {
+                throw new BookingRejected('INVALID_LOCALE');
+            }
+
+            return $this->views->workspaceEvents($actor, $locale, ...self::pagination($request));
+        });
+    }
+
     #[Route('/api/events/{eventId}/participants', name: 'listEventParticipants', defaults: self::PRIVATE_READ, methods: ['GET'])]
     public function participants(Request $request, string $eventId): JsonResponse
     {
@@ -73,7 +86,7 @@ final readonly class BookingViewsController
         } catch (BookingRejected $rejected) {
             $code = $rejected->getMessage();
             $status = match ($code) {
-                'INVALID_PAGE', 'INVALID_CURSOR', 'INVALID_ORDER_ID', 'INVALID_EVENT_ID', 'INVALID_REGISTRATION_STATUS' => 400,
+                'INVALID_PAGE', 'INVALID_CURSOR', 'INVALID_ORDER_ID', 'INVALID_EVENT_ID', 'INVALID_REGISTRATION_STATUS', 'INVALID_LOCALE' => 400,
                 'AUTHENTICATION_REQUIRED' => 401,
                 'ORGANIZATIONAL_ACCESS_REQUIRED' => 403,
                 'ORDER_NOT_FOUND', 'EVENT_NOT_FOUND' => 404,

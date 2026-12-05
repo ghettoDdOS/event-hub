@@ -106,6 +106,58 @@ final readonly class BookingViews
         });
     }
 
+    /**
+     * @param 'ru'|'en' $locale
+     *
+     * @return Page
+     */
+    public function workspaceEvents(AccountPrincipal $actor, string $locale, int $limit, #[\SensitiveParameter] ?string $cursor): array
+    {
+        $current = $this->accounts->current($actor->id, $actor->credentialVersion)
+            ?? throw new BookingRejected('AUTHENTICATION_REQUIRED');
+        $roles = $current->getRoles();
+        $admin = \in_array('ROLE_ADMIN', $roles, true);
+        if (!$admin && !\in_array('ROLE_ORGANIZER', $roles, true)) {
+            throw new BookingRejected('ORGANIZATIONAL_ACCESS_REQUIRED');
+        }
+        $scope = "workspace-events\0".$current->id."\0".($admin ? 'admin' : 'organizer')."\0".$locale."\0".$limit;
+        $after = null;
+        if (null !== $cursor) {
+            if (1 !== preg_match('/\A('.self::ID.')\.([0-9a-f]{64})\z/', $cursor, $parts)
+                || !hash_equals($this->signature($scope, $parts[1]), $parts[2])) {
+                throw new BookingRejected('INVALID_CURSOR');
+            }
+            $after = $parts[1];
+        }
+        try {
+            if ($admin) {
+                $page = $this->content->workspaceEvents($limit, $after);
+                $next = $page->nextAfter;
+            } else {
+                // One live CMS page per request. A missing accepted document never falls back to a snapshot assignment.
+                $assigned = $this->assignments->events($current->id, $limit, $after)
+                    ?? throw new BookingRejected('CMS_ASSIGNMENT_UNAVAILABLE');
+                $page = $this->content->batch('event', $assigned['eventIds']);
+                $next = $assigned['nextCursor'];
+            }
+            $items = array_map(static function (array $event) use ($locale): array {
+                $title = $event['title'] ?? null;
+                $localizedTitle = \is_array($title) ? ($title[$locale] ?? null) : null;
+                $status = self::text($event, 'status');
+                if (!\is_string($localizedTitle) || !\in_array($status, ['published', 'hidden', 'archived'], true)) {
+                    throw new \UnexpectedValueException('Invalid workspace event metadata.');
+                }
+
+                return ['eventId' => $event['id'], 'title' => $localizedTitle,
+                    'startsAt' => self::instant(self::text($event, 'startsAt')), 'status' => $status];
+            }, $page->documents);
+        } catch (\DateMalformedStringException|\JsonException|\UnexpectedValueException) {
+            throw new BookingRejected('BOOKING_UNAVAILABLE');
+        }
+
+        return ['items' => $items, 'nextCursor' => null === $next ? null : $next.'.'.$this->signature($scope, $next)];
+    }
+
     /** @return array{eventId: string, capacity: int, occupied: int, overCapacity: bool, items: list<Row>, nextCursor: ?string} */
     public function eventParticipants(AccountPrincipal $actor, string $eventId, ?string $status, int $limit, #[\SensitiveParameter] ?string $cursor): array
     {

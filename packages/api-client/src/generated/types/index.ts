@@ -3,11 +3,11 @@ export type { AccountPrincipal } from "./AccountPrincipal";
 export type { AccountRoleKey } from "./AccountRole";
 export type { BookingAcceptance } from "./BookingAcceptance";
 export type { BookingAmountMinor } from "./BookingAmountMinor";
-export type {
-  BookingCancellation,
-  BookingCancellationRefundStatusEnumKey,
-} from "./BookingCancellation";
+export type { BookingCancellation } from "./BookingCancellation";
 export type { BookingCancellationInput } from "./BookingCancellationInput";
+export type { BookingCancellationPreview } from "./BookingCancellationPreview";
+export type { BookingCancellationPreviewToken } from "./BookingCancellationPreviewToken";
+export type { BookingCancellationRefundStatusKey } from "./BookingCancellationRefundStatus";
 export type { BookingId } from "./BookingId";
 export type { BookingInstant } from "./BookingInstant";
 export type { BookingOrder } from "./BookingOrder";
@@ -313,6 +313,25 @@ export type {
   ListOwnRegistrationsStatusDefaultHeaders,
 } from "./ListOwnRegistrations";
 export type {
+  ListWorkspaceEventsLocaleKey,
+  ListWorkspaceEventsOptions,
+  ListWorkspaceEventsQuery,
+  ListWorkspaceEventsResponse,
+  ListWorkspaceEventsResponses,
+  ListWorkspaceEventsStatus200,
+  ListWorkspaceEventsStatus200Headers,
+  ListWorkspaceEventsStatus400,
+  ListWorkspaceEventsStatus400Headers,
+  ListWorkspaceEventsStatus401,
+  ListWorkspaceEventsStatus401Headers,
+  ListWorkspaceEventsStatus403,
+  ListWorkspaceEventsStatus403Headers,
+  ListWorkspaceEventsStatus503,
+  ListWorkspaceEventsStatus503Headers,
+  ListWorkspaceEventsStatusDefault,
+  ListWorkspaceEventsStatusDefaultHeaders,
+} from "./ListWorkspaceEvents";
+export type {
   LoginAccountBody,
   LoginAccountHeaders,
   LoginAccountOptions,
@@ -372,6 +391,36 @@ export type {
   PaymentCancellationDetailsReasonEnumKey,
   PaymentStatusEnumKey,
 } from "./Payment";
+export type {
+  PreviewBookingCancellationBody,
+  PreviewBookingCancellationHeaders,
+  PreviewBookingCancellationOptions,
+  PreviewBookingCancellationPath,
+  PreviewBookingCancellationResponse,
+  PreviewBookingCancellationResponses,
+  PreviewBookingCancellationStatus200,
+  PreviewBookingCancellationStatus200Headers,
+  PreviewBookingCancellationStatus400,
+  PreviewBookingCancellationStatus400Headers,
+  PreviewBookingCancellationStatus401,
+  PreviewBookingCancellationStatus401Headers,
+  PreviewBookingCancellationStatus403,
+  PreviewBookingCancellationStatus403Headers,
+  PreviewBookingCancellationStatus404,
+  PreviewBookingCancellationStatus404Headers,
+  PreviewBookingCancellationStatus409,
+  PreviewBookingCancellationStatus409Headers,
+  PreviewBookingCancellationStatus413,
+  PreviewBookingCancellationStatus413Headers,
+  PreviewBookingCancellationStatus415,
+  PreviewBookingCancellationStatus415Headers,
+  PreviewBookingCancellationStatus422,
+  PreviewBookingCancellationStatus422Headers,
+  PreviewBookingCancellationStatus503,
+  PreviewBookingCancellationStatus503Headers,
+  PreviewBookingCancellationStatusDefault,
+  PreviewBookingCancellationStatusDefaultHeaders,
+} from "./PreviewBookingCancellation";
 export type { Problem } from "./Problem";
 export type { ProofSecret } from "./ProofSecret";
 export type { Readiness } from "./Readiness";
@@ -553,12 +602,17 @@ export type {
   VerifyCmsOrganizerStatusDefaultHeaders,
 } from "./VerifyCmsOrganizer";
 export type { WorkspaceCursor } from "./WorkspaceCursor";
+export type {
+  WorkspaceEventPage,
+  WorkspaceEventPageItemsStatusEnumKey,
+} from "./WorkspaceEventPage";
 export { accountRole } from "./AccountRole";
-export { bookingCancellationRefundStatusEnum } from "./BookingCancellation";
+export { bookingCancellationRefundStatus } from "./BookingCancellationRefundStatus";
 export { catalogEventAvailabilityRegistrationStateEnum } from "./CatalogEventAvailability";
 export { createBookingOrderStatus409CodeEnum } from "./CreateBookingOrder";
 export { getCatalogEventLocale } from "./GetCatalogEvent";
 export { listCatalogEventsLocale } from "./ListCatalogEvents";
+export { listWorkspaceEventsLocale } from "./ListWorkspaceEvents";
 export { managedAccountRole } from "./ManagedAccountRole";
 export { notificationEventEnum } from "./Notification";
 export { notificationLocale } from "./NotificationLocale";
@@ -578,3 +632,4 @@ export {
   paymentStatusEnum,
 } from "./Payment";
 export { registrationStatus } from "./RegistrationStatus";
+export { workspaceEventPageItemsStatusEnum } from "./WorkspaceEventPage";

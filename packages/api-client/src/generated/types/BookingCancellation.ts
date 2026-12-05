@@ -3,18 +3,9 @@
  * Do not edit manually.
  */
 
+import type { BookingCancellationRefundStatusKey } from "./BookingCancellationRefundStatus";
 import type { BookingId } from "./BookingId";
 import type { BookingInstant } from "./BookingInstant";
-
-export const bookingCancellationRefundStatusEnum = {
-  notApplicable: "notApplicable",
-  notEligible: "notEligible",
-  awaitingPaymentResolution: "awaitingPaymentResolution",
-  processing: "processing",
-} as const;
-
-export type BookingCancellationRefundStatusEnumKey =
-  (typeof bookingCancellationRefundStatusEnum)[keyof typeof bookingCancellationRefundStatusEnum];
 
 export type BookingCancellation = {
   /**
@@ -47,17 +38,9 @@ export type BookingCancellation = {
   releasedRegistrationIds: BookingId[];
   refund: {
     /**
-     * @description The original immutable decision, not a live financial result.
-     * notApplicable: no refund is required for this cancellation.
-     * notEligible: paid places were released inside the 24-hour threshold.
-     * awaitingPaymentResolution: an unpaid hold was released while a
-     * possibly started payment still needs reconciliation.
-     * processing: the confirmed payment requires a durable refund.
-     * Neither processing nor awaitingPaymentResolution means money
-     * has been returned. The response includes no provider details.
-     *
+     * @description Original immutable decision at acceptance, with no provider details.
      * @type string
      */
-    status: BookingCancellationRefundStatusEnumKey;
+    status: BookingCancellationRefundStatusKey;
   };
 };

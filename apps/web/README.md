@@ -234,6 +234,39 @@ E2E принудительно очищает оба runtime DSN; public зна�
 hydration/validation без SDK global. Enabled wiring проверено только с in-memory
 SDK double и строкой, не являющейся DSN; реальная доставка событий не проверялась.
 
+## Рабочие и личные разделы
+
+- `/{locale}/workspace/events` — доступные рабочие мероприятия с пагинацией.
+  При смене языка список открывается с начала: курсор API привязан к языку.
+- `/{locale}/workspace/events/{eventId}/participants` — участники мероприятия.
+  `status` фильтрует записи; смена статуса сбрасывает курсор,
+  а следующая страница сохраняет действующий фильтр.
+- `/{locale}/workspace/operations/{operationId}` — диагностика исходной
+  финансовой операции для администратора, с последней стадией, безопасной
+  причиной и историей доставки. После явного подтверждения Symfony проверяет
+  допустимость повтора; `202` означает только принятие запроса. Экран читает
+  актуальную стадию заново, её также можно обновить вручную.
+- `/{locale}/workspace/orders` — оформленные текущим аккаунтом заказы.
+  Список ссылается на `/{locale}/orders/{orderId}` из `add-eventhub-web-booking`;
+  Web этой ветки не дублирует страницу заказа.
+
+Доступ проверяет Symfony на каждом чтении. Страницы не кешируются и закрыты
+от индексации. Отказ или недоступность CMS заменяют таблицу сообщением, без
+ранее показанных строк или подробностей upstream.
+
+Для проверки из корня выбери два свободных loopback-порта:
+
+```sh
+export WEB_E2E_PORT=43173 WEB_E2E_API_PORT=43174
+export NEXT_PUBLIC_API_URL=https://api.eventhub.example.test
+export API_INTERNAL_URL=http://127.0.0.1:$WEB_E2E_API_PORT
+bun run --cwd apps/web build
+bun run --cwd apps/web test:e2e tests/e2e/workspace.spec.ts tests/e2e/workspace-operation.spec.ts tests/e2e/workspace-orders.spec.ts
+```
+
+Этот прогон использует тестовый API; он не заменяет проверку с реальными
+Symfony и CMS по HTTPS.
+
 ## Следующий checkpoint
 
 Общая HTTPS Web/API acceptance уже PASS по отчёту координатора

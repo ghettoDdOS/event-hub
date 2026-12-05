@@ -33,6 +33,13 @@ import type {
  * even if the event moves or the provider later reports a refund. This
  * operation never discloses other registrations or payment details to an
  * attendee.
+ * The Web flow sends Cancellation-Preview with the token returned by the
+ * preview operation. Before releasing places, the server rechecks current
+ * access and recalculates the outcome under the event lock. A mismatch
+ * returns 409 without side effects and requires a new preview and explicit
+ * confirmation. A previously accepted request with the same key and intent
+ * (including the token) returns the original acceptance even if conditions
+ * changed. Existing clients may omit the header for unconditional cancellation.
  * @summary Cancel the whole remainder of an order or selected registrations
  * {@link /api/orders/:orderId/cancellations}
  */

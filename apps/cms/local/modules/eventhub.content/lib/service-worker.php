@@ -16,7 +16,7 @@ $level = ob_get_level();
 ob_start();
 try {
     $task = json_decode((string) file_get_contents('php://stdin', length: 65536), true, 16, JSON_THROW_ON_ERROR);
-    if (!is_array($task) || !is_array($task['arguments'] ?? null) || !in_array($task['operation'] ?? '', ['snapshot', 'page', 'assignments', 'directory'], true)) {
+    if (!is_array($task) || !is_array($task['arguments'] ?? null) || !in_array($task['operation'] ?? '', ['snapshot', 'page', 'assignments', 'organizerEvents', 'directory'], true)) {
         throw new RuntimeException('Invalid content service operation');
     }
     define('NO_KEEP_STATISTIC', true);
@@ -38,6 +38,7 @@ try {
         'snapshot' => ContentSnapshot::create($arguments['pageSize']),
         'page' => ContentSnapshot::page($arguments['snapshotId'], $arguments['token'], $arguments['page']),
         'assignments' => CurrentAssignments::read($arguments['eventId']),
+        'organizerEvents' => CurrentAssignments::events($arguments['organizerId'], $arguments['pageSize'], $arguments['afterEventId']),
         'directory' => OrganizerDirectorySource::read($arguments),
     }];
 } catch (Throwable $error) {

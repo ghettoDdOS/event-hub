@@ -42,10 +42,10 @@ it('answers trusted preflight without a session and exposes only safe correlatio
 
 it('allows an idempotent browser command preflight without opening a session', function (string $header): void {
     $client = self::createClient();
-    $client->request('OPTIONS', 'https://api.eventhub.example.test/_test/session', server: [
+    $client->request('OPTIONS', 'https://api.eventhub.example.test/api/orders/00000000-0000-0000-0000-000000000001/cancellations', server: [
         'HTTP_ORIGIN' => 'https://eventhub.example.test',
         'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST',
-        'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => 'Content-Type, X-CSRF-Token, X-Request-ID, '.$header,
+        'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => 'Content-Type, X-CSRF-Token, X-Request-ID, Cancellation-Preview, '.$header,
     ]);
     $response = $client->getResponse();
     expect($response->getStatusCode())->toBe(200);
@@ -53,7 +53,7 @@ it('allows an idempotent browser command preflight without opening a session', f
     expect($response->headers->get('Access-Control-Allow-Credentials'))->toBe('true');
     $allowed = array_map('trim', explode(',', strtolower($response->headers->get('Access-Control-Allow-Headers', ''))));
     sort($allowed);
-    expect($allowed)->toBe(['content-type', 'idempotency-key', 'x-csrf-token', 'x-request-id']);
+    expect($allowed)->toBe(['cancellation-preview', 'content-type', 'idempotency-key', 'x-csrf-token', 'x-request-id']);
     expect($response->headers->getCookies())->toBe([]);
     expect($response->getVary())->toContain('Origin');
 })->with(['Idempotency-Key', 'idempotency-key', 'IDEMPOTENCY-KEY']);

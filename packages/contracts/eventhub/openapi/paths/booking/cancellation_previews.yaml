@@ -1,0 +1,84 @@
+post:
+  operationId: previewBookingCancellation
+  summary: Preview the places and refund decision for a proposed cancellation
+  tags: [Booking]
+  security:
+    - session: []
+  description: |
+    Applies the same scope, current permissions and cancellation rules as
+    the cancellation command. Requires trusted Origin and session-bound CSRF.
+    Does not release places, register an idempotency key, start a refund,
+    enqueue notifications or depend on live CMS. The result is not a
+    reservation of conditions and may become stale at any time.
+  parameters:
+    - name: orderId
+      in: path
+      required: true
+      schema:
+        $ref: ../../components/schemas/BookingId.yaml
+    - $ref: ../../components/parameters/IdentityCsrf.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/BookingCancellationInput.yaml
+  responses:
+    "200":
+      description: Current preview for the authenticated caller.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/BookingCancellationPreview.yaml
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Malformed JSON or invalid order ID.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account.
+    "403":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Browser security check failed.
+    "404":
+      description: The order or requested registrations are not accessible to the caller.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/problem+json:
+          schema:
+            $ref: ../../components/schemas/Problem.yaml
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            code: ORDER_NOT_FOUND
+            requestId: cancellation-preview-not-found
+    "409":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Cancellation is closed or unavailable for the current state.
+    "413":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Body exceeds 64 KiB.
+    "415":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Only application/json is accepted.
+    "422":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid fields, scope or registration selection.
+    "503":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: A temporary dependency failure prevented the preview.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml
