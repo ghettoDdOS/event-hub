@@ -1,0 +1,15 @@
+x-private-ca: &private-ca
+  environment:
+    PHP_INI_SCAN_DIR: ":/etc/eventhub-php"
+  volumes:
+    - ./infra/docker/tls/private-ca.ini:/etc/eventhub-php/private-ca.ini:ro
+    - type: bind
+      source: ${TLS_CA_FILE:?Set private CA bundle path}
+      target: /etc/eventhub-tls/ca.pem
+      read_only: true
+      bind: { create_host_path: false }
+
+services:
+  api: *private-ca
+  worker: *private-ca
+  cms-php: *private-ca

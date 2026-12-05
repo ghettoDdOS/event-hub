@@ -16,6 +16,9 @@ if [[ "$action" == up && ! -e "$env_file" ]]; then
 fi
 [[ -f "$env_file" ]] || env_file=.env.example
 dc=(docker compose --env-file "$env_file" -p "$project" -f compose.yaml -f "$override")
+if [[ -n "${TLS_CA_FILE:-}" ]]; then
+  dc+=(-f compose.dependencies.ca.yaml)
+fi
 
 case "$action" in
   up) "${dc[@]}" up -d --build --wait --wait-timeout 120 ;;

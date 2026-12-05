@@ -7,12 +7,17 @@ namespace Sprint\Migration;
 use Bitrix\Main\Application;
 use Bitrix\Main\DB\MysqliConnection;
 use Bitrix\Main\Loader;
+use Bitrix\Main\UserTable;
 use EventHub\Content\ContentLock;
 use EventHub\Content\ContentMutation;
 use EventHub\Content\ContentReadiness;
+use EventHub\Content\ContentState;
+use EventHub\Content\OrganizerBindings;
 
 final class ContentDemo20261120000003 extends Version
 {
+    private const FIXTURE_ORGANIZER_ID = 'c5192952-14de-4c10-852e-a960b52252fc';
+
     /** @var string */
     protected $description = 'Create optional bilingual content only in explicitly opted-in test CMS';
     /** @var string */
@@ -21,8 +26,9 @@ final class ContentDemo20261120000003 extends Version
     public static function assertEnvironment(string $database): void
     {
         if (PHP_SAPI !== 'cli' || getenv('CMS_ALLOW_DEMO_CONTENT') !== 'yes'
-            || (!str_ends_with($database, '_test') && $database !== 'cms_gate')) {
-            throw new \RuntimeException('Demo content requires explicit opt in and a dedicated test database');
+            || (getenv('EVENTHUB_INSTALL_FIXTURES') !== 'yes'
+                && !str_ends_with($database, '_test') && $database !== 'cms_gate')) {
+            throw new \RuntimeException('Demo content requires explicit fixture opt in');
         }
     }
 
@@ -87,6 +93,9 @@ final class ContentDemo20261120000003 extends Version
                     ];
                 }
                 [$id, $created] = self::create($blocks['events'], 'eh-demo-' . $state, $ru, $properties, $state !== 'draft');
+                if ($created && $state === 'paid' && getenv('EVENTHUB_INSTALL_FIXTURES') === 'yes') {
+                    self::assignFixtureOrganizer($id, $blocks['events']);
+                }
                 if ($created && in_array($state, ['hidden', 'archived'], true)) {
                     if (!(new \CIBlockElement())->Update($id, ['ACTIVE' => 'N'])) {
                         throw new \RuntimeException('Demo event hiding failed');
@@ -101,6 +110,30 @@ final class ContentDemo20261120000003 extends Version
         } catch (\Throwable $error) {
             $db->rollbackTransaction();
             throw $error;
+        }
+    }
+
+    private static function assignFixtureOrganizer(int $event, int $block): void
+    {
+        $accounts = UserTable::getList([
+            'select' => ['ID', 'XML_ID', 'ACTIVE'],
+            'filter' => ['=LOGIN' => 'fixture-organizer'],
+            'limit' => 2,
+        ])->fetchAll();
+        if (count($accounts) !== 1 || $accounts[0]['XML_ID'] !== 'eventhub-fixture-organizer' || $accounts[0]['ACTIVE'] !== 'Y') {
+            throw new \RuntimeException('Active CMS organizer fixture account required');
+        }
+        $user = (int) $accounts[0]['ID'];
+        $binding = OrganizerBindings::get($user);
+        if ($binding !== null && $binding !== self::FIXTURE_ORGANIZER_ID) {
+            throw new \RuntimeException('CMS organizer fixture has a different binding');
+        }
+        if ($binding === null) {
+            OrganizerBindings::bind($user, self::FIXTURE_ORGANIZER_ID);
+        }
+        \CIBlockElement::SetPropertyValuesEx($event, $block, ['ORGANIZERS' => [self::FIXTURE_ORGANIZER_ID]]);
+        if ((ContentState::load($event)['PROPERTIES']['ORGANIZERS'] ?? []) !== [self::FIXTURE_ORGANIZER_ID]) {
+            throw new \RuntimeException('CMS organizer fixture assignment was not saved');
         }
     }
 

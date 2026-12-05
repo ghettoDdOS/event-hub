@@ -40,9 +40,10 @@ services:
       WEB_HOST: ${WEB_HOST:?Set eventhub host}
       API_HOST: ${API_HOST:?Set api.eventhub host}
       CMS_HOST: ${CMS_HOST:?Set cms host}
-      NGINX_ENVSUBST_FILTER: ^(WEB_HOST|API_HOST|CMS_HOST)$
+      EDGE_HTTPS_PORT: ${EDGE_HTTPS_PORT:-8443}
+      NGINX_ENVSUBST_FILTER: ^(WEB_HOST|API_HOST|CMS_HOST|EDGE_HTTPS_PORT)$
     ports:
-      - "${HTTPS_BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:8443"
+      - "${HTTPS_BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:${EDGE_HTTPS_PORT:-8443}"
     volumes:
       - ./apps/api/docker/product-edge.conf.template:/etc/nginx/templates/default.conf.template:ro
       - type: bind
@@ -55,7 +56,12 @@ services:
         target: /etc/nginx/tls/tls.key
         read_only: true
         bind: { create_host_path: false }
-    networks: [edge]
+    networks:
+      edge:
+      cms:
+        aliases: ["${CMS_HOST}", "${API_HOST}"]
+      dependencies:
+        aliases: ["${CMS_HOST}", "${API_HOST}"]
     restart: unless-stopped
 volumes:
   cms-database:

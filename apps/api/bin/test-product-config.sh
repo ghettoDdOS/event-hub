@@ -72,6 +72,9 @@ for mode in dev prod; do
       (.services["cms-php"].networks | keys == ["cms"]) and
       (.services["cms-web"].networks | keys == ["cms", "edge"]) and
       (.networks.cms.internal == true) and
+      (.services.edge.networks.cms.aliases == ["cms.example.test", "api.eventhub.example.test"]) and
+      (.services.edge.networks.dependencies.aliases == ["cms.example.test", "api.eventhub.example.test"]) and
+      (.services.edge.ports[0].target == 8443) and
       (.services["cms-php"].volumes | any(.source == ($root + "/apps/cms/local") and .target == "/var/www/html/local" and .read_only)) and
       (.services["cms-php"].volumes | any(.source == ($root + "/apps/cms") and .target == "/app")) and
       (.services.web.environment.API_INTERNAL_URL == "http://api-http:8080") and
@@ -89,6 +92,16 @@ for mode in dev prod; do
       end)
     '
 done
+TLS_CA_FILE="$PWD/infra/docker/tls/private-ca.ini" EDGE_HTTPS_PORT=29343 HTTPS_PORT=29343 \
+  docker compose --env-file apps/api/.env.product.example --env-file apps/api/.env.product-full.example \
+  -p eventhub-backend-configcheck -f compose.product.yaml -f compose.product.prod.yaml \
+  -f compose.product.full.yaml -f compose.product.full.prod.yaml -f compose.product.full.ca.yaml \
+  config --format json |
+  jq -e '(.services.edge.ports[0].target == 29343) and
+    (.services | [.api, .worker, ."cms-php"] | all(
+      .environment.PHP_INI_SCAN_DIR == ":/etc/eventhub-php" and
+      (.volumes | any(.target == "/etc/eventhub-tls/ca.pem" and .read_only))
+    ))'
 for mode in dev prod; do
   MODE="$mode" PRODUCT_ENV_FILE=apps/api/.env.product.example \
     CMS_ENV_FILE=apps/api/.env.product-full.example bash scripts/product.sh config
