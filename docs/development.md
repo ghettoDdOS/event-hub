@@ -139,6 +139,8 @@ login rotation, отклонение старого CSRF, браузерный p
 Runner не запускает и не устанавливает CMS. Проверка восстановленной CMS,
 её login/logout и persistence требует согласованного окна с владельцем.
 Успех smoke/fixture E2E **не** закрывает общую Web/API/CMS acceptance.
+Независимые HTTPS-пробы и профиль будущего полного прогона описаны в
+[оснастке приёмки](production-acceptance.md).
 
 Pre-commit последовательно вызывает те же `fmt`, `lint` и contracts lint.
 Изменения YAML/JSON в `packages/contracts/**`, включая Redocly config,

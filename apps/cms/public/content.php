@@ -15,7 +15,9 @@ $response = ServiceApi::handle($_SERVER, (string) file_get_contents('php://input
     'current' => (string) getenv('CMS_CONTENT_READ_KEY'),
     'previous' => (string) getenv('CMS_CONTENT_READ_PREVIOUS_KEY'),
     'directory' => (string) getenv('CMS_ORGANIZER_DIRECTORY_KEY'),
-], ServiceProcess::request(...));
+], ServiceProcess::request(...), static function (array $context): void {
+    error_log(json_encode(['message' => 'cms_assignment_request'] + $context, JSON_THROW_ON_ERROR));
+});
 while (ob_get_level() > $buffer) {
     ob_end_clean();
 }

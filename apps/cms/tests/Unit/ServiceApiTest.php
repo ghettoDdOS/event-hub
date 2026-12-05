@@ -100,3 +100,41 @@ it('rejects missing service authentication even before keys are configured and a
     expect($response['status'])->toBe(200)
         ->and(json_decode($response['body'], true))->toBe(['operation' => 'assignments']);
 });
+
+it('records only the authenticated assignment id and status without request or exception data', function (): void {
+    $key = bin2hex(random_bytes(32));
+    $requestId = '0123456789abcdef0123456789abcdef';
+    $settings = ['current' => $key, 'previous' => '', 'directory' => ''];
+    $server = [
+        'REQUEST_METHOD' => 'GET',
+        'REQUEST_URI' => '/internal/content/v1/events/12345678-1234-4123-8123-123456789abc/organizers',
+        'HTTP_X_REQUEST_ID' => $requestId,
+        'HTTP_COOKIE' => 'EVENTHUB_CMS_SID=private-cookie',
+    ];
+    $authenticated = $server + ['HTTP_AUTHORIZATION' => 'Bearer ' . $key];
+    $records = [];
+    $record = static function (array $context) use (&$records): void {
+        $records[] = $context;
+    };
+    $ok = ServiceApi::handle($authenticated, '', $settings, static fn() => ['organizerIds' => ['private-organizer']], $record);
+    $fail = ServiceApi::handle($authenticated, '', $settings, static function (): never {
+        throw new RuntimeException('private-exception');
+    }, $record);
+    $denied = ServiceApi::handle($server, '', $settings, static fn() => [], $record);
+    $invalid = ServiceApi::handle(array_replace($authenticated, [
+        'REQUEST_URI' => $server['REQUEST_URI'] . '?private-query',
+    ]), '', $settings, static fn() => [], $record);
+    $noCorrelation = ServiceApi::handle(array_replace($authenticated, [
+        'HTTP_X_REQUEST_ID' => 'browser-provided-id',
+    ]), '', $settings, static fn() => [], $record);
+
+    expect($ok['headers']['X-Request-ID'])->toBe($requestId)
+        ->and($fail['status'])->toBe(503)
+        ->and($denied['status'])->toBe(401)
+        ->and($invalid['status'])->toBe(400)
+        ->and($noCorrelation['status'])->toBe(200)
+        ->and($records)->toBe([
+            ['requestId' => $requestId, 'status' => 200],
+            ['requestId' => $requestId, 'status' => 503],
+        ]);
+});

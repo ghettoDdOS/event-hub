@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Integration\Cms;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -19,6 +20,7 @@ final readonly class CurrentOrganizerAssignments
         #[Autowire('%env(CMS_READ_KEY)%')] #[\SensitiveParameter] private string $key,
         #[Autowire('%env(default::CMS_ORGANIZER_DIRECTORY_KEY)%')] #[\SensitiveParameter] private ?string $iamKey,
         #[Autowire('%env(default::CMS_ORGANIZER_DIRECTORY_PREVIOUS_KEY)%')] #[\SensitiveParameter] private ?string $previousIamKey,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -34,9 +36,29 @@ final readonly class CurrentOrganizerAssignments
             return null;
         }
 
+        $cmsRequestId = bin2hex(random_bytes(16));
+        $assigned = $this->requestAssignment($eventId, $organizerId, $cmsRequestId);
+        try {
+            $this->logger->notice('cms_assignment_checked', [
+                'cmsRequestId' => $cmsRequestId,
+                'code' => match ($assigned) {
+                    true => 'assigned',
+                    false => 'not_assigned',
+                    null => 'unavailable',
+                },
+            ]);
+        } catch (\Throwable) {
+            // A journal failure must not change the authorization result.
+        }
+
+        return $assigned;
+    }
+
+    private function requestAssignment(string $eventId, string $organizerId, string $cmsRequestId): ?bool
+    {
         try {
             $response = $this->client->request('GET', rtrim($this->origin, '/').'/internal/content/v1/events/'.$eventId.'/organizers', [
-                'headers' => ['Accept' => 'application/json', 'Authorization' => 'Bearer '.$this->key],
+                'headers' => ['Accept' => 'application/json', 'Authorization' => 'Bearer '.$this->key, 'X-Request-ID' => $cmsRequestId],
                 'buffer' => false, 'max_redirects' => 0, 'timeout' => self::DEADLINE, 'max_duration' => self::DEADLINE,
             ]);
             try {

@@ -47,8 +47,10 @@ it('serves authenticated snapshots and current revocations through the real ngin
                     ->and(count(array_filter($response['headers'], static fn(string $header): bool => strcasecmp($header, 'WWW-Authenticate: Bearer') === 0)))->toBe(1);
             }
             foreach (array_filter([$key, $previous]) as $accepted) {
-                $response = $client->request($path, headers: ['Authorization' => 'Bearer ' . $accepted]);
+                $requestId = bin2hex(random_bytes(16));
+                $response = $client->request($path, headers: ['Authorization' => 'Bearer ' . $accepted, 'X-Request-ID' => $requestId]);
                 expect($response['status'])->toBe(200)
+                    ->and(count(array_filter($response['headers'], static fn(string $header): bool => strcasecmp($header, 'X-Request-ID: ' . $requestId) === 0)))->toBe(1)
                     ->and(json_decode($response['body'], true)['organizerIds'])->toBe(['Native-организатор']);
             }
             $retired = (string) getenv('CMS_TEST_RETIRED_KEY');

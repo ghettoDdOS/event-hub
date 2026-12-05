@@ -13,9 +13,11 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set public HTTPS API origin}
         API_INTERNAL_URL: http://api-http:8080
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set public HTTPS API origin}
       API_INTERNAL_URL: http://api-http:8080
+      SENTRY_DSN: ${SENTRY_DSN:-}
     networks: [edge]
     restart: unless-stopped
   cms-db:
