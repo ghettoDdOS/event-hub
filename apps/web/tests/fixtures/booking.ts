@@ -48,7 +48,7 @@ export function respondBooking(request: IncomingMessage, response: ServerRespons
       totalMinor: orderId === free ? 0 : 120000,
       currency: "RUB",
     },
-    allowedActions: [],
+    allowedActions: orderId === paid ? ["cancelOrder"] : [],
     participants: [
       {
         registrationId: free,

@@ -108,6 +108,41 @@
     "pending": "Signing out…",
     "error": "Could not sign out. Try again."
   },
+  "Cancellation": {
+    "cancelOrder": "Cancel order",
+    "cancelRegistration": "Cancel registration",
+    "title": "Review cancellation",
+    "description": "Check which places will be released and what happens to the payment.",
+    "keep": "Keep reservation",
+    "confirm": "Confirm cancellation",
+    "reload": "Check conditions again",
+    "pending": "Checking cancellation…",
+    "changed": "Conditions changed. Review the new preview.",
+    "unavailable": "Could not verify the cancellation conditions.",
+    "uncertain": "Could not verify the result. Confirm again to check the same request.",
+    "places": "Places to release: {count}",
+    "amount": "Refund amount:",
+    "placeReleased": "Place released.",
+    "orderReleased": "Order places released.",
+    "refund": {
+      "notApplicable": "No refund is needed.",
+      "notEligible": "Not eligible for a refund.",
+      "awaitingPaymentResolution": "Payment verification pending",
+      "processing": "Refund processing"
+    }
+  },
+  "WorkspaceRegistrations": {
+    "title": "My registrations",
+    "registration": "Registration {id}",
+    "empty": "You have no registrations.",
+    "startsAt": "Event starts:",
+    "venueTime": "Venue time:",
+    "localTime": "Your local time:",
+    "refundStatus": {
+      "processing": "Refund processing",
+      "succeeded": "Refund completed"
+    }
+  },
   "WorkspaceOrders": {
     "title": "Orders placed",
     "order": "Order {id}",

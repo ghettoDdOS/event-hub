@@ -59,6 +59,13 @@ export type OwnRegistrationPage = {
      * @type string
      */
     eventStartsAt: BookingInstant;
+    /**
+     * @description Present only with includeVenueTimeZone=true. IANA zone from the accepted venue document, or null when the event or venue is no longer available.
+     * @minLength 1
+     * @maxLength 64
+     * @type string | undefined
+     */
+    eventTimeZone?: string | null;
     allowedActions: "cancelRegistration"[];
     /**
      * @description Only the refund state related to this registration, without the payer or amount.

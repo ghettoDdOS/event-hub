@@ -33,7 +33,15 @@ final readonly class BookingViewsController
     #[Route('/api/me/registrations', name: 'listOwnRegistrations', defaults: self::PRIVATE_READ, methods: ['GET'])]
     public function registrations(Request $request): JsonResponse
     {
-        return $this->respond(fn (AccountPrincipal $actor): array => $this->views->registrations($actor, ...self::pagination($request)));
+        return $this->respond(function (AccountPrincipal $actor) use ($request): array {
+            $include = $request->query->all()['includeVenueTimeZone'] ?? 'false';
+            if ('true' !== $include && 'false' !== $include) {
+                throw new BookingRejected('INVALID_PAGE');
+            }
+            [$limit, $cursor] = self::pagination($request);
+
+            return $this->views->registrations($actor, $limit, $cursor, 'true' === $include);
+        });
     }
 
     #[Route('/api/workspace/events', name: 'listWorkspaceEvents', defaults: self::PRIVATE_READ, methods: ['GET'])]

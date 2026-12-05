@@ -310,6 +310,7 @@ export {
 export {
   listOwnRegistrationsErrorSchema,
   listOwnRegistrationsQueryCursorSchema,
+  listOwnRegistrationsQueryIncludeVenueTimeZoneSchema,
   listOwnRegistrationsQueryPageSizeSchema,
   listOwnRegistrationsQuerySchema,
   listOwnRegistrationsResponseSchema,

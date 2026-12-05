@@ -804,6 +804,16 @@ it('scopes own-order continuations and reveals only the verified colleagues regi
         ->and($own->getContent())->not->toContain('@', 'Private other guest', 'redirectUrl', 'totalMinor', '19900');
     $items = json_decode($own->getContent(), true, flags: JSON_THROW_ON_ERROR)['items'];
     expect($items)->toHaveCount(1)->and($items[0])->toMatchArray(['orderId' => $owned, 'status' => 'held', 'allowedActions' => [], 'refundStatus' => 'none']);
+    expect($items[0])->not->toHaveKey('eventTimeZone');
+    $db->executeStatement("UPDATE content_document SET document=jsonb_set(document, '{status}', '\"hidden\"') WHERE kind='event' AND id=?", [Fixture::EVENT]);
+    $withZone = $read('me/registrations?includeVenueTimeZone=true');
+    expect($withZone->getStatusCode())->toBe(200)
+        ->and(json_decode($withZone->getContent(), true, flags: JSON_THROW_ON_ERROR)['items'])
+        ->toBe([$items[0] + ['eventTimeZone' => 'Europe/Moscow']])
+        ->and($withZone->getContent())->not->toContain('@', 'Private other guest', 'totalMinor')
+        ->and($read('me/registrations?includeVenueTimeZone=false')->getContent())->toBe($own->getContent())
+        ->and($read('me/registrations?includeVenueTimeZone[]=true')->getStatusCode())->toBe(400);
+    $db->executeStatement("UPDATE content_document SET document=jsonb_set(document, '{status}', '\"published\"') WHERE kind='event' AND id=?", [Fixture::EVENT]);
     foreach (['orders/'.$owned, 'orders/'.$owned.'/payment'] as $path) {
         $denied = $read($path);
         expect($denied->getStatusCode())->toBe(404)

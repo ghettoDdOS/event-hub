@@ -5,6 +5,7 @@ const secondId = "7bb589ff-680e-4323-8d55-89d81b62e86a";
 const instant = "2028-04-04T12:00:00Z";
 const denied = new Map<string, number>();
 const operationId = "9bb589ff-680e-4323-8d55-89d81b62e86a";
+const firstRegistrationId = "6bb589ff-680e-4323-8d55-89d81b62e86a";
 
 export function respondWorkspace(request: IncomingMessage, response: ServerResponse, url: URL) {
   if (url.pathname === "/_fixture/workspace-deny" && request.method === "POST") {
@@ -15,10 +16,12 @@ export function respondWorkspace(request: IncomingMessage, response: ServerRespo
   const isEvents = url.pathname === "/api/workspace/events";
   const isOperation = url.pathname === `/api/admin/operations/${operationId}`;
   const isOrders = url.pathname === "/api/me/orders";
+  const isRegistrations = url.pathname === "/api/me/registrations";
   if (
     !isEvents &&
     !isOperation &&
     !isOrders &&
+    !isRegistrations &&
     url.pathname !== `/api/events/${eventId}/participants`
   )
     return false;
@@ -62,21 +65,50 @@ export function respondWorkspace(request: IncomingMessage, response: ServerRespo
     return true;
   }
   const next = url.searchParams.has("cursor");
-  if (isOrders) {
+  if (isRegistrations) {
     response.end(
       JSON.stringify({
-        items: [
-          {
-            orderId: next ? secondId : eventId,
-            eventId,
-            status: "confirmed",
-            createdAt: instant,
-            price: { unitPriceMinor: 19900, totalMinor: 19900, currency: "RUB" },
-            paymentStatus: "succeeded",
-            refundProcessing: next,
-          },
-        ],
-        nextCursor: next ? null : "personal-orders-next",
+        items: session?.startsWith("workspace-colleague-")
+          ? [
+              {
+                registrationId: next ? secondId : firstRegistrationId,
+                orderId: eventId,
+                eventId: secondId,
+                status: next ? "cancelled" : "confirmed",
+                createdAt: instant,
+                eventStartsAt: instant,
+                ...(url.searchParams.get("includeVenueTimeZone") === "true"
+                  ? { eventTimeZone: next ? null : "Europe/Moscow" }
+                  : {}),
+                allowedActions: next ? [] : ["cancelRegistration"],
+                refundStatus: next ? "processing" : "none",
+              },
+            ]
+          : [],
+        nextCursor:
+          !next && session?.startsWith("workspace-colleague-") ? "registrations-next" : null,
+      }),
+    );
+    return true;
+  }
+  if (isOrders) {
+    const payer = session?.startsWith("workspace-payer-");
+    response.end(
+      JSON.stringify({
+        items: payer
+          ? [
+              {
+                orderId: next ? secondId : eventId,
+                eventId: secondId,
+                status: "confirmed",
+                createdAt: instant,
+                price: { unitPriceMinor: 19900, totalMinor: 19900, currency: "RUB" },
+                paymentStatus: "succeeded",
+                refundProcessing: next,
+              },
+            ]
+          : [],
+        nextCursor: payer && !next ? "personal-orders-next" : null,
       }),
     );
     return true;

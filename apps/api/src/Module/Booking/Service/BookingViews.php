@@ -73,9 +73,9 @@ final readonly class BookingViews
     }
 
     /** @return Page */
-    public function registrations(AccountPrincipal $actor, int $limit, #[\SensitiveParameter] ?string $cursor): array
+    public function registrations(AccountPrincipal $actor, int $limit, #[\SensitiveParameter] ?string $cursor, bool $includeVenueTimeZone = false): array
     {
-        return $this->read(function (\DateTimeImmutable $now) use ($actor, $limit, $cursor): array {
+        return $this->read(function (\DateTimeImmutable $now) use ($actor, $limit, $cursor, $includeVenueTimeZone): array {
             $email = $this->identity($actor);
             $scope = "registrations\0".$actor->id."\0".$limit."\0".$email;
             $rows = $this->pageRows(<<<'SQL'
@@ -83,14 +83,31 @@ final readonly class BookingViews
                 FROM public.booking_registration o JOIN public.booking_order b ON b.id=o.order_id WHERE o.email_key = ?
                 SQL, [$email], $limit, $scope, $cursor);
             $page = array_slice($rows, 0, $limit);
-            $starts = $this->starts(array_map(static fn (array $row): string => self::text($row, 'event_id'), $page));
+            $events = array_values(array_unique(array_map(static fn (array $row): string => self::text($row, 'event_id'), $page)));
+            $starts = [];
+            $venues = [];
+            $zones = [];
+            if ([] !== $events) {
+                $accepted = $this->content->batch('event', $events);
+                foreach ($accepted->documents as $document) {
+                    $starts[$document['id']] = self::text($document, 'startsAt');
+                    if ($includeVenueTimeZone) {
+                        $venues[$document['id']] = self::text($document, 'venueId');
+                    }
+                }
+                if ([] !== $venues) {
+                    foreach ($this->content->batch('venue', array_values(array_unique($venues)), $accepted->generation)->documents as $venue) {
+                        $zones[$venue['id']] = self::text($venue, 'timeZone');
+                    }
+                }
+            }
             $refunds = $this->payments->refunds(array_map(static fn (array $row): string => self::text($row, 'id'), $page));
             $items = [];
             foreach ($page as $place) {
                 $id = self::text($place, 'id');
                 $event = self::text($place, 'event_id');
                 $status = self::text($place, 'status');
-                $items[] = [
+                $item = [
                     'registrationId' => $id,
                     'orderId' => self::text($place, 'order_id'),
                     'eventId' => $event,
@@ -100,6 +117,10 @@ final readonly class BookingViews
                     'allowedActions' => 'confirmed' === $status && self::beforeStart($starts[$event] ?? null, $now) ? ['cancelRegistration'] : [],
                     'refundStatus' => $refunds[$id] ?? 'none',
                 ];
+                if ($includeVenueTimeZone) {
+                    $item['eventTimeZone'] = $zones[$venues[$event] ?? ''] ?? null;
+                }
+                $items[] = $item;
             }
 
             return ['items' => $items, 'nextCursor' => $this->nextCursor($rows, $limit, $scope)];

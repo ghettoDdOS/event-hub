@@ -114,6 +114,45 @@ it("reads personal orders and registrations only through their respective privat
   expect(paths).toEqual(["/api/me/orders", "/api/me/registrations", "/api/me/registrations"]);
 });
 
+it("requires the venue zone field only for opted-in registration reads", async () => {
+  const attendee = {
+    ...personal,
+    registrationId: id,
+    eventStartsAt: at,
+    allowedActions: [],
+    refundStatus: "none",
+  };
+  let eventTimeZone: string | null | undefined;
+  const queryValues: (string | null)[] = [];
+  const api = createServerClient({
+    baseURL: "https://api.example.test",
+    cookieHeader: "eventhub_session=workspace-personal",
+    fetch: async (request) => {
+      queryValues.push(new URL(request.url).searchParams.get("includeVenueTimeZone"));
+      return Response.json(
+        { items: [{ ...attendee, eventTimeZone }], nextCursor: null },
+        {
+          headers: privateHeaders,
+        },
+      );
+    },
+  });
+  expect((await api.listOwnRegistrations({})).items).toEqual([attendee]);
+  await expect(api.listOwnRegistrations({ includeVenueTimeZone: true })).rejects.toMatchObject({
+    kind: "schema",
+  });
+  eventTimeZone = "Europe/Moscow";
+  await expect(api.listOwnRegistrations({})).rejects.toMatchObject({ kind: "schema" });
+  expect(
+    (await api.listOwnRegistrations({ includeVenueTimeZone: true })).items[0]?.eventTimeZone,
+  ).toBe("Europe/Moscow");
+  eventTimeZone = null;
+  expect(
+    (await api.listOwnRegistrations({ includeVenueTimeZone: true })).items[0]?.eventTimeZone,
+  ).toBeNull();
+  expect(queryValues).toEqual([null, "true", null, "true", "true"]);
+});
+
 it("provides a capacity warning and an accepted safe retry without financial controls", () => {
   const list = {
     eventId: id,

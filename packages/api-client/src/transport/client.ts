@@ -764,6 +764,13 @@ function configure(
         ),
         query: query.data,
       });
+      if (
+        result.data.items.some(
+          (item) =>
+            (item.eventTimeZone !== undefined) !== (query.data.includeVenueTimeZone === true),
+        )
+      )
+        throw new ApiClientError("schema");
       return result.data;
     },
     async listWorkspaceEvents(input, options) {
