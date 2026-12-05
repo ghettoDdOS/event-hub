@@ -1,0 +1,10 @@
+services:
+  payment-gateway:
+    environment:
+      NODE_EXTRA_CA_CERTS: /etc/eventhub-tls/ca.pem
+    volumes:
+      - type: bind
+        source: ${TLS_CA_FILE:?Set private CA bundle path}
+        target: /etc/eventhub-tls/ca.pem
+        read_only: true
+        bind: { create_host_path: false }

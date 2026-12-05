@@ -15,6 +15,84 @@ use Sprint\Migration\VersionManager;
 
 beforeAll(fn() => Cms::boot());
 
+it('opens only the EventHub page to the two content roles without granting native admin access', function (): void {
+    ContentMigrationFixture::run(function (VersionManager $manager): void {
+        CModule::CreateModuleObject('eventhub.content')->DoInstall();
+        expect($manager->startMigration(ContentMigrationFixture::VERSION))->toBeTrue()
+            ->and($manager->startMigration(ContentMigrationFixture::PRICE_VERSION))->toBeTrue();
+        $fixture = ContentFixture::graph();
+        $users = new ContentUsers();
+        $directory = new DirectoryHttp();
+        try {
+            $marketer = $users->account('marketer');
+            $own = $users->account('organizer');
+            $foreign = $users->account('organizer');
+            $guest = $users->account('guest');
+            OrganizerBindings::bind($own['id'], 'opaque-A');
+            $directory->state(['items' => [
+                ['id' => 'opaque-A', 'displayName' => 'Organizer A'],
+                ['id' => 'opaque-B', 'displayName' => 'Organizer B'],
+            ]]);
+            OrganizerBindings::bind($foreign['id'], 'opaque-B');
+            $event = $fixture['event'];
+            $block = $fixture['blocks']['events'];
+            CIBlockElement::SetPropertyValuesEx($event, $block, ['ORGANIZERS' => ['opaque-A']]);
+            $module = '/bitrix/admin/eventhub_content.php';
+            $page = $module . '?event=' . $event . '&lang=en';
+            $marker = '<main class="eventhub-content-admin">';
+            $original = ContentState::load($event);
+            $directory->adminRequests(function () use ($marketer, $own, $foreign, $guest, $module, $page, $marker, $event, $block, $original): void {
+                $sessions = [];
+                foreach (['marketer' => $marketer, 'own' => $own, 'foreign' => $foreign, 'guest' => $guest] as $role => $account) {
+                    $sessions[$role] = new AdminHttp();
+                    $sessions[$role]->login($account['login'], $account['password']);
+                    expect($sessions[$role]->request($page))->not->toContain($marker);
+                }
+                AdminFileAccess::eventHubOnly([$marketer['group'], $own['group']], function () use ($sessions, $marketer, $own, $module, $page, $marker, $event, $block, $original): void {
+                    expect((new AdminHttp())->request($page))->not->toContain($marker)
+                        ->and($sessions['guest']->request($page))->not->toContain($marker)
+                        ->and($sessions['marketer']->request($page))->toContain($marker, 'name="selected[]"');
+
+                    $assigned = $sessions['own']->request($page);
+                    $denied = $sessions['foreign']->request($page);
+                    expect(AdminHttp::input($assigned, 'capacity'))->toBe('10')
+                        ->and($denied)->toContain('The record is unavailable')
+                        ->and(AdminHttp::input($denied, 'capacity'))->toBeNull();
+                    $foreignList = $sessions['foreign']->request($module . '?lang=en');
+                    expect($foreignList)->toContain($marker)->not->toContain('event=' . $event);
+                    $foreignPost = $sessions['foreign']->request($page, [
+                        'action' => 'change', 'event' => $event, 'capacity' => '20',
+                        'sessid' => AdminHttp::csrf($denied),
+                    ]);
+                    expect($foreignPost)->toContain('Changes were not saved');
+
+                    $edit = '/bitrix/admin/' . CIBlock::GetAdminElementEditLink($block, $event);
+                    $list = '/bitrix/admin/' . CIBlock::GetAdminElementListLink($block);
+                    foreach (['marketer' => $marketer, 'own' => $own] as $role => $account) {
+                        $group = ['G' . $account['group']];
+                        foreach (['/bitrix/admin/index.php', '/bitrix/admin/user_admin.php', $edit, $list] as $url) {
+                            expect(CUser::GetFileOperations([SITE_ID, explode('?', $url, 2)[0]], $group))->not->toContain('fm_view_file');
+                        }
+                        $csrf = AdminHttp::csrf($sessions[$role]->request($page));
+                        $response = $sessions[$role]->request($edit, [
+                            'Update' => 'Y', 'apply' => 'Y', 'NAME' => 'Must not save', 'sessid' => $csrf,
+                        ]);
+                        expect($response)->toContain('iblock_element_edit.php')->not->toContain('name="NAME"');
+                        $sessions[$role]->request($list, ['action' => 'delete', 'ID' => [$event], 'sessid' => $csrf]);
+                    }
+                    expect(ContentState::load($event))->toEqual($original);
+                });
+                foreach (['marketer', 'own'] as $role) {
+                    expect($sessions[$role]->request($page))->not->toContain($marker);
+                }
+            });
+        } finally {
+            $directory->close();
+            $users->close();
+        }
+    });
+});
+
 it('uses native admin sessions for search and multi selection and reserves account binding to administrators with CSRF', function (): void {
     ContentMigrationFixture::run(function (VersionManager $manager): void {
         CModule::CreateModuleObject('eventhub.content')->DoInstall();

@@ -44,13 +44,20 @@ docker network connect --alias rabbitmq "$DEPENDENCY_NETWORK" "$("${dc[@]}" ps -
   php bin/console doctrine:migrations:execute "DoctrineMigrations\Version20261123120000" --down --no-interaction
   php bin/console doctrine:migrations:execute "DoctrineMigrations\Version20261117143000" --down --no-interaction
   php bin/console doctrine:migrations:migrate --no-interaction
+  if [ "$#" -gt 0 ]; then
+    composer cache:prod
+    exec vendor/bin/pest "$@"
+  fi
   composer test
   APP_ENV=dev php bin/console cache:warmup
   composer cache:prod
   composer analyse
   composer format:check
   composer tooling:negative
-'
+' sh "$@"
+if (( $# > 0 )); then
+  exit
+fi
 "${dc[@]}" run --rm -T --no-deps -e APP_ENV=test -e API_TEST_INFRASTRUCTURE=1 api \
   php tests/Support/background-broker-restart.php seed isolated
 "${dc[@]}" restart rabbitmq

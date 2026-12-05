@@ -3,11 +3,11 @@ map $http_upgrade $connection_upgrade {
     '' close;
 }
 server {
-    listen 8443 ssl default_server;
+    listen ${EDGE_HTTPS_PORT} ssl default_server;
     ssl_reject_handshake on;
 }
 server {
-    listen 8443 ssl;
+    listen ${EDGE_HTTPS_PORT} ssl;
     server_name ${WEB_HOST} ${API_HOST} ${CMS_HOST};
     ssl_certificate /etc/nginx/tls/tls.crt;
     ssl_certificate_key /etc/nginx/tls/tls.key;
