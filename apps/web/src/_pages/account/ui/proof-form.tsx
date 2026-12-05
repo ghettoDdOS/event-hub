@@ -31,6 +31,7 @@ export function ProofForm({
   const proof = useRef<string | null | undefined>(undefined);
   const request = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const invalidMessage = useRef<HTMLParagraphElement>(null);
   const id = useId();
   const [continueHref, setContinueHref] = useState(`/${locale}/sign-in`);
   useEffect(() => {
@@ -42,6 +43,9 @@ export function ProofForm({
     setStatus(proof.current ? "ready" : "invalid");
     return () => request.current?.abort();
   }, []);
+  useEffect(() => {
+    if (status === "invalid") invalidMessage.current?.focus();
+  }, [status]);
 
   const form = useForm({
     defaultValues: { password: "" },
@@ -80,7 +84,11 @@ export function ProofForm({
   if (status === "invalid")
     return (
       <div className="space-y-4">
-        <p role="alert">{messages.invalid}</p>
+        <div role="alert">
+          <p ref={invalidMessage} tabIndex={-1}>
+            {messages.invalid}
+          </p>
+        </div>
         <Link href={retry}>{messages.retry}</Link>
       </div>
     );

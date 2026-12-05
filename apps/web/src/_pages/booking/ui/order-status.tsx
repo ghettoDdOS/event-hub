@@ -31,7 +31,6 @@ export function OrderStatus({
     const controller = new AbortController();
     request.current = controller;
     setPending(true);
-    setPayment(null);
     try {
       const api = client ?? createWebBrowserApi();
       const fresh = await api.getBookingOrder(initial.orderId, { signal: controller.signal });
@@ -41,7 +40,7 @@ export function OrderStatus({
       if (fresh.state.status === "held" && fresh.price.totalMinor > 0) {
         const current = await api.getOrderPayment(initial.orderId, { signal: controller.signal });
         if (!controller.signal.aborted) setPayment(current);
-      }
+      } else setPayment(null);
     } catch (error) {
       if (!controller.signal.aborted) {
         setPayment(null);
@@ -111,9 +110,10 @@ export function OrderStatus({
     );
   return (
     <div className="max-w-2xl space-y-6">
-      <p role="status" className="border-y py-5 text-xl font-semibold">
-        {t[order.state.status]}
-      </p>
+      <div role="status" aria-atomic="true" className="space-y-2 border-y py-5">
+        <p className="text-xl font-semibold">{t[order.state.status]}</p>
+        {held && payment && <p>{t[payment.state.status]}</p>}
+      </div>
       <p className="text-sm break-all">{order.orderId}</p>
       <ul className="divide-y">
         {order.participants.map((participant) => (
@@ -137,7 +137,6 @@ export function OrderStatus({
           </time>
         </p>
       )}
-      {held && payment && <p role="status">{t[payment.state.status]}</p>}
       {failure && <p role="alert">{t.error}</p>}
       {paymentHref && (
         <ButtonLink href={paymentHref} rel="noreferrer" className="min-h-12">
