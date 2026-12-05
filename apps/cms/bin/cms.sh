@@ -15,8 +15,15 @@ fingerprint=$(printf '%s' "$app" | sha256sum)
 project=${CMS_PROJECT_NAME:-eventhub-scaffold-bitrix-cms-${fingerprint:0:10}}
 export CMS_UID=${CMS_UID:-$(id -u)}
 export CMS_GID=${CMS_GID:-$(id -g)}
-[[ "$project" =~ ^eventhub-scaffold-bitrix-cms-[a-z0-9-]+$ ]] || { echo 'Refusing a project outside this CMS worktree namespace' >&2; exit 1; }
-compose=(docker compose --env-file "$env_file" -p "$project" -f "$app/compose.yaml")
+if [[ "${CMS_EXTERNAL_PRODUCT_COMPOSE:-no}" == yes ]]; then
+    product_env=$(realpath "${PRODUCT_ENV_FILE:?Set PRODUCT_ENV_FILE for product Compose}")
+    compose=(docker compose --env-file "$product_env" --env-file "$env_file" -p "$project"
+        -f "$PWD/compose.product.yaml" -f "$PWD/compose.product.prod.yaml"
+        -f "$PWD/compose.product.full.yaml" -f "$PWD/compose.product.full.prod.yaml")
+else
+    [[ "$project" =~ ^eventhub-scaffold-bitrix-cms-[a-z0-9-]+$ ]] || { echo 'Refusing a project outside this CMS worktree namespace' >&2; exit 1; }
+    compose=(docker compose --env-file "$env_file" -p "$project" -f "$app/compose.yaml")
+fi
 php=("${compose[@]}" exec -T cms-php php -d short_open_tag=1 -d opcache.revalidate_freq=0 -d memory_limit=512M)
 command=${1:-help}
 case "$command" in
@@ -69,9 +76,14 @@ case "$command" in
     ready) "${php[@]}" /app/bootstrap/cms.php ready ;;
     content-ready) "${php[@]}" /app/bootstrap/cms.php content-ready ;;
     verify-admin) "${php[@]}" /app/bootstrap/cms.php verify-admin ;;
+    fixtures)
+        "${compose[@]}" exec -T -e EVENTHUB_FIXTURE_PASSWORD="${EVENTHUB_FIXTURE_PASSWORD:?Set EVENTHUB_FIXTURE_PASSWORD}" \
+            cms-php php -d short_open_tag=1 /app/bootstrap/fixtures.php
+        ;;
     migrations)
         shift
-        "${compose[@]}" exec -T -e CMS_ALLOW_DEMO_CONTENT="${CMS_ALLOW_DEMO_CONTENT:-}" cms-php \
+        "${compose[@]}" exec -T -e CMS_ALLOW_DEMO_CONTENT="${CMS_ALLOW_DEMO_CONTENT:-}" \
+            -e EVENTHUB_INSTALL_FIXTURES="${EVENTHUB_INSTALL_FIXTURES:-}" cms-php \
             php -d short_open_tag=1 -d opcache.revalidate_freq=0 -d memory_limit=512M /app/bootstrap/migrations.php "$@"
         ;;
     test:unit|test:integration|test:runtime|test|lint|format:check|format)

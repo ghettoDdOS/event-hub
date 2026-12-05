@@ -21,8 +21,9 @@ final class ContentDemo20261120000003 extends Version
     public static function assertEnvironment(string $database): void
     {
         if (PHP_SAPI !== 'cli' || getenv('CMS_ALLOW_DEMO_CONTENT') !== 'yes'
-            || (!str_ends_with($database, '_test') && $database !== 'cms_gate')) {
-            throw new \RuntimeException('Demo content requires explicit opt in and a dedicated test database');
+            || (getenv('EVENTHUB_INSTALL_FIXTURES') !== 'yes'
+                && !str_ends_with($database, '_test') && $database !== 'cms_gate')) {
+            throw new \RuntimeException('Demo content requires explicit fixture opt in');
         }
     }
 

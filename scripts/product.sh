@@ -74,12 +74,16 @@ case "$action" in
       "${dc[@]}" run --rm --no-deps api composer install --no-interaction --prefer-dist
     fi
     "${dc[@]}" run --rm --no-deps api php bin/console doctrine:migrations:migrate --no-interaction
+    if [[ "${EVENTHUB_INSTALL_FIXTURES:-no}" == yes ]]; then
+      "${dc[@]}" run --rm --no-deps api php bin/console app:fixtures:install
+    fi
     "${dc[@]}" run --rm --no-deps relay php bin/console app:background:setup --no-interaction
     "${dc[@]}" up -d --no-build api worker api-http relay booking-expiry-scheduler booking-expiry booking-reschedules payments notifications
     if [[ "$stack" == full ]]; then
       "${dc[@]}" up -d cms-db cms-php
       "${dc[@]}" up -d --wait cms-web
       "${dc[@]}" up -d web edge
+      "${dc[@]}" run --rm --no-deps api php bin/console app:content:sync
     fi
     ;;
   migrate) "${dc[@]}" run --rm --no-deps api php bin/console doctrine:migrations:migrate --no-interaction ;;

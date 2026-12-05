@@ -4,6 +4,28 @@
 
 ## Стенд
 
+Для полного production-стенда с dependencies, API, workers, Web и CMS:
+
+```bash
+cp .env.example .env
+# заполнить .env, включая CMS_START_ARTIFACT, CMS_COMPOSER_PHAR и TLS-файлы
+make stack-up
+```
+
+Повторный `make stack-up` проверяет уже установленный CMS и повторно применяет
+идемпотентные fixture-аккаунты, затем синхронизирует CMS snapshot в API
+projection. Состояние и логи:
+
+```bash
+make stack-ps
+make stack-logs
+make stack-down
+```
+
+Для первого запуска требуется локальный официальный CMS install artifact,
+закрытый Composer PHAR и согласие с лицензией в `CMS_ACCEPT_LICENSE=yes`.
+Файлы и секреты не должны добавляться в Git.
+
 ```bash
 bun install --frozen-lockfile
 make up
