@@ -502,3 +502,130 @@ PHP suites и реальный HTTPS на этом этапе не повтор�
 до окончательной сверки и соответствующих фактических подтверждений.
 Переносимые combined/delta patches, порядок применения, SHA-256 и результат
 проверки применимости фиксируются в отдельном manifest рядом с кандидатом.
+
+## Дополнение: 6 Декабря 2026, Совмещённый Кандидат
+
+Предыдущие разделы сохранены как история. По решению координатора
+`msg_b301873930f5` задачи 3.1 и 3.2 выполнены в этом проверенном совмещённом
+кандидате: **7/7**. Исходный checkout остаётся на **6/7**, с открытой 3.1
+до контролируемого импорта композиции кабинетов. Импорт не выполнялся;
+это дополнение не закрывает другие changes.
+
+### Ревизии
+
+- Исходный checkout: `3ebb0ed976313968c7882af4a50931cd92bc6e0b`.
+- Продуктовый код реального HTTPS runtime:
+  `5cef0b0463b3fe240a25007fc909113766a673bd`.
+- Проверенный кандидат с расширением E2E RU/EN:
+  `a0c4dcde5394b958b0ee960b50ad047eb531df23`, parent `5cef0b0`.
+  Коммит меняет только `apps/web/tests/e2e/participant-csv-export.spec.ts`;
+  runtime после него не обновлялся.
+
+### Задача 3.1
+
+Из этой интеграционной копии выполнены:
+
+```sh
+env NEXT_PUBLIC_API_URL=http://127.0.0.1:44962 API_INTERNAL_URL=http://127.0.0.1:44962 WEB_ORIGIN=http://127.0.0.1:44961 SENTRY_DSN= NEXT_PUBLIC_SENTRY_DSN= bun run --cwd apps/web build
+bun run --cwd apps/web test:browser tests/browser/participant-csv-export.test.tsx
+env WEB_E2E_PORT=44961 WEB_E2E_API_PORT=44962 NEXT_PUBLIC_API_URL=http://127.0.0.1:44962 WEB_ORIGIN=http://127.0.0.1:44961 SENTRY_DSN= NEXT_PUBLIC_SENTRY_DSN= bun run --cwd apps/web test:e2e tests/e2e/participant-csv-export.spec.ts
+env NEXT_PUBLIC_API_URL=http://127.0.0.1:44962 API_INTERNAL_URL=http://127.0.0.1:44962 WEB_ORIGIN=http://127.0.0.1:44961 SENTRY_DSN= NEXT_PUBLIC_SENTRY_DSN= bun run --cwd apps/web typecheck
+bun x oxlint --deny-warnings apps/web/tests/e2e/participant-csv-export.spec.ts
+bun x oxfmt --check apps/web/tests/e2e/participant-csv-export.spec.ts
+git diff --check
+```
+
+Production build и typecheck прошли. Browser Mode: **12/12**.
+Исходный E2E: **8/8**; после расширения успешного скачивания на RU/EN:
+**10/10**, без retries/skips. Scoped lint/format и diff-check прошли.
+
+Матрица покрывает RU/EN и desktop/mobile: создание, preparing, ready,
+байты и имя скачанного файла; отсутствие cursor в POST; смену страницы
+и фильтра во время preparing без потери выгрузки или нового POST;
+понятный отказ на лимите; download 410 и повтор с новым ключом.
+Отдельно проверены скрытие CSV без разрешённого списка, клавиатура Tab/Enter,
+мобильные bounds и отсутствие overflow на 320px. Снимки RU mobile
+успешной выдачи и повторного формирования просмотрены, перекрытий нет.
+Независимое read-only ревью не обнаружило findings; reviewer тесты не запускал.
+
+Первая попытка Browser Mode в sandbox остановилась на bind `EPERM`,
+без выполнения тестов; разрешённый повтор вне sandbox прошёл.
+Первый typecheck без обязательного env остановился на validation;
+повтор с указанным env прошёл без ослабления validation.
+Next warning об outer package.json и Playwright `NO_COLOR/FORCE_COLOR`
+не скрывались. Собственные порты 44961/44962 проверены свободными;
+fixture-серверы завершились с runner. Это fixture E2E, не Symfony/CMS acceptance.
+
+### Задача 3.2
+
+Собственные проекты: `eventhub-csvfull-20261206c` и
+`eventhub-csvdeps-20261206c`, HTTPS loopback edge 44843.
+Ранний прогон создал исходную выгрузку, но Web отверг HTTP timestamp
+с `+00:00`. Исправление `5cef0b0` отдаёт HTTP UTC `Z`, не меняя CSV,
+московские даты, готовый файл или TTL. Промежуточный native-URL download
+в иной baseline-сессии не засчитан как полная проверка задачи.
+
+После отдельного разрешения `msg_1a0b9d36cbd6` выполнено ровно одно новое
+создание штатной UI-кнопкой. Разрешение `msg_e83d549e04bf` позволило
+временно снять только синтетическое CMS назначение в той же сессии
+создания/скачивания и восстановить его. Роль API не менялась.
+
+Команды выполнялись из исходного checkout:
+
+```sh
+node .cache/csv-local-integration/runtime-health.mjs
+node .cache/csv-local-integration/runtime-assignment-check.mjs present
+node .cache/csv-local-integration/runtime-csv-ui-evidence.mjs prepare
+bun build .cache/csv-local-integration/acceptance-helper/runtime-csv-ui-once.mts --target=node --external=playwright --external=playwright/test --outfile=.cache/csv-local-integration/acceptance-helper/dist/runtime-csv-ui-once.mjs
+node .cache/csv-local-integration/runtime-browser.mjs csv-ui-once /home/user/orca/workspaces/event-hub/add-eventhub-participant-csv-export/.cache/csv-local-integration/acceptance-helper/dist/runtime-csv-ui-once.mjs
+node .cache/csv-local-integration/runtime-csv-ui-evidence.mjs audit
+node .cache/csv-local-integration/runtime-csv-ui-evidence.mjs verify
+bun build .cache/csv-local-integration/acceptance-helper/runtime-csv-creation-revoke.mts --target=node --external=playwright --external=playwright/test --outfile=.cache/csv-local-integration/acceptance-helper/dist/runtime-csv-creation-revoke.mjs
+node .cache/csv-local-integration/runtime-browser.mjs csv-ui-once /home/user/orca/workspaces/event-hub/add-eventhub-participant-csv-export/.cache/csv-local-integration/acceptance-helper/dist/runtime-csv-creation-revoke.mjs preflight
+node .cache/csv-local-integration/runtime-csv-creation-revoke-check.mjs
+```
+
+Это журнал одноразовых выполненных команд, не разрешение повторять мутации.
+Фактические результаты, exit code 0:
+
+- Настоящий EN Web login организатора без admin bypass, строгий TLS
+  с частным CA без отключения проверки или изменения системного trust.
+  Tab/Enter для создания и видимой продуктовой Download-кнопки.
+- Один новый UI POST: `202/no-store`, `{status: null}`, без cursor;
+  UI Ready и скачивание `200/attachment/no-store` в той же сессии.
+- Файл проверен независимыми `csv-parse`, байтами и SHA-256:
+  BOM, четыре колонки, порядок, две известные отменённые записи;
+  пустая дата у никогда не подтверждённой и сохранённая московская
+  дата у прежде подтверждённой совпали с эталоном.
+- Read-only SQL: одна новая выгрузка, intent и completed delivery
+  с одной попытки; два новых audit events create/accepted и download/allowed
+  с правильными actor/event/filter/requestId. Всего две выгрузки и четыре audit rows.
+- Preflight без нового login использовал сохранённую creation-session:
+  session cookie hash совпал с сессией до создания и manifest выдачи.
+  Identity та же, новая выгрузка ready, не истекла.
+- Native CMS revoke подтверждён независимо обоими live endpoint.
+  GET download/state/list новой выгрузки в creation-session вернули
+  `403 ORGANIZATIONAL_ACCESS_REQUIRED`, Problem Details/no-store,
+  без PII. Свежий SSR не содержит таблицы или CSV controls.
+  Cookie hash и identity не менялись.
+- В `finally` native CMS restore; оба endpoint снова present.
+  Та же сессия получила таблицу и `200/ready` без нового POST,
+  login или повторного download.
+- После отказов аудит и полный read-only snapshot неизменны:
+  обе export rows, точные TTL, хеши/размеры файлов на двух API-репликах,
+  intents/deliveries, участники, заказы и возвраты.
+  Три request ID отказанных GET не имеют issuance.
+  Итоговые HTTPS readiness и gateway `chaos=0` прошли.
+
+UTC 6 декабря: UI создание/выдача завершены 13:29:36,
+preflight 13:38:43, отказы 13:39:55, восстановленная сессия 13:39:57,
+итоговый аудит 13:39:58. Приватные доказательства находятся в исходном checkout:
+`.cache/csv-local-integration/runtime/browser/csv-ui-once/`,
+каталог 0700, файлы сессий/CSV/метаданных 0600. PII и секреты не публикуются.
+
+Denied-create POST после отзыва не выполнялся по явному ограничению.
+Request ID первого replay старой версии не сохранён и не восстановлен догадкой.
+Эти ограничения не объявлены PASS; они не подменяют подтверждённую
+цепочку точного текста 3.2. Назначение восстановлено, свой runtime
+и persistent volumes сохранены, Docker-окно освобождено, runner завершены.
+Другие worktrees, master, push, merge и archive не затронуты.
