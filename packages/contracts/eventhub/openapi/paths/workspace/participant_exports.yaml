@@ -1,0 +1,70 @@
+post:
+  operationId: createParticipantCsvExport
+  summary: Start a background participant CSV export
+  tags: [Workspaces]
+  security:
+    - session: []
+  description: |
+    Requires current organizational access to the event. The request captures
+    the optional participant status filter and is processed independently of
+    the paginated participant list. Repeating the same idempotency key and
+    normalized request returns the current state of the original export; a deliberate
+    new key starts a new export.
+  parameters:
+    - $ref: ../../components/parameters/CatalogEventId.yaml
+    - $ref: ../../components/parameters/IdentityCsrf.yaml
+    - $ref: ../../components/parameters/IdempotencyKey.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status:
+              oneOf:
+                - $ref: ../../components/schemas/RegistrationStatus.yaml
+                - type: "null"
+              description: Send null to include all four registration statuses.
+  responses:
+    "202":
+      description: The export request was durably accepted. A replay returns the same export.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ParticipantCsvExport.yaml
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid event ID, malformed JSON or invalid idempotency key.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account.
+    "403":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Current account lacks organizational access or CSRF validation failed.
+    "404":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No accessible event exists for the supplied ID.
+    "409":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: The key was used for another request or its original command is still committing.
+    "413":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Request body exceeds the product limit.
+    "422":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid request fields, with field errors.
+    "503":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Current CMS assignment or durable export storage could not be verified.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml

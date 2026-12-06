@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
+if [[ -n "${EVENTHUB_TEST_SUBNET:-}${API_TEST_PRODUCT_SUBNET:-}${API_TEST_EDGE_SUBNET:-}" ]]; then
+  : "${EVENTHUB_TEST_SUBNET:?Set all three isolated test subnets}"
+  : "${API_TEST_PRODUCT_SUBNET:?Set all three isolated test subnets}"
+  : "${API_TEST_EDGE_SUBNET:?Set all three isolated test subnets}"
+fi
 test_root="$(mktemp -d /tmp/eventhub-api-test-XXXXXXXX)"
 project="eventhub-api-test-$(basename "$test_root" | tr '[:upper:]' '[:lower:]')"
 deps="${project}-deps"
@@ -20,6 +25,10 @@ export API_HTTP_PORT=0 GATEWAY_PORT=0 PARTNER_PORT=0 MAILPIT_UI_PORT=0 SMTP_PORT
 export API_UID="$(id -u)" API_GID="$(id -g)"
 dc=(docker compose --env-file "$env_file" -p "$project" -f compose.product.yaml -f compose.product.dev.yaml)
 dd=(docker compose --env-file .env.example -p "$deps" -f compose.yaml -f compose.override.yaml)
+if [[ -n "${EVENTHUB_TEST_SUBNET:-}" ]]; then
+  dd+=(-f packages/test-support/compose.subnet.yaml)
+  dc+=(-f packages/test-support/compose.api-subnet.yaml)
+fi
 cleanup() {
   result=$?
   trap - EXIT

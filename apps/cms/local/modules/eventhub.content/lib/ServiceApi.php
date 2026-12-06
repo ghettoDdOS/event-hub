@@ -41,7 +41,7 @@ final class ServiceApi
             [$operation, $arguments] = self::request($server, $body);
             $result = $dispatch($operation, $arguments);
             $body = is_string($result) ? $result : json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            $limit = ['snapshot' => 1048576, 'page' => 4194304, 'assignments' => 32768][$operation];
+            $limit = ['snapshot' => 1048576, 'page' => 4194304, 'assignments' => 32768, 'organizerEvents' => 32768][$operation];
             if (strlen($body) > $limit) {
                 throw new ServiceProblem(503, 'CONTENT_LIMIT_EXCEEDED');
             }
@@ -83,10 +83,22 @@ final class ServiceApi
         if (is_string($path) && preg_match('#^/internal/content/v(?!1/)[^/]+/#D', $path)) {
             throw new ServiceProblem(404, 'UNSUPPORTED_API_VERSION');
         }
-        if (!is_string($path) || str_contains($uri, '?') || str_contains($uri, '#')) {
+        if (!is_string($path) || str_contains($uri, '#')) {
             throw new ServiceProblem(400, 'INVALID_REQUEST');
         }
         $method = $server['REQUEST_METHOD'] ?? '';
+        $uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+        if ($method === 'GET' && $body === '' && preg_match('#^/internal/content/v1/organizers/([^/]+)/events$#D', $path, $match)) {
+            $id = rawurldecode($match[1]);
+            if (preg_match('/^\S+$/uD', $id) !== 1 || mb_strlen($id) > 128 || preg_match('/[\x00-\x1f\x7f]/', $id)) {
+                throw new ServiceProblem(400, 'INVALID_REQUEST');
+            }
+            $options = self::assignmentPageOptions($uri, $uuid);
+            return ['organizerEvents', ['organizerId' => $id] + $options];
+        }
+        if (str_contains($uri, '?')) {
+            throw new ServiceProblem(400, 'INVALID_REQUEST');
+        }
         if ($path === '/internal/content/v1/snapshots' && $method === 'POST') {
             if (strlen($body) > 1024 || (int) ($server['CONTENT_LENGTH'] ?? 0) > 1024) {
                 throw new ServiceProblem(413, 'REQUEST_TOO_LARGE');
@@ -109,7 +121,6 @@ final class ServiceApi
 
             return ['snapshot', ['pageSize' => $size]];
         }
-        $uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
         if ($method === 'GET' && $body === '' && preg_match('#^/internal/content/v1/events/(' . $uuid . ')/organizers$#D', $path, $match)) {
             return ['assignments', ['eventId' => $match[1]]];
         }
@@ -122,5 +133,30 @@ final class ServiceApi
             return ['page', ['snapshotId' => $match[1], 'page' => (int) $match[2], 'token' => $token]];
         }
         throw new ServiceProblem(400, 'INVALID_REQUEST');
+    }
+
+    /** @return array{pageSize: int, afterEventId: ?string} */
+    private static function assignmentPageOptions(string $uri, string $uuid): array
+    {
+        $query = parse_url($uri, PHP_URL_QUERY);
+        $options = [];
+        if (is_string($query) && $query !== '') {
+            foreach (explode('&', $query) as $pair) {
+                [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
+                $name = rawurldecode($name);
+                $pattern = match ($name) {
+                    'pageSize' => '/^(?:[1-9][0-9]?|100)$/D',
+                    'afterEventId' => '/^' . $uuid . '$/D',
+                    default => null,
+                };
+                $value = rawurldecode($value);
+                if ($pattern === null || isset($options[$name]) || preg_match($pattern, $value) !== 1) {
+                    throw new ServiceProblem(400, 'INVALID_REQUEST');
+                }
+                $options[$name] = $value;
+            }
+        }
+
+        return ['pageSize' => (int) ($options['pageSize'] ?? 50), 'afterEventId' => $options['afterEventId'] ?? null];
     }
 }

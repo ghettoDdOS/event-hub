@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { createServer } from "node:net";
 
 import { test } from "vitest";
 
@@ -9,7 +11,21 @@ test(
   "explicit production override runs dependencies with writable data volumes and private ports",
   { timeout: 120_000 },
   async (t) => {
-    const env = await startEnvironment(t.onTestFinished, {}, { production: true });
+    const occupied = createServer().listen(0, "127.0.0.1");
+    t.onTestFinished(() => new Promise<void>((done) => occupied.close(() => done())));
+    await once(occupied, "listening");
+    const address = occupied.address();
+    assert.ok(address && typeof address !== "string");
+    const previousPort = process.env.MAILPIT_UI_PORT;
+    let env: Awaited<ReturnType<typeof startEnvironment>>;
+    try {
+      process.env.MAILPIT_UI_PORT = String(address.port);
+      env = await startEnvironment(t.onTestFinished, {}, { production: true });
+    } finally {
+      if (previousPort === undefined) delete process.env.MAILPIT_UI_PORT;
+      else process.env.MAILPIT_UI_PORT = previousPort;
+    }
+    assert.notEqual(new URL(env.urls.mailpit).port, String(address.port));
     for (const name of ["payment-gateway", "partner-api", "mailpit", "toxiproxy", "mail-chaos"]) {
       const container: {
         HostConfig: { ReadonlyRootfs: boolean };

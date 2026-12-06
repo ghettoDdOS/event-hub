@@ -1,0 +1,9 @@
+networks:
+  product:
+    ipam:
+      config:
+        - subnet: ${API_TEST_PRODUCT_SUBNET:?Set an unused product subnet for this test run}
+  edge:
+    ipam:
+      config:
+        - subnet: ${API_TEST_EDGE_SUBNET:?Set an unused edge subnet for this test run}

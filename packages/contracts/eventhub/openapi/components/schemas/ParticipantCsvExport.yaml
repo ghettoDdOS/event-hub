@@ -1,0 +1,32 @@
+type: object
+additionalProperties: false
+required: [exportId, eventId, status, filterStatus, createdAt]
+properties:
+  exportId:
+    $ref: BookingId.yaml
+  eventId:
+    $ref: BookingId.yaml
+  status:
+    type: string
+    enum: [preparing, ready, failed, expired]
+  filterStatus:
+    oneOf:
+      - $ref: RegistrationStatus.yaml
+      - type: "null"
+  createdAt:
+    $ref: BookingInstant.yaml
+  readyAt:
+    oneOf:
+      - $ref: BookingInstant.yaml
+      - type: "null"
+  expiresAt:
+    oneOf:
+      - $ref: BookingInstant.yaml
+      - type: "null"
+  downloadAvailable:
+    type: boolean
+    description: True only when the private download can currently be authorized.
+  failureCode:
+    type: [string, "null"]
+    enum: [EXPORT_TOO_LARGE, EXPORT_ACCESS_REVOKED, EXPORT_PROCESSING_FAILED, null]
+    description: Safe failure category; EXPORT_TOO_LARGE asks the caller to narrow the filter.

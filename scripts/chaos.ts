@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 
-const [action, envFile, project, override] = process.argv.slice(2);
+const [action, envFile, project, override, ...extraFiles] = process.argv.slice(2);
 const args = [
   "compose",
   "--env-file",
@@ -11,6 +11,7 @@ const args = [
   "compose.yaml",
   "-f",
   override,
+  ...extraFiles,
 ];
 const compose = (...command: string[]) =>
   execFileSync("docker", [...args, ...command], {

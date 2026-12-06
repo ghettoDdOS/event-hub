@@ -12,17 +12,35 @@ services:
     environment:
       API_TECHNICAL_LOG_DIR: /app/technical-logs
       UNLEASH_CACHE_DIR: /app/unleash-cache
-    volumes: ["api-technical-logs:/app/technical-logs", "api-unleash-cache:/app/unleash-cache"]
+      PARTICIPANT_CSV_DIRECTORY: /app/participant-csv
+    volumes:
+      [
+        "api-technical-logs:/app/technical-logs",
+        "api-unleash-cache:/app/unleash-cache",
+        "api-participant-csv:/app/participant-csv",
+      ]
   worker: *api-prod
   relay: *api-prod
   booking-expiry-scheduler: *api-prod
   booking-expiry: *api-prod
-  booking-reschedules: *api-prod
+  booking-reschedules:
+    <<: *api-prod
+    environment:
+      API_TECHNICAL_LOG_DIR: /app/technical-logs
+      PARTICIPANT_CSV_DIRECTORY: /app/participant-csv
+    volumes: ["api-technical-logs:/app/technical-logs", "api-participant-csv:/app/participant-csv"]
+  participant-csv-cleanup:
+    <<: *api-prod
+    environment:
+      API_TECHNICAL_LOG_DIR: /app/technical-logs
+      PARTICIPANT_CSV_DIRECTORY: /app/participant-csv
+    volumes: ["api-technical-logs:/app/technical-logs", "api-participant-csv:/app/participant-csv"]
   payments: *api-prod
   notifications: *api-prod
   api-http:
     ports: ["127.0.0.1:${API_HTTP_PORT:-8083}:8080"]
 
 volumes:
+  api-participant-csv:
   api-technical-logs:
   api-unleash-cache:

@@ -169,6 +169,116 @@ it('rechecks a live organizer assignment before returning participants on every 
     }
 });
 
+it('pages live workspace assignments and does not let a cursor retain or transfer access', function (): void {
+    $client = self::createClient();
+    $client->disableReboot();
+    $db = self::getContainer()->get(Connection::class);
+    $id = seedBookingHttp($db, true);
+    $db->executeStatement("INSERT INTO identity_account_role (account_id, role) VALUES (?, 'organizer')", [$id]);
+    $other = $db->fetchOne(<<<'SQL'
+        INSERT INTO identity_account (email_key, delivery_email, display_name, password_hash, locale, email_verified_at)
+        SELECT 'colleague@booking-http.example.test', 'colleague@booking-http.example.test', 'Other', password_hash, 'en', statement_timestamp()
+            FROM identity_account WHERE id = ? RETURNING id
+        SQL, [$id]);
+    $db->executeStatement("INSERT INTO identity_account_role (account_id, role) VALUES (?, 'organizer')", [$other]);
+    $hidden = 'f0000000-0000-4000-8000-000000000001';
+    $archived = 'f0000000-0000-4000-8000-000000000002';
+    $unknown = 'f0000000-0000-4000-8000-000000000003';
+    $items = Fixture::items();
+    $items[] = array_replace($items[2], ['id' => $hidden, 'status' => 'hidden', 'organizerIds' => [$id]]);
+    $items[] = array_replace($items[2], ['id' => $archived, 'status' => 'archived']);
+    $consumer = new SnapshotConsumer(Fixture::client(Fixture::snapshot($items)), new SnapshotSchema('https://cms.example.test'), 'test-read-key');
+    expect((new ContentSynchronizer($db, $consumer, new SnapshotStore($db)))->once())->toBe('applied');
+
+    $key = 'fixture-private-cms-assignment-read-key';
+    $oldEnv = $_ENV['CMS_READ_KEY'] ?? null;
+    $oldServer = $_SERVER['CMS_READ_KEY'] ?? null;
+    $_ENV['CMS_READ_KEY'] = $_SERVER['CMS_READ_KEY'] = $key;
+    $live = [Fixture::EVENT, $hidden, $archived, $unknown];
+    $failure = false;
+    try {
+        $cms = new MockHttpClient(static function (string $method, string $url, array $options) use ($id, $key, &$live, &$failure): MockResponse {
+            expect($method)->toBe('GET')
+                ->and($url)->toStartWith('https://cms.example.test/internal/content/v1/organizers/'.$id.'/events?')
+                ->and($options['headers'])->toContain('Authorization: Bearer '.$key);
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            $size = (int) $query['pageSize'];
+            $remaining = array_values(array_filter($live, static fn (string $uuid): bool => strcmp($uuid, $query['afterEventId'] ?? '') > 0));
+            $body = ['eventIds' => array_slice($remaining, 0, $size), 'nextCursor' => count($remaining) > $size ? $remaining[$size - 1] : null];
+
+            return new MockResponse(json_encode($body, JSON_THROW_ON_ERROR), [
+                'http_code' => $failure ? 503 : 200,
+                'response_headers' => ['content-type: application/json'],
+            ]);
+        });
+        self::getContainer()->set('test.cms.client', $cms);
+        $read = static function (string $query = '') use ($client): Response {
+            $client->request('GET', 'https://api.eventhub.example.test/api/workspace/events?locale=en&pageSize=1'.$query);
+
+            return $client->getResponse();
+        };
+        expect($read()->getStatusCode())->toBe(401);
+        bookingHttpLogin($client, 'original fixture password');
+        $result = $read();
+        expect($result->getStatusCode())->toBe(200)
+            ->and($result->headers->hasCacheControlDirective('no-store'))->toBeTrue()
+            ->and($result->headers->get('X-Robots-Tag'))->toBe('noindex');
+        $page = json_decode($result->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        expect(array_column($page['items'], 'eventId'))->toBe([Fixture::EVENT])
+            ->and($page['nextCursor'])->toBeString();
+        $cursor = '&cursor='.rawurlencode($page['nextCursor']);
+        $result = $read($cursor);
+        expect($result->getStatusCode())->toBe(200)
+            ->and(json_decode($result->getContent(), true, flags: JSON_THROW_ON_ERROR)['items'][0])
+            ->toMatchArray(['eventId' => $hidden, 'status' => 'hidden', 'title' => 'Title']);
+        $live = [Fixture::EVENT, $archived, $unknown];
+        $result = $read($cursor);
+        expect($result->getStatusCode())->toBe(200);
+        $page = json_decode($result->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        expect(array_column($page['items'], 'eventId'))->toBe([$archived])
+            ->and($page['items'][0]['status'])->toBe('archived');
+        $sparse = $read('&cursor='.rawurlencode($page['nextCursor']));
+        expect(json_decode($sparse->getContent(), true, flags: JSON_THROW_ON_ERROR))->toBe(['items' => [], 'nextCursor' => null]);
+
+        bookingHttpLogin($client, 'original fixture password', 'colleague@booking-http.example.test');
+        $requests = $cms->getRequestsCount();
+        expect($read($cursor)->getStatusCode())->toBe(400)
+            ->and($cms->getRequestsCount())->toBe($requests);
+        bookingHttpLogin($client, 'original fixture password');
+        $failure = true;
+        $unavailable = $read($cursor);
+        expect($unavailable->getStatusCode())->toBe(503)
+            ->and(json_decode($unavailable->getContent(), true, flags: JSON_THROW_ON_ERROR)['code'])->toBe('CMS_ASSIGNMENT_UNAVAILABLE')
+            ->and($unavailable->getContent())->not->toContain($archived);
+        $db->executeStatement("DELETE FROM identity_account_role WHERE account_id = ? AND role = 'organizer'", [$id]);
+        $requests = $cms->getRequestsCount();
+        expect($read($cursor)->getStatusCode())->toBe(403);
+        $db->executeStatement("INSERT INTO identity_account_role (account_id, role) VALUES (?, 'admin')", [$id]);
+        $result = $read();
+        expect($result->getStatusCode())->toBe(200);
+        $page = json_decode($result->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        $result = $read('&cursor='.rawurlencode($page['nextCursor']));
+        $page = json_decode($result->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        expect($page['items'][0])->toMatchArray(['eventId' => $hidden, 'status' => 'hidden']);
+        $result = $read('&cursor='.rawurlencode($page['nextCursor']));
+        $page = json_decode($result->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        expect($page['items'][0])->toMatchArray(['eventId' => $archived, 'status' => 'archived'])
+            ->and($page['nextCursor'])->toBeNull()
+            ->and($cms->getRequestsCount())->toBe($requests);
+    } finally {
+        if (null === $oldEnv) {
+            unset($_ENV['CMS_READ_KEY']);
+        } else {
+            $_ENV['CMS_READ_KEY'] = $oldEnv;
+        }
+        if (null === $oldServer) {
+            unset($_SERVER['CMS_READ_KEY']);
+        } else {
+            $_SERVER['CMS_READ_KEY'] = $oldServer;
+        }
+    }
+});
+
 it('lists only the requested event for a current admin and reports capacity independently of the page filter', function (): void {
     $client = self::createClient();
     $db = self::getContainer()->get(Connection::class);
@@ -487,6 +597,59 @@ it('cancels only the whole unpaid group for its owner and replays the committed 
         ]);
 });
 
+it('previews a cancellation without side effects and rejects a hold preview after payment wins', function (): void {
+    $client = self::createClient();
+    $db = self::getContainer()->get(Connection::class);
+    $actor = seedBookingHttp($db, true, 172800);
+    $csrf = bookingHttpLogin($client, 'original fixture password');
+    $body = '{"scope":"whole"}';
+    $created = bookingHttpRequest($client, 'orders', $csrf, bookingHttpBody(), ['HTTP_IDEMPOTENCY_KEY' => 'preview-place']);
+    expect($created->getStatusCode())->toBe(201);
+    $order = json_decode($created->getContent(), true, flags: JSON_THROW_ON_ERROR)['orderId'];
+    $path = 'orders/'.$order;
+    $registration = $db->fetchOne('SELECT id FROM booking_registration WHERE order_id = ?', [$order]);
+    $effects = static fn (): array => $db->fetchAssociative(<<<'SQL'
+        SELECT (SELECT count(*) FROM booking_cancellation WHERE order_id = ?) AS cancellations,
+               (SELECT count(*) FROM command_receipt WHERE actor_id = ? AND operation = 'booking.cancel') AS receipts,
+               (SELECT count(*) FROM notification_delivery) AS notices,
+               (SELECT count(*) FROM background_outbox) AS outbox,
+               (SELECT count(*) FROM payment_refund) AS refunds,
+               (SELECT count(*) FROM booking_registration_period WHERE registration_id = ? AND end_generation IS NULL) AS open
+        SQL, [$order, $actor, $registration]);
+    $before = $effects();
+    expect(bookingHttpRequest($client, $path.'/cancellation-previews', 'wrong-csrf', $body)->getStatusCode())->toBe(403);
+    $response = bookingHttpRequest($client, $path.'/cancellation-previews', $csrf, $body);
+    expect($response->getStatusCode())->toBe(200)
+        ->and($response->headers->hasCacheControlDirective('no-store'))->toBeTrue()
+        ->and($response->headers->get('X-Robots-Tag'))->toBe('noindex');
+    $held = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    expect($held)->toMatchArray(['registrationIds' => [$registration], 'refund' => ['status' => 'notApplicable']])
+        ->and($held['refund'])->not->toHaveKey('amountMinor')
+        ->and($effects())->toBe($before)
+        ->and($db->fetchOne('SELECT status FROM booking_registration WHERE id = ?', [$registration]))->toBe('held');
+
+    $payments = self::getContainer()->get(BookingPayments::class);
+    $payments->withLockedOrder($order, static function () use ($db, $order, $payments): void {
+        $db->executeStatement("UPDATE payment_creation SET stage='verified',provider_status='succeeded',provider_id=gen_random_uuid() WHERE order_id=?", [$order]);
+        $payments->confirmHeldOrder($order);
+    });
+    $paid = json_decode(bookingHttpRequest($client, $path.'/cancellation-previews', $csrf, $body)->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    expect($paid['refund'])->toBe(['status' => 'processing', 'amountMinor' => 19900]);
+    $before = $effects();
+    $key = ['HTTP_IDEMPOTENCY_KEY' => 'preview-confirm'];
+    $stale = bookingHttpRequest($client, $path.'/cancellations', $csrf, $body, $key + ['HTTP_CANCELLATION_PREVIEW' => $held['previewToken']]);
+    expect($stale->getStatusCode())->toBe(409)
+        ->and(json_decode($stale->getContent(), true, flags: JSON_THROW_ON_ERROR)['code'])->toBe('CANCELLATION_PREVIEW_STALE')
+        ->and($effects())->toBe($before);
+
+    $headers = $key + ['HTTP_CANCELLATION_PREVIEW' => $paid['previewToken']];
+    $accepted = bookingHttpRequest($client, $path.'/cancellations', $csrf, $body, $headers);
+    expect($accepted->getStatusCode())->toBe(200)
+        ->and($db->fetchOne('SELECT status FROM booking_registration WHERE id = ?', [$registration]))->toBe('cancelled')
+        ->and(bookingHttpRequest($client, $path.'/cancellations', $csrf, $body, $headers)->getContent())->toBe($accepted->getContent())
+        ->and(bookingHttpRequest($client, $path.'/cancellations', $csrf, $body, $key)->getStatusCode())->toBe(409);
+});
+
 it('keeps HTTP cancellation, expiry and payment workers moving during a 20 to 30 second SMTP conversation', function (): void {
     $client = self::createClient();
     $db = self::getContainer()->get(Connection::class);
@@ -641,6 +804,16 @@ it('scopes own-order continuations and reveals only the verified colleagues regi
         ->and($own->getContent())->not->toContain('@', 'Private other guest', 'redirectUrl', 'totalMinor', '19900');
     $items = json_decode($own->getContent(), true, flags: JSON_THROW_ON_ERROR)['items'];
     expect($items)->toHaveCount(1)->and($items[0])->toMatchArray(['orderId' => $owned, 'status' => 'held', 'allowedActions' => [], 'refundStatus' => 'none']);
+    expect($items[0])->not->toHaveKey('eventTimeZone');
+    $db->executeStatement("UPDATE content_document SET document=jsonb_set(document, '{status}', '\"hidden\"') WHERE kind='event' AND id=?", [Fixture::EVENT]);
+    $withZone = $read('me/registrations?includeVenueTimeZone=true');
+    expect($withZone->getStatusCode())->toBe(200)
+        ->and(json_decode($withZone->getContent(), true, flags: JSON_THROW_ON_ERROR)['items'])
+        ->toBe([$items[0] + ['eventTimeZone' => 'Europe/Moscow']])
+        ->and($withZone->getContent())->not->toContain('@', 'Private other guest', 'totalMinor')
+        ->and($read('me/registrations?includeVenueTimeZone=false')->getContent())->toBe($own->getContent())
+        ->and($read('me/registrations?includeVenueTimeZone[]=true')->getStatusCode())->toBe(400);
+    $db->executeStatement("UPDATE content_document SET document=jsonb_set(document, '{status}', '\"published\"') WHERE kind='event' AND id=?", [Fixture::EVENT]);
     foreach (['orders/'.$owned, 'orders/'.$owned.'/payment'] as $path) {
         $denied = $read($path);
         expect($denied->getStatusCode())->toBe(404)
@@ -652,9 +825,16 @@ it('scopes own-order continuations and reveals only the verified colleagues regi
     $payments->withLockedOrder($owned, static fn () => $payments->confirmHeldOrder($owned));
     $ownConfirmed = json_decode($read('me/registrations')->getContent(), true, flags: JSON_THROW_ON_ERROR)['items'];
     expect($ownConfirmed[0])->toMatchArray(['status' => 'confirmed', 'allowedActions' => ['cancelRegistration']]);
-    $release = bookingHttpRequest($client, 'orders/'.$owned.'/cancellations', $memberCsrf,
-        json_encode(['scope' => 'selected', 'registrationIds' => [$items[0]['registrationId']]], JSON_THROW_ON_ERROR),
-        ['HTTP_IDEMPOTENCY_KEY' => 'workspace-attendee-cancel']);
+    $selection = json_encode(['scope' => 'selected', 'registrationIds' => [$items[0]['registrationId']]], JSON_THROW_ON_ERROR);
+    $previewPath = 'orders/'.$owned.'/cancellation-previews';
+    expect(bookingHttpRequest($client, $previewPath, $memberCsrf, '{"scope":"whole"}')->getStatusCode())->toBe(404);
+    $response = bookingHttpRequest($client, $previewPath, $memberCsrf, $selection);
+    expect($response->getStatusCode())->toBe(200);
+    $preview = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    expect($preview['registrationIds'])->toBe([$items[0]['registrationId']])
+        ->and($preview['refund'])->toBe(['status' => 'processing']);
+    $release = bookingHttpRequest($client, 'orders/'.$owned.'/cancellations', $memberCsrf, $selection,
+        ['HTTP_IDEMPOTENCY_KEY' => 'workspace-attendee-cancel', 'HTTP_CANCELLATION_PREVIEW' => $preview['previewToken']]);
     expect($release->getStatusCode())->toBe(200)
         ->and($db->fetchOne("SELECT count(*) FROM booking_registration WHERE order_id=? AND status='confirmed'", [$owned]))->toBe(1);
     $after = json_decode($read('me/registrations')->getContent(), true, flags: JSON_THROW_ON_ERROR)['items'];

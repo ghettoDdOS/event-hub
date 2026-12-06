@@ -122,7 +122,7 @@ export async function OrderPage({
   const path = `/orders/${orderId}`;
   const api = await createWebServerApi();
   if (!api) signIn(locale, `/${locale}${path}`);
-  const { Booking: t, Order: messages } = await getMessages({ locale });
+  const { Booking: t, Order: messages, Cancellation: cancellation } = await getMessages({ locale });
   let order;
   try {
     order = await api.getBookingOrder(orderId);
@@ -134,7 +134,12 @@ export async function OrderPage({
   return (
     <JourneyShell locale={locale} path={path} title={messages.title} messages={t} order>
       {order ? (
-        <OrderStatus initial={order} locale={locale} messages={messages} />
+        <OrderStatus
+          initial={order}
+          locale={locale}
+          messages={messages}
+          cancellation={cancellation}
+        />
       ) : (
         <p role="alert">{t.unavailable}</p>
       )}

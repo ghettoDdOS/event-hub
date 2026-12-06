@@ -2,6 +2,7 @@ services:
   _defaults:
     autowire: true
     autoconfigure: true
+  Symfony\Component\Clock\Clock: ~
   App\:
     resource: "../src/"
     exclude:
@@ -74,6 +75,7 @@ services:
     arguments: ["%env(MAILER_DSN)%"]
 
 parameters:
+  booking.csv_directory: "%kernel.project_dir%/var/private/participant-csv"
   operations.log_directory: "%kernel.logs_dir%/technical"
   operations.retention_days: 30
   operations.unleash_cache: "%kernel.project_dir%/var/unleash-cache"

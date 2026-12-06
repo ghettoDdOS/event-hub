@@ -1,0 +1,62 @@
+get:
+  operationId: listWorkspaceEvents
+  summary: List events accessible to the current organizer or administrator
+  tags: [Workspaces]
+  security:
+    - session: []
+  description: |
+    Organizers see only current assignments with accepted event metadata.
+    Administrators see all events in the accepted model, including hidden
+    and archived events, without consulting CMS. Page order is ascending
+    event UUID. Each request rechecks the current role and, for organizers,
+    reads live assignments without snapshot fallback. A cursor is scoped to
+    the actor, role, locale and page size; it does not authorize access to
+    any event or its participants.
+  parameters:
+    - $ref: ../../components/parameters/CatalogLocale.yaml
+    - $ref: ../../components/parameters/WorkspacePageSize.yaml
+    - $ref: ../../components/parameters/WorkspaceCursor.yaml
+  responses:
+    "200":
+      description: Private page of accessible events with localized metadata.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/WorkspaceEventPage.yaml
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid page options or cursor scope.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account.
+    "403":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Current account lacks organizational access.
+    "503":
+      description: Live assignments could not be verified or the accepted model is unavailable. No partial or stale page is returned.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/problem+json:
+          schema:
+            $ref: ../../components/schemas/Problem.yaml
+          example:
+            type: about:blank
+            title: Service Unavailable
+            status: 503
+            code: CMS_ASSIGNMENT_UNAVAILABLE
+            requestId: workspace-assignments-unavailable
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml

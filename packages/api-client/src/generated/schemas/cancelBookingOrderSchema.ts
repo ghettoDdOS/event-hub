@@ -6,6 +6,7 @@
 import * as z from "zod";
 
 import { bookingCancellationInputSchema } from "./bookingCancellationInputSchema";
+import { bookingCancellationPreviewTokenSchema } from "./bookingCancellationPreviewTokenSchema";
 import { bookingCancellationSchema } from "./bookingCancellationSchema";
 import { bookingIdSchema } from "./bookingIdSchema";
 import { problemSchema } from "./problemSchema";
@@ -26,6 +27,13 @@ export const cancelBookingOrderHeaderIdempotencyKeySchema = z
   .max(128)
   .regex(/^[A-Za-z0-9._~-]+(?![\s\S])/)
   .describe("One exact key per actor and operation intent. Preserve it on a deliberate retry.");
+
+export const cancelBookingOrderHeaderCancellationPreviewSchema =
+  bookingCancellationPreviewTokenSchema
+    .optional()
+    .describe(
+      "Opaque confirmation bound to the caller, order, normalized selection and calculated conditions. Does not grant access.",
+    );
 
 export const cancelBookingOrderStatus200Schema = bookingCancellationSchema;
 
@@ -302,4 +310,9 @@ export const cancelBookingOrderHeadersSchema = z.object({
     .max(128)
     .regex(/^[A-Za-z0-9._~-]+(?![\s\S])/)
     .describe("One exact key per actor and operation intent. Preserve it on a deliberate retry."),
+  "Cancellation-Preview": bookingCancellationPreviewTokenSchema
+    .optional()
+    .describe(
+      "Opaque confirmation bound to the caller, order, normalized selection and calculated conditions. Does not grant access.",
+    ),
 });

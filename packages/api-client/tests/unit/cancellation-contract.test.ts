@@ -85,3 +85,48 @@ it("replays cancellation explicitly with the original key and rejects a wrong su
     expect(await request.json()).toEqual(selected);
   }
 });
+
+it("previews without a command key and requires the original token for conditional confirmation", async () => {
+  const preview = {
+    previewToken: "bound.preview-1",
+    registrationIds: [registrationId],
+    refund: released.refund,
+  };
+  const requests: Request[] = [];
+  const client = createBrowserClient({
+    baseURL: "https://api.example.test",
+    fetch: async (request) => {
+      requests.push(request);
+      return Response.json(requests.length === 1 ? preview : released, {
+        headers: { "Cache-Control": "no-store", "X-Request-ID": "cancellation-preview-fixture" },
+      });
+    },
+  });
+  const csrfToken = "csrf-fixture";
+  await expect(
+    client.previewBookingCancellation(orderId, selected, { csrfToken }),
+  ).resolves.toEqual(preview);
+  const options = {
+    csrfToken,
+    idempotencyKey: "confirm.intent-1",
+    previewToken: preview.previewToken,
+  };
+  await expect(
+    client.confirmBookingCancellation(orderId, selected, { ...options, previewToken: "" }),
+  ).rejects.toMatchObject({ kind: "schema" });
+  await expect(client.confirmBookingCancellation(orderId, selected, options)).resolves.toEqual(
+    released,
+  );
+  expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
+    `/api/orders/${orderId}/cancellation-previews`,
+    `/api/orders/${orderId}/cancellations`,
+  ]);
+  expect(requests[0]?.headers.get("Idempotency-Key")).toBeNull();
+  expect(requests[0]?.headers.get("Cancellation-Preview")).toBeNull();
+  expect(requests[1]?.headers.get("Idempotency-Key")).toBe(options.idempotencyKey);
+  expect(requests[1]?.headers.get("Cancellation-Preview")).toBe(preview.previewToken);
+  for (const request of requests) {
+    expect(request.headers.get("X-CSRF-Token")).toBe(csrfToken);
+    expect(await request.json()).toEqual(selected);
+  }
+});

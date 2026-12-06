@@ -94,13 +94,14 @@ final readonly class BackgroundDiagnostics
         if (!\is_string($queued) || !\is_string($updated)) {
             throw new \UnexpectedValueException('Invalid delivery timestamps.');
         }
+        $utc = new \DateTimeZone('UTC');
 
         return [
             'mode' => true === $row['operator_retry'] ? 'operator_retry' : 'original',
             'stage' => $stage,
             'code' => \is_string($code) ? $code : null,
-            'queuedAt' => new \DateTimeImmutable($queued)->format(\DATE_ATOM),
-            'updatedAt' => new \DateTimeImmutable($updated)->format(\DATE_ATOM),
+            'queuedAt' => new \DateTimeImmutable($queued)->setTimezone($utc)->format('Y-m-d\TH:i:s\Z'),
+            'updatedAt' => new \DateTimeImmutable($updated)->setTimezone($utc)->format('Y-m-d\TH:i:s\Z'),
         ];
     }
 }

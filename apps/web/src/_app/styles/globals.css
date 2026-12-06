@@ -14,7 +14,7 @@ a:focus-visible {
   outline: 3px solid #1649a5;
   outline-offset: 3px;
 }
-nav a {
+nav a:not([data-slot="button"]) {
   display: inline-block;
   padding: 0.75rem;
 }

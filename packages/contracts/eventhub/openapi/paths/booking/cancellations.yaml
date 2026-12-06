@@ -25,6 +25,14 @@ post:
     even if the event moves or the provider later reports a refund. This
     operation never discloses other registrations or payment details to an
     attendee.
+
+    The Web flow sends Cancellation-Preview with the token returned by the
+    preview operation. Before releasing places, the server rechecks current
+    access and recalculates the outcome under the event lock. A mismatch
+    returns 409 without side effects and requires a new preview and explicit
+    confirmation. A previously accepted request with the same key and intent
+    (including the token) returns the original acceptance even if conditions
+    changed. Existing clients may omit the header for unconditional cancellation.
   parameters:
     - name: orderId
       in: path
@@ -33,6 +41,10 @@ post:
         $ref: ../../components/schemas/BookingId.yaml
     - $ref: ../../components/parameters/IdentityCsrf.yaml
     - $ref: ../../components/parameters/IdempotencyKey.yaml
+    - name: Cancellation-Preview
+      in: header
+      schema:
+        $ref: ../../components/schemas/BookingCancellationPreviewToken.yaml
   requestBody:
     required: true
     content:
@@ -66,8 +78,24 @@ post:
       $ref: ../../components/responses/BookingProblem.yaml
       description: The order or requested registrations are not accessible to the caller.
     "409":
-      $ref: ../../components/responses/BookingProblem.yaml
-      description: The requested cancellation cannot be applied to the current state, or the key is in use or was reused for a different intent.
+      description: Conditions no longer match the preview, cancellation is unavailable, or the idempotency key conflicts.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+      content:
+        application/problem+json:
+          schema:
+            $ref: ../../components/schemas/Problem.yaml
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            code: CANCELLATION_PREVIEW_STALE
+            requestId: cancellation-preview-stale
     "413":
       $ref: ../../components/responses/BookingProblem.yaml
       description: Body exceeds 64 KiB.

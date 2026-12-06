@@ -1,0 +1,5 @@
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${EVENTHUB_TEST_SUBNET:?Set an unused subnet for this test run}

@@ -44,7 +44,7 @@
     "test:unit": "@php -d sys_temp_dir=/tmp -d short_open_tag=1 vendor/bin/pest --testsuite Unit",
     "test:integration": "@php -d sys_temp_dir=/tmp -d short_open_tag=1 -d opcache.revalidate_freq=0 -d memory_limit=512M vendor/bin/pest --testsuite Integration",
     "test:runtime": "@php -d sys_temp_dir=/tmp -d short_open_tag=1 -d opcache.revalidate_freq=0 -d memory_limit=512M vendor/bin/pest --testsuite Runtime",
-    "lint": "phpstan analyse --no-progress",
+    "lint": "phpstan analyse --no-progress --memory-limit=512M",
     "format:check": "php-cs-fixer check --diff",
     "format": "php-cs-fixer fix"
   }

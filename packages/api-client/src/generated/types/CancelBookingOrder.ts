@@ -5,6 +5,7 @@
 
 import type { BookingCancellation } from "./BookingCancellation";
 import type { BookingCancellationInput } from "./BookingCancellationInput";
+import type { BookingCancellationPreviewToken } from "./BookingCancellationPreviewToken";
 import type { BookingId } from "./BookingId";
 import type { Problem } from "./Problem";
 
@@ -35,6 +36,14 @@ export type CancelBookingOrderHeaders = {
    * @type string
    */
   "Idempotency-Key": string;
+  /**
+   * @description Opaque confirmation bound to the caller, order, normalized selection and calculated conditions. Does not grant access.
+   * @minLength 1
+   * @maxLength 2048
+   * @pattern ^[A-Za-z0-9._~-]+(?![\s\S])
+   * @type string | undefined
+   */
+  "Cancellation-Preview"?: BookingCancellationPreviewToken;
 };
 
 export type CancelBookingOrderStatus200 = BookingCancellation;
@@ -65,6 +74,7 @@ export type CancelBookingOrderStatus404 = Problem;
 
 /**
  * @description RFC 9457 problem with EventHub machine-readable extensions; no raw secrets.
+ * @example {"type":"about:blank","title":"Conflict","status":409,"code":"CANCELLATION_PREVIEW_STALE","requestId":"cancellation-preview-stale"}
  * @type object
  */
 export type CancelBookingOrderStatus409 = Problem;

@@ -119,7 +119,8 @@ export async function startEnvironment(
   await writeFile(configFile, JSON.stringify({ services }));
   const childEnv = { ...process.env };
   for (const key of Object.keys(childEnv)) {
-    if (/^(GATEWAY_|PARTNER_|MAIL_|SMTP_|TOXIPROXY_|COMPOSE_)/.test(key)) delete childEnv[key];
+    if (/^(GATEWAY_|PARTNER_|MAIL_|MAILPIT_|SMTP_|TOXIPROXY_|COMPOSE_)/.test(key))
+      delete childEnv[key];
   }
   // Keep the test callback isolated even when Make recreates the missing env-file.
   childEnv.GATEWAY_WEBHOOK_URL = values.GATEWAY_WEBHOOK_URL;
@@ -141,6 +142,7 @@ export async function startEnvironment(
     "-f",
     "compose.yaml",
     ...(production ? ["-f", "compose.prod.yaml"] : []),
+    ...(childEnv.EVENTHUB_TEST_SUBNET ? ["-f", "packages/test-support/compose.subnet.yaml"] : []),
     "-f",
     configFile,
   ];
