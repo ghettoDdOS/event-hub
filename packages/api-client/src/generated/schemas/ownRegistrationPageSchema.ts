@@ -26,6 +26,14 @@ export const ownRegistrationPageSchema = z.strictObject({
         eventStartsAt: bookingInstantSchema.describe(
           "Absolute server instant serialized in UTC with a Z suffix.",
         ),
+        eventTimeZone: z
+          .string()
+          .min(1)
+          .max(64)
+          .nullish()
+          .describe(
+            "Present only with includeVenueTimeZone=true. IANA zone from the accepted venue document, or null when the event or venue is no longer available.",
+          ),
         allowedActions: z.array(z.enum(["cancelRegistration"])).max(1),
         refundStatus: z
           .enum(["none", "processing", "succeeded"])

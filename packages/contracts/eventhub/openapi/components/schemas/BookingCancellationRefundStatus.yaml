@@ -1,0 +1,9 @@
+type: string
+enum: [notApplicable, notEligible, awaitingPaymentResolution, processing]
+description: |
+  notApplicable: no refund is required.
+  notEligible: the paid places do not meet the 24-hour threshold.
+  awaitingPaymentResolution: a possibly started payment needs reconciliation.
+  processing: a confirmed payment requires a durable refund.
+  In a preview these values describe what acceptance would record; neither
+  a preview nor acceptance reports gateway settlement.

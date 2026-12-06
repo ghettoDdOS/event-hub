@@ -1,0 +1,27 @@
+type: object
+additionalProperties: false
+required: [items, nextCursor]
+properties:
+  items:
+    type: array
+    maxItems: 100
+    items:
+      type: object
+      additionalProperties: false
+      required: [eventId, title, startsAt, status]
+      properties:
+        eventId:
+          $ref: BookingId.yaml
+        title:
+          type: string
+          minLength: 1
+          maxLength: 512
+        startsAt:
+          $ref: BookingInstant.yaml
+        status:
+          type: string
+          enum: [published, hidden, archived]
+  nextCursor:
+    oneOf:
+      - $ref: WorkspaceCursor.yaml
+      - type: "null"

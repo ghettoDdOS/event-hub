@@ -38,7 +38,7 @@ trap cleanup EXIT
 "${dc[@]}" up -d --wait postgres rabbitmq
 "${dc[@]}" run --rm -T --no-deps api php bin/console doctrine:migrations:migrate --no-interaction
 "${dc[@]}" run --rm -T --no-deps relay php bin/console app:background:setup --no-interaction
-"${dc[@]}" up -d --no-build api worker api-http relay booking-expiry-scheduler booking-expiry booking-reschedules payments notifications
+"${dc[@]}" up -d --no-build api worker api-http relay booking-expiry-scheduler booking-expiry booking-reschedules participant-csv-cleanup payments notifications
 address="$("${dc[@]}" port api-http 8080)"
 origin="http://$address"
 curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 "$origin/health/ready" |
@@ -62,10 +62,10 @@ jq -e '.status == 404 and .code == "not_found" and (.requestId | length > 0)' "$
   jq -se '
     map(select(.Service != "postgres" and .Service != "rabbitmq")) |
     (map(.Service) | sort) == ["api", "api-http", "booking-expiry", "booking-expiry-scheduler", "booking-reschedules",
-      "notifications", "payments", "relay", "worker"] and
+      "notifications", "participant-csv-cleanup", "payments", "relay", "worker"] and
     all(.State == "running")
   '
-for service in relay booking-expiry-scheduler booking-expiry booking-reschedules payments notifications; do
+for service in relay booking-expiry-scheduler booking-expiry booking-reschedules participant-csv-cleanup payments notifications; do
   [[ "$(docker inspect --format '{{.RestartCount}}' "$("${dc[@]}" ps -q "$service")")" == 0 ]]
 done
 "${dc[@]}" exec -T api php bin/console app:operations:status --no-interaction |
@@ -74,6 +74,6 @@ done
   jq -e '.removed == 0'
 if [[ "${KEEP_PRODUCT_SMOKE:-0}" != 1 ]]; then
   "${dc[@]}" down
-  [[ "$(docker volume ls --filter "label=com.docker.compose.project=$project" --format '{{.Name}}' | wc -l)" == 4 ]]
+  [[ "$(docker volume ls --filter "label=com.docker.compose.project=$project" --format '{{.Name}}' | wc -l)" == 5 ]]
 fi
 printf 'Production HTTP smoke passed: %s\n' "$origin"

@@ -22,6 +22,13 @@ export const listOwnRegistrationsQueryCursorSchema = workspaceCursorSchema
     "Opaque continuation scoped to the current actor, projection, filters and stable sort. It does not grant access.",
   );
 
+export const listOwnRegistrationsQueryIncludeVenueTimeZoneSchema = z
+  .boolean()
+  .optional()
+  .describe(
+    "Include the venue time zone for each registration. Omitted or false preserves the original item shape.",
+  );
+
 export const listOwnRegistrationsStatus200Schema = ownRegistrationPageSchema;
 
 export const listOwnRegistrationsStatus400Schema = problemSchema.describe(
@@ -122,5 +129,11 @@ export const listOwnRegistrationsQuerySchema = z.object({
     .optional()
     .describe(
       "Opaque continuation scoped to the current actor, projection, filters and stable sort. It does not grant access.",
+    ),
+  includeVenueTimeZone: z
+    .boolean()
+    .optional()
+    .describe(
+      "Include the venue time zone for each registration. Omitted or false preserves the original item shape.",
     ),
 });

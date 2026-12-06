@@ -42,6 +42,8 @@ paths:
     $ref: paths/snapshot_page.yaml
   /internal/content/v1/events/{eventId}/organizers:
     $ref: paths/event_organizers.yaml
+  /internal/content/v1/organizers/{organizerId}/events:
+    $ref: paths/organizer_events.yaml
 components:
   securitySchemes:
     cmsRead:

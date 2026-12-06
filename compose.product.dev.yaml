@@ -17,6 +17,7 @@ services:
   booking-expiry-scheduler: *api-dev
   booking-expiry: *api-dev
   booking-reschedules: *api-dev
+  participant-csv-cleanup: *api-dev
   payments: *api-dev
   notifications: *api-dev
   api-http:

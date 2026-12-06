@@ -9,22 +9,29 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createWebBrowserApi } from "../../../shared/api/browser";
 import type { Locale } from "../../../shared/i18n";
 import type en from "../../../shared/i18n/messages/en.json";
+import {
+  CancellationAction,
+  type CancellationMessages,
+} from "../../../shared/ui/cancellation-action";
 
 export function OrderStatus({
   initial,
   locale,
   messages: t,
+  cancellation,
   client,
 }: {
   initial: BookingOrder;
   locale: Locale;
   messages: typeof en.Order;
+  cancellation?: CancellationMessages;
   client?: Pick<EventHubClient, "getBookingOrder" | "getOrderPayment">;
 }) {
   const [order, setOrder] = useState(initial);
   const [payment, setPayment] = useState<OrderPaymentStatus | null>(null);
   const [failure, setFailure] = useState<"error" | "sessionExpired" | "notFound" | null>(null);
   const [pending, setPending] = useState(false);
+  const [wholeReleased, setWholeReleased] = useState(false);
   const request = useRef<AbortController | null>(null);
   const read = useCallback(async () => {
     if (request.current || document.visibilityState !== "visible") return;
@@ -59,6 +66,11 @@ export function OrderStatus({
   }, [client, initial.orderId]);
   const held = order.state.status === "held";
   const blocked = failure === "sessionExpired" || failure === "notFound";
+  const denyCancellation = () => {
+    request.current?.abort();
+    request.current = null;
+    setFailure("notFound");
+  };
   useEffect(() => {
     if (!held || blocked) return;
     const startup = setTimeout(() => void read(), 0);
@@ -120,6 +132,19 @@ export function OrderStatus({
           <li key={participant.registrationId} className="py-3">
             <strong>{participant.name}</strong>
             <p className="break-all text-muted-foreground">{participant.email}</p>
+            {cancellation &&
+              order.state.status === "confirmed" &&
+              participant.allowedActions.includes("cancelRegistration") && (
+                <CancellationAction
+                  orderId={order.orderId}
+                  input={{ scope: "selected", registrationIds: [participant.registrationId] }}
+                  locale={locale}
+                  messages={cancellation}
+                  showAmount
+                  onAccepted={() => void read()}
+                  onDenied={denyCancellation}
+                />
+              )}
           </li>
         ))}
       </ul>
@@ -144,6 +169,29 @@ export function OrderStatus({
         </ButtonLink>
       )}
       <div className="flex flex-wrap gap-3">
+        {cancellation &&
+          (wholeReleased || (held && order.allowedActions.includes("cancelOrder"))) && (
+            <CancellationAction
+              orderId={order.orderId}
+              input={{ scope: "whole" }}
+              locale={locale}
+              messages={cancellation}
+              showAmount
+              onAccepted={() => {
+                request.current?.abort();
+                request.current = null;
+                setPending(false);
+                setPayment(null);
+                setWholeReleased(true);
+                setOrder((current) => ({
+                  ...current,
+                  state: { status: "cancelled" },
+                  allowedActions: [],
+                }));
+              }}
+              onDenied={denyCancellation}
+            />
+          )}
         <Button
           type="button"
           variant="outline"

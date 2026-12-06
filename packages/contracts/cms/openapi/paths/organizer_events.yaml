@@ -1,0 +1,83 @@
+get:
+  operationId: listCurrentOrganizerEvents
+  summary: List event IDs currently assigned to an organizer
+  tags: [Assignments]
+  description: |
+    Reads live assignments to previously published events, including hidden
+    and archived events. Never-published drafts are excluded. Pages walk
+    event UUIDs in ascending order. Each request reads current assignments,
+    including on continuation; the cursor is not a snapshot or an access grant.
+    No assignments is a successful empty page. Never falls back to snapshots.
+  parameters:
+    - name: organizerId
+      in: path
+      required: true
+      schema:
+        $ref: ../components/schemas/OrganizerId.yaml
+    - name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    - name: afterEventId
+      in: query
+      description: Pass the preceding page's nextCursor to continue.
+      schema:
+        $ref: ../components/schemas/Uuid.yaml
+  responses:
+    "200":
+      description: Bounded page of live assignments.
+      headers:
+        X-Request-ID:
+          $ref: ../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../components/headers/NoStore.yaml
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [eventIds, nextCursor]
+            properties:
+              eventIds:
+                type: array
+                maxItems: 100
+                uniqueItems: true
+                items:
+                  $ref: ../components/schemas/Uuid.yaml
+              nextCursor:
+                description: Last returned UUID if another page exists; otherwise null.
+                oneOf:
+                  - $ref: ../components/schemas/Uuid.yaml
+                  - type: "null"
+    "400":
+      $ref: ../components/responses/Problem.yaml
+    "401":
+      description: Missing or invalid CMS-read credential.
+      headers:
+        X-Request-ID:
+          $ref: ../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../components/headers/NoStore.yaml
+        WWW-Authenticate:
+          schema:
+            type: string
+            const: Bearer
+      content:
+        application/problem+json:
+          schema:
+            $ref: ../components/schemas/Problem.yaml
+          example:
+            type: urn:eventhub:cms:service-auth-required
+            title: Unauthorized
+            status: 401
+            code: SERVICE_AUTH_REQUIRED
+            requestId: cms-assignment-auth
+    "429":
+      $ref: ../components/responses/Problem.yaml
+    "503":
+      $ref: ../components/responses/Problem.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

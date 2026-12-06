@@ -13,6 +13,7 @@ export type ResponsePolicy = {
   problemHeaders?: ZodType;
   conflict?: ZodType<Problem & { currentPrice?: BookingPrice }>;
   rejectSetCookie?: boolean;
+  binary?: { mediaType: string };
 };
 export type TransportOptions = {
   baseURL: string;
@@ -68,6 +69,7 @@ export function createValidatedTransport(
       "Cache-Control": response.headers.get("Cache-Control") ?? undefined,
       "Set-Cookie": response.headers.get("Set-Cookie") ?? undefined,
       "X-Robots-Tag": response.headers.get("X-Robots-Tag") ?? undefined,
+      "Content-Disposition": response.headers.get("Content-Disposition") ?? undefined,
     };
     if (
       !(
@@ -75,10 +77,22 @@ export function createValidatedTransport(
       ).safeParse(responseHeaders).success
     )
       throw violation();
-    let text: string;
+    let text: string | undefined;
+    let raw: unknown;
     try {
-      text = await response.text();
+      if (success && policy.binary) {
+        const mediaType = response.headers
+          .get("Content-Type")
+          ?.split(";", 1)[0]
+          .trim()
+          .toLowerCase();
+        if (mediaType !== policy.binary.mediaType) throw violation();
+        raw = await response.blob();
+      } else {
+        text = await response.text();
+      }
     } catch (error) {
+      if (error instanceof ApiClientError) throw error;
       throw new ApiClientError(
         request.signal?.aborted || (error instanceof Error && error.name === "AbortError")
           ? "abort"
@@ -86,16 +100,15 @@ export function createValidatedTransport(
         context,
       );
     }
-    let raw: unknown;
     const schema = policy.success.get(response.status);
-    if (success && !schema) {
+    if (success && !policy.binary && !schema) {
       if (text !== "") throw violation();
-    } else {
+    } else if (!success || !policy.binary) {
       const mediaType = response.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase();
       if (mediaType !== (success ? "application/json" : "application/problem+json"))
         throw violation();
       try {
-        raw = JSON.parse(text);
+        raw = JSON.parse(text!);
       } catch {
         throw violation();
       }

@@ -1,0 +1,24 @@
+type: object
+additionalProperties: false
+required: [previewToken, registrationIds, refund]
+properties:
+  previewToken:
+    $ref: BookingCancellationPreviewToken.yaml
+  registrationIds:
+    type: array
+    minItems: 1
+    maxItems: 3
+    uniqueItems: true
+    description: Places that would be released; an attendee receives only their own registration ID.
+    items:
+      $ref: BookingId.yaml
+  refund:
+    type: object
+    additionalProperties: false
+    required: [status]
+    properties:
+      status:
+        $ref: BookingCancellationRefundStatus.yaml
+      amountMinor:
+        $ref: BookingAmountMinor.yaml
+        description: Refund in RUB kopecks, included only for the order owner when a refund is due and its amount is known.

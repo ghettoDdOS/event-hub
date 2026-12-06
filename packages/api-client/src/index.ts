@@ -3,6 +3,7 @@ export type {
   ClientOptions,
   ServerClientOptions,
   CallOptions,
+  IdempotentCommandOptions,
   BookingCommandOptions,
   EventHubClient,
 } from "./transport/client";

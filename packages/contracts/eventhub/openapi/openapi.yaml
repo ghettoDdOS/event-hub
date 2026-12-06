@@ -120,12 +120,22 @@ paths:
     $ref: paths/payment/status.yaml
   /api/orders/{orderId}/cancellations:
     $ref: paths/booking/cancellations.yaml
+  /api/orders/{orderId}/cancellation-previews:
+    $ref: paths/booking/cancellation_previews.yaml
   /api/me/orders:
     $ref: paths/workspace/own_orders.yaml
   /api/me/registrations:
     $ref: paths/workspace/own_registrations.yaml
+  /api/workspace/events:
+    $ref: paths/workspace/events.yaml
   /api/events/{eventId}/participants:
     $ref: paths/workspace/event_participants.yaml
+  /api/events/{eventId}/participants/exports:
+    $ref: paths/workspace/participant_exports.yaml
+  /api/events/{eventId}/participants/exports/{exportId}:
+    $ref: paths/workspace/participant_export.yaml
+  /api/events/{eventId}/participants/exports/{exportId}/download:
+    $ref: paths/workspace/participant_export_download.yaml
   /api/admin/operations/{operationId}:
     $ref: paths/workspace/operation_diagnostics.yaml
   /api/admin/operations/{operationId}/retry:

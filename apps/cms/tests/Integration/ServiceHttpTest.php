@@ -75,6 +75,56 @@ it('authenticates real HTTP independently from browser cookies, rotates keys and
     });
 });
 
+it('pages live organizer assignments without returning revoked events from an existing snapshot', function (): void {
+    ContentMigrationFixture::run(function (VersionManager $manager): void {
+        CModule::CreateModuleObject('eventhub.content')->DoInstall();
+        expect($manager->startMigration(ContentMigrationFixture::VERSION))->toBeTrue()
+            ->and($manager->startMigration(ContentMigrationFixture::PRICE_VERSION))->toBeTrue();
+        $organizer = 'opaque-организатор';
+        $events = [];
+        for ($i = 0; $i < 4; ++$i) {
+            $fixture = ContentFixture::graph();
+            $id = $fixture['event'];
+            if ($i < 3) {
+                expect((new CIBlockElement())->Update($id, ['ACTIVE' => 'Y']))->toBeTrue();
+                expect((new CIBlockElement())->Update($id, ['ACTIVE' => 'N']))->toBeTrue();
+                $events[CIBlockElement::GetByID($id)->Fetch()['XML_ID']] = $fixture;
+            }
+            CIBlockElement::SetPropertyValuesEx($id, $fixture['blocks']['events'], ['ORGANIZERS' => [$organizer]]);
+        }
+        ContentLock::finish();
+        ksort($events, SORT_STRING);
+        [$first, $revoked, $last] = array_keys($events);
+        $key = bin2hex(random_bytes(32));
+        $directory = bin2hex(random_bytes(32));
+        $server = new ServiceHttp(['CMS_CONTENT_READ_KEY' => $key, 'CMS_ORGANIZER_DIRECTORY_KEY' => $directory]);
+        $headers = ['Authorization' => 'Bearer ' . $key];
+        $path = '/internal/content/v1/organizers/' . rawurlencode($organizer) . '/events';
+        try {
+            expect($server->request($path)['status'])->toBe(401)
+                ->and($server->request($path, headers: ['Authorization' => 'Bearer ' . $directory])['status'])->toBe(401);
+            expect($server->request($path . '?pageSize=1&pageSize=2', headers: $headers)['status'])->toBe(400);
+            $snapshot = $server->request('/internal/content/v1/snapshots', 'POST', '{}', $headers + ['Content-Type' => 'application/json']);
+            expect($snapshot['status'])->toBe(200);
+            $page = $server->request($path . '?pageSize=1', headers: $headers);
+            expect($page['status'])->toBe(200)
+                ->and(json_decode($page['body'], true))->toBe(['eventIds' => [$first], 'nextCursor' => $first]);
+            $next = $path . '?pageSize=1&afterEventId=' . $first;
+            $page = $server->request($next, headers: $headers);
+            expect($page['status'])->toBe(200)
+                ->and(json_decode($page['body'], true))->toBe(['eventIds' => [$revoked], 'nextCursor' => $revoked]);
+            CIBlockElement::SetPropertyValuesEx($events[$revoked]['event'], $events[$revoked]['blocks']['events'], ['ORGANIZERS' => false]);
+            ContentLock::finish();
+            $page = $server->request($next, headers: $headers);
+            expect($page['status'])->toBe(200)
+                ->and(json_decode($page['body'], true))->toBe(['eventIds' => [$last], 'nextCursor' => null]);
+        } finally {
+            $server->close();
+            Application::getConnection()->queryExecute('DELETE FROM b_eventhub_content_snapshot');
+        }
+    });
+});
+
 it('abandons a snapshot blocked in native SQL without publishing partial delivery rows', function (): void {
     ContentMigrationFixture::run(function (VersionManager $manager): void {
         CModule::CreateModuleObject('eventhub.content')->DoInstall();

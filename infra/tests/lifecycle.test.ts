@@ -34,6 +34,13 @@ describe(
         "GATEWAY_WEBHOOK_URL",
       );
       assert.equal(new URL(target).hostname, "127.0.0.1");
+      if (process.env.EVENTHUB_TEST_SUBNET) {
+        const [network] = JSON.parse(env.docker("network", "inspect", `${env.project}_default`));
+        assert.deepEqual(
+          network.IPAM.Config.map((pool: { Subnet: string }) => pool.Subnet),
+          [process.env.EVENTHUB_TEST_SUBNET],
+        );
+      }
     };
     test("fallback callbacks stay inside the test gateway container", async () => {
       assertIsolatedCallbacks();

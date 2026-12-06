@@ -42,11 +42,9 @@ properties:
         code:
           $ref: OperationDiagnosticCode.yaml
         queuedAt:
-          type: string
-          format: date-time
+          $ref: BookingInstant.yaml
         updatedAt:
-          type: string
-          format: date-time
+          $ref: BookingInstant.yaml
   historyTruncated:
     type: boolean
     description: True if older deliveries were omitted.

@@ -3,6 +3,8 @@ import type { ZodType } from "zod";
 import { createClient } from "../generated/.kubb/client";
 import { cancelBookingOrder } from "../generated/client/cancelBookingOrder";
 import { createBookingOrder } from "../generated/client/createBookingOrder";
+import { createParticipantCsvExport } from "../generated/client/createParticipantCsvExport";
+import { downloadParticipantCsvExport } from "../generated/client/downloadParticipantCsvExport";
 import { getBookingOrder } from "../generated/client/getBookingOrder";
 import { getCatalogEvent } from "../generated/client/getCatalogEvent";
 import { getCatalogEventAvailability } from "../generated/client/getCatalogEventAvailability";
@@ -11,15 +13,23 @@ import { getIdentitySession } from "../generated/client/getIdentitySession";
 import { getLiveness } from "../generated/client/getLiveness";
 import { getOperationDiagnostics } from "../generated/client/getOperationDiagnostics";
 import { getOrderPayment } from "../generated/client/getOrderPayment";
+import { getParticipantCsvExport } from "../generated/client/getParticipantCsvExport";
 import { getReadiness } from "../generated/client/getReadiness";
 import { listCatalogEvents } from "../generated/client/listCatalogEvents";
+import { listEventParticipants } from "../generated/client/listEventParticipants";
+import { listOwnOrders } from "../generated/client/listOwnOrders";
+import { listOwnRegistrations } from "../generated/client/listOwnRegistrations";
+import { listWorkspaceEvents } from "../generated/client/listWorkspaceEvents";
 import { loginAccount } from "../generated/client/loginAccount";
 import { logoutAccount } from "../generated/client/logoutAccount";
+import { previewBookingCancellation } from "../generated/client/previewBookingCancellation";
 import { registerAccount } from "../generated/client/registerAccount";
 import { requestAccountEmailVerification } from "../generated/client/requestAccountEmailVerification";
 import { requestPasswordRecovery } from "../generated/client/requestPasswordRecovery";
 import { resetAccountPassword } from "../generated/client/resetAccountPassword";
+import { retryOriginalOperation } from "../generated/client/retryOriginalOperation";
 import { verifyAccountEmail } from "../generated/client/verifyAccountEmail";
+import { bookingCancellationPreviewTokenSchema } from "../generated/schemas/bookingCancellationPreviewTokenSchema";
 import {
   cancelBookingOrderBodySchema,
   cancelBookingOrderHeadersSchema,
@@ -36,6 +46,20 @@ import {
   createBookingOrderStatus409Schema,
   createBookingOrderStatusDefaultHeadersSchema,
 } from "../generated/schemas/createBookingOrderSchema";
+import {
+  createParticipantCsvExportPathSchema,
+  createParticipantCsvExportHeadersSchema,
+  createParticipantCsvExportBodySchema,
+  createParticipantCsvExportStatus202Schema,
+  createParticipantCsvExportStatus202HeadersSchema,
+  createParticipantCsvExportStatusDefaultHeadersSchema,
+} from "../generated/schemas/createParticipantCsvExportSchema";
+import {
+  downloadParticipantCsvExportPathSchema,
+  downloadParticipantCsvExportStatus200Schema,
+  downloadParticipantCsvExportStatus200HeadersSchema,
+  downloadParticipantCsvExportStatusDefaultHeadersSchema,
+} from "../generated/schemas/downloadParticipantCsvExportSchema";
 import {
   getBookingOrderPathSchema,
   getBookingOrderStatus200HeadersSchema,
@@ -73,6 +97,12 @@ import {
 } from "../generated/schemas/getOperationDiagnosticsSchema";
 import * as orderPayment from "../generated/schemas/getOrderPaymentSchema";
 import {
+  getParticipantCsvExportPathSchema,
+  getParticipantCsvExportStatus200Schema,
+  getParticipantCsvExportStatus200HeadersSchema,
+  getParticipantCsvExportStatusDefaultHeadersSchema,
+} from "../generated/schemas/getParticipantCsvExportSchema";
+import {
   getReadinessStatus200Schema,
   getReadinessStatus200HeadersSchema,
 } from "../generated/schemas/getReadinessSchema";
@@ -82,6 +112,31 @@ import {
   listCatalogEventsStatus200Schema,
   listCatalogEventsStatusDefaultHeadersSchema,
 } from "../generated/schemas/listCatalogEventsSchema";
+import {
+  listEventParticipantsPathSchema,
+  listEventParticipantsQuerySchema,
+  listEventParticipantsStatus200HeadersSchema,
+  listEventParticipantsStatus200Schema,
+  listEventParticipantsStatusDefaultHeadersSchema,
+} from "../generated/schemas/listEventParticipantsSchema";
+import {
+  listOwnOrdersQuerySchema,
+  listOwnOrdersStatus200HeadersSchema,
+  listOwnOrdersStatus200Schema,
+  listOwnOrdersStatusDefaultHeadersSchema,
+} from "../generated/schemas/listOwnOrdersSchema";
+import {
+  listOwnRegistrationsQuerySchema,
+  listOwnRegistrationsStatus200HeadersSchema,
+  listOwnRegistrationsStatus200Schema,
+  listOwnRegistrationsStatusDefaultHeadersSchema,
+} from "../generated/schemas/listOwnRegistrationsSchema";
+import {
+  listWorkspaceEventsQuerySchema,
+  listWorkspaceEventsStatus200HeadersSchema,
+  listWorkspaceEventsStatus200Schema,
+  listWorkspaceEventsStatusDefaultHeadersSchema,
+} from "../generated/schemas/listWorkspaceEventsSchema";
 import {
   loginAccountBodySchema,
   loginAccountHeadersSchema,
@@ -94,34 +149,61 @@ import {
   logoutAccountStatus204HeadersSchema,
   logoutAccountStatusDefaultHeadersSchema,
 } from "../generated/schemas/logoutAccountSchema";
+import {
+  previewBookingCancellationBodySchema,
+  previewBookingCancellationHeadersSchema,
+  previewBookingCancellationPathSchema,
+  previewBookingCancellationStatus200HeadersSchema,
+  previewBookingCancellationStatus200Schema,
+  previewBookingCancellationStatusDefaultHeadersSchema,
+} from "../generated/schemas/previewBookingCancellationSchema";
 import * as registration from "../generated/schemas/registerAccountSchema";
 import * as verificationRequest from "../generated/schemas/requestAccountEmailVerificationSchema";
 import * as recovery from "../generated/schemas/requestPasswordRecoverySchema";
 import * as reset from "../generated/schemas/resetAccountPasswordSchema";
+import {
+  retryOriginalOperationHeadersSchema,
+  retryOriginalOperationPathSchema,
+  retryOriginalOperationStatus202HeadersSchema,
+  retryOriginalOperationStatus202Schema,
+  retryOriginalOperationStatusDefaultHeadersSchema,
+} from "../generated/schemas/retryOriginalOperationSchema";
 import * as verification from "../generated/schemas/verifyAccountEmailSchema";
 import type {
   BookingAcceptance,
   BookingCancellation,
   BookingCancellationInput,
+  BookingCancellationPreview,
   BookingOrder,
   BookingOrderInput,
   CatalogEventPage,
   CsrfContext,
   EmailRequestInput,
   EmailVerificationInput,
+  EventParticipantPage,
   GetCatalogEventAvailabilityResponse,
   GetCatalogEventPath,
   GetCatalogEventQuery,
   GetCatalogEventResponse,
   IdentitySession,
   ListCatalogEventsQuery,
+  ListEventParticipantsPath,
+  ListEventParticipantsQuery,
+  ListOwnOrdersQuery,
+  ListOwnRegistrationsQuery,
+  ListWorkspaceEventsQuery,
   LoginInput,
   OperationDiagnostics,
   OrderPaymentStatus,
+  OwnOrderPage,
+  OwnRegistrationPage,
   PasswordResetInput,
   Readiness,
   RegistrationInput,
+  RetryOriginalOperationResponse,
+  WorkspaceEventPage,
 } from "../generated/types";
+import type { ParticipantCsvExport, CreateParticipantCsvExportBody } from "../generated/types";
 import { ApiClientError } from "./errors";
 import { createValidatedTransport } from "./validated-fetch";
 import type { FetchImplementation, ResponsePolicy, TransportOptions } from "./validated-fetch";
@@ -129,10 +211,26 @@ import type { FetchImplementation, ResponsePolicy, TransportOptions } from "./va
 export type ClientOptions = { baseURL: string; fetch?: FetchImplementation; headers?: HeadersInit };
 export type ServerClientOptions = ClientOptions & { cookieHeader?: string };
 export type CallOptions = { signal?: AbortSignal; headers?: HeadersInit; csrfToken?: string };
-export type BookingCommandOptions = CallOptions & { csrfToken: string; idempotencyKey: string };
+export type IdempotentCommandOptions = CallOptions & { csrfToken: string; idempotencyKey: string };
+export type BookingCommandOptions = IdempotentCommandOptions;
 type IdentityCommandOptions = ReadOptions & { csrfToken: string };
 type ReadOptions = Pick<CallOptions, "signal">;
 export type EventHubClient = {
+  createParticipantCsvExport(
+    eventId: ParticipantCsvExport["eventId"],
+    input: CreateParticipantCsvExportBody,
+    options: BookingCommandOptions,
+  ): Promise<ParticipantCsvExport>;
+  getParticipantCsvExport(
+    eventId: ParticipantCsvExport["eventId"],
+    exportId: ParticipantCsvExport["exportId"],
+    options?: ReadOptions,
+  ): Promise<ParticipantCsvExport>;
+  downloadParticipantCsvExport(
+    eventId: ParticipantCsvExport["eventId"],
+    exportId: ParticipantCsvExport["exportId"],
+    options?: ReadOptions,
+  ): Promise<Blob>;
   listCatalogEvents(
     query: ListCatalogEventsQuery,
     options?: ReadOptions,
@@ -169,14 +267,42 @@ export type EventHubClient = {
     orderId: BookingOrder["orderId"],
     options?: ReadOptions,
   ): Promise<OrderPaymentStatus>;
+  listOwnOrders(query: ListOwnOrdersQuery, options?: ReadOptions): Promise<OwnOrderPage>;
+  listOwnRegistrations(
+    query: ListOwnRegistrationsQuery,
+    options?: ReadOptions,
+  ): Promise<OwnRegistrationPage>;
+  listWorkspaceEvents(
+    query: ListWorkspaceEventsQuery,
+    options?: ReadOptions,
+  ): Promise<WorkspaceEventPage>;
+  listEventParticipants(
+    eventId: ListEventParticipantsPath["eventId"],
+    query: ListEventParticipantsQuery,
+    options?: ReadOptions,
+  ): Promise<EventParticipantPage>;
   getOperationDiagnostics(
     operationId: OperationDiagnostics["operationId"],
     options?: CallOptions,
   ): Promise<OperationDiagnostics>;
+  retryOriginalOperation(
+    operationId: OperationDiagnostics["operationId"],
+    options: IdempotentCommandOptions,
+  ): Promise<RetryOriginalOperationResponse>;
   cancelBookingOrder(
     orderId: BookingOrder["orderId"],
     input: BookingCancellationInput,
     options: BookingCommandOptions,
+  ): Promise<BookingCancellation>;
+  previewBookingCancellation(
+    orderId: BookingOrder["orderId"],
+    input: BookingCancellationInput,
+    options: ReadOptions & { csrfToken: string },
+  ): Promise<BookingCancellationPreview>;
+  confirmBookingCancellation(
+    orderId: BookingOrder["orderId"],
+    input: BookingCancellationInput,
+    options: BookingCommandOptions & { previewToken: BookingCancellationPreview["previewToken"] },
   ): Promise<BookingCancellation>;
 };
 
@@ -246,6 +372,46 @@ function configure(
     credentials === "include"
       ? getOperationDiagnosticsStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
       : getOperationDiagnosticsStatusDefaultHeadersSchema;
+  const workspaceHeaders =
+    credentials === "include"
+      ? listWorkspaceEventsStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
+      : listWorkspaceEventsStatus200HeadersSchema;
+  const workspaceProblemHeaders =
+    credentials === "include"
+      ? listWorkspaceEventsStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
+      : listWorkspaceEventsStatusDefaultHeadersSchema;
+  const participantHeaders =
+    credentials === "include"
+      ? listEventParticipantsStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
+      : listEventParticipantsStatus200HeadersSchema;
+  const participantProblemHeaders =
+    credentials === "include"
+      ? listEventParticipantsStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
+      : listEventParticipantsStatusDefaultHeadersSchema;
+  const ownOrdersHeaders =
+    credentials === "include"
+      ? listOwnOrdersStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
+      : listOwnOrdersStatus200HeadersSchema;
+  const ownOrdersProblemHeaders =
+    credentials === "include"
+      ? listOwnOrdersStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
+      : listOwnOrdersStatusDefaultHeadersSchema;
+  const ownRegistrationsHeaders =
+    credentials === "include"
+      ? listOwnRegistrationsStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
+      : listOwnRegistrationsStatus200HeadersSchema;
+  const ownRegistrationsProblemHeaders =
+    credentials === "include"
+      ? listOwnRegistrationsStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
+      : listOwnRegistrationsStatusDefaultHeadersSchema;
+  const retryHeaders =
+    credentials === "include"
+      ? retryOriginalOperationStatus202HeadersSchema.omit({ "X-Robots-Tag": true })
+      : retryOriginalOperationStatus202HeadersSchema;
+  const retryProblemHeaders =
+    credentials === "include"
+      ? retryOriginalOperationStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
+      : retryOriginalOperationStatusDefaultHeadersSchema;
   const cancellationHeaders =
     credentials === "include"
       ? cancelBookingOrderStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
@@ -254,6 +420,14 @@ function configure(
     credentials === "include"
       ? cancelBookingOrderStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
       : cancelBookingOrderStatusDefaultHeadersSchema;
+  const previewHeaders =
+    credentials === "include"
+      ? previewBookingCancellationStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
+      : previewBookingCancellationStatus200HeadersSchema;
+  const previewProblemHeaders =
+    credentials === "include"
+      ? previewBookingCancellationStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
+      : previewBookingCancellationStatusDefaultHeadersSchema;
   function call(policy: ResponsePolicy, callOptions?: CallOptions) {
     const combined = new Headers(headers);
     checkedHeaders(callOptions?.headers).forEach((value, name) => combined.set(name, value));
@@ -300,7 +474,120 @@ function configure(
       signal: options?.signal,
     };
   }
+  async function submitCancellation(
+    orderId: string,
+    input: BookingCancellationInput,
+    options: BookingCommandOptions,
+    token?: BookingCancellationPreview["previewToken"],
+  ) {
+    const headers = cancelBookingOrderHeadersSchema.safeParse({
+      "Idempotency-Key": options.idempotencyKey,
+      "X-CSRF-Token": options.csrfToken,
+      "Cancellation-Preview": token,
+    });
+    const path = cancelBookingOrderPathSchema.safeParse({ orderId });
+    const body = cancelBookingOrderBodySchema.safeParse(input);
+    if (!headers.success || !path.success || !body.success) throw new ApiClientError("schema");
+    const result = await cancelBookingOrder({
+      ...call(
+        {
+          success: new Map([[200, cancelBookingOrderStatus200Schema]]),
+          headers: cancellationHeaders,
+          problemHeaders: cancellationProblemHeaders,
+        },
+        options,
+      ),
+      headers: headers.data,
+      path: path.data,
+      body: body.data,
+    });
+    if (result.data.orderId.toLowerCase() !== orderId.toLowerCase())
+      throw new ApiClientError("schema");
+    return result.data;
+  }
   return {
+    async createParticipantCsvExport(eventId, input, options) {
+      const path = createParticipantCsvExportPathSchema.safeParse({ eventId });
+      const body = createParticipantCsvExportBodySchema.safeParse(input);
+      const headers = createParticipantCsvExportHeadersSchema.safeParse({
+        "Idempotency-Key": options.idempotencyKey,
+        "X-CSRF-Token": options.csrfToken,
+      });
+      if (!path.success || !body.success || !headers.success) throw new ApiClientError("schema");
+      const result = await createParticipantCsvExport({
+        ...call(
+          {
+            success: new Map([[202, createParticipantCsvExportStatus202Schema]]),
+            headers:
+              credentials === "include"
+                ? createParticipantCsvExportStatus202HeadersSchema.omit({ "X-Robots-Tag": true })
+                : createParticipantCsvExportStatus202HeadersSchema,
+            problemHeaders:
+              credentials === "include"
+                ? createParticipantCsvExportStatusDefaultHeadersSchema.omit({
+                    "X-Robots-Tag": true,
+                  })
+                : createParticipantCsvExportStatusDefaultHeadersSchema,
+          },
+          options,
+        ),
+        path: path.data,
+        body: body.data,
+        headers: headers.data,
+      });
+      if (result.data.eventId !== eventId || result.data.filterStatus !== body.data.status)
+        throw new ApiClientError("schema");
+      return result.data;
+    },
+    async getParticipantCsvExport(eventId, exportId, options) {
+      const path = getParticipantCsvExportPathSchema.safeParse({ eventId, exportId });
+      if (!path.success) throw new ApiClientError("schema");
+      const result = await getParticipantCsvExport({
+        ...call(
+          {
+            success: new Map([[200, getParticipantCsvExportStatus200Schema]]),
+            headers:
+              credentials === "include"
+                ? getParticipantCsvExportStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
+                : getParticipantCsvExportStatus200HeadersSchema,
+            problemHeaders:
+              credentials === "include"
+                ? getParticipantCsvExportStatusDefaultHeadersSchema.omit({ "X-Robots-Tag": true })
+                : getParticipantCsvExportStatusDefaultHeadersSchema,
+          },
+          options,
+        ),
+        path: path.data,
+      });
+      if (result.data.eventId !== eventId || result.data.exportId !== exportId)
+        throw new ApiClientError("schema");
+      return result.data;
+    },
+    async downloadParticipantCsvExport(eventId, exportId, options) {
+      const path = downloadParticipantCsvExportPathSchema.safeParse({ eventId, exportId });
+      if (!path.success) throw new ApiClientError("schema");
+      const result = await downloadParticipantCsvExport({
+        ...call(
+          {
+            success: new Map([[200, downloadParticipantCsvExportStatus200Schema]]),
+            headers:
+              credentials === "include"
+                ? downloadParticipantCsvExportStatus200HeadersSchema.omit({ "X-Robots-Tag": true })
+                : downloadParticipantCsvExportStatus200HeadersSchema,
+            problemHeaders:
+              credentials === "include"
+                ? downloadParticipantCsvExportStatusDefaultHeadersSchema.omit({
+                    "X-Robots-Tag": true,
+                  })
+                : downloadParticipantCsvExportStatusDefaultHeadersSchema,
+            binary: { mediaType: "text/csv" },
+          },
+          options,
+        ),
+        path: path.data,
+      });
+      return result.data;
+    },
     async listCatalogEvents(input, options) {
       const query = listCatalogEventsQuerySchema.safeParse(input);
       if (!query.success) throw new ApiClientError("schema");
@@ -568,6 +855,81 @@ function configure(
       });
       return result.data;
     },
+    async listOwnOrders(input, options) {
+      const query = listOwnOrdersQuerySchema.safeParse(input);
+      if (!query.success) throw new ApiClientError("schema");
+      const result = await listOwnOrders({
+        ...call(
+          {
+            success: new Map([[200, listOwnOrdersStatus200Schema]]),
+            headers: ownOrdersHeaders,
+            problemHeaders: ownOrdersProblemHeaders,
+          },
+          options,
+        ),
+        query: query.data,
+      });
+      return result.data;
+    },
+    async listOwnRegistrations(input, options) {
+      const query = listOwnRegistrationsQuerySchema.safeParse(input);
+      if (!query.success) throw new ApiClientError("schema");
+      const result = await listOwnRegistrations({
+        ...call(
+          {
+            success: new Map([[200, listOwnRegistrationsStatus200Schema]]),
+            headers: ownRegistrationsHeaders,
+            problemHeaders: ownRegistrationsProblemHeaders,
+          },
+          options,
+        ),
+        query: query.data,
+      });
+      if (
+        result.data.items.some(
+          (item) =>
+            (item.eventTimeZone !== undefined) !== (query.data.includeVenueTimeZone === true),
+        )
+      )
+        throw new ApiClientError("schema");
+      return result.data;
+    },
+    async listWorkspaceEvents(input, options) {
+      const query = listWorkspaceEventsQuerySchema.safeParse(input);
+      if (!query.success) throw new ApiClientError("schema");
+      const result = await listWorkspaceEvents({
+        ...call(
+          {
+            success: new Map([[200, listWorkspaceEventsStatus200Schema]]),
+            headers: workspaceHeaders,
+            problemHeaders: workspaceProblemHeaders,
+          },
+          options,
+        ),
+        query: query.data,
+      });
+      return result.data;
+    },
+    async listEventParticipants(eventId, input, options) {
+      const path = listEventParticipantsPathSchema.safeParse({ eventId });
+      const query = listEventParticipantsQuerySchema.safeParse(input);
+      if (!path.success || !query.success) throw new ApiClientError("schema");
+      const result = await listEventParticipants({
+        ...call(
+          {
+            success: new Map([[200, listEventParticipantsStatus200Schema]]),
+            headers: participantHeaders,
+            problemHeaders: participantProblemHeaders,
+          },
+          options,
+        ),
+        path: path.data,
+        query: query.data,
+      });
+      if (result.data.eventId.toLowerCase() !== eventId.toLowerCase())
+        throw new ApiClientError("schema");
+      return result.data;
+    },
     async getOperationDiagnostics(operationId, options) {
       const path = getOperationDiagnosticsPathSchema.safeParse({ operationId });
       if (!path.success) throw new ApiClientError("schema");
@@ -582,6 +944,8 @@ function configure(
         ),
         path: path.data,
       });
+      if (result.data.operationId.toLowerCase() !== operationId.toLowerCase())
+        throw new ApiClientError("schema");
       return result.data;
     },
     async getOrderPayment(orderId, options) {
@@ -606,20 +970,45 @@ function configure(
       if (result.data.orderId !== orderId) throw new ApiClientError("schema");
       return result.data;
     },
-    async cancelBookingOrder(orderId, input, options) {
-      const headers = cancelBookingOrderHeadersSchema.safeParse({
+    async retryOriginalOperation(operationId, options) {
+      const path = retryOriginalOperationPathSchema.safeParse({ operationId });
+      const headers = retryOriginalOperationHeadersSchema.safeParse({
         "Idempotency-Key": options.idempotencyKey,
         "X-CSRF-Token": options.csrfToken,
       });
-      const path = cancelBookingOrderPathSchema.safeParse({ orderId });
-      const body = cancelBookingOrderBodySchema.safeParse(input);
-      if (!headers.success || !path.success || !body.success) throw new ApiClientError("schema");
-      const result = await cancelBookingOrder({
+      if (!path.success || !headers.success) throw new ApiClientError("schema");
+      const result = await retryOriginalOperation({
         ...call(
           {
-            success: new Map([[200, cancelBookingOrderStatus200Schema]]),
-            headers: cancellationHeaders,
-            problemHeaders: cancellationProblemHeaders,
+            success: new Map([[202, retryOriginalOperationStatus202Schema]]),
+            headers: retryHeaders,
+            problemHeaders: retryProblemHeaders,
+          },
+          options,
+        ),
+        headers: headers.data,
+        path: path.data,
+      });
+      if (result.data.operationId.toLowerCase() !== operationId.toLowerCase())
+        throw new ApiClientError("schema");
+      return result.data;
+    },
+    cancelBookingOrder(orderId, input, options) {
+      return submitCancellation(orderId, input, options);
+    },
+    async previewBookingCancellation(orderId, input, options) {
+      const headers = previewBookingCancellationHeadersSchema.safeParse({
+        "X-CSRF-Token": options.csrfToken,
+      });
+      const path = previewBookingCancellationPathSchema.safeParse({ orderId });
+      const body = previewBookingCancellationBodySchema.safeParse(input);
+      if (!headers.success || !path.success || !body.success) throw new ApiClientError("schema");
+      const result = await previewBookingCancellation({
+        ...call(
+          {
+            success: new Map([[200, previewBookingCancellationStatus200Schema]]),
+            headers: previewHeaders,
+            problemHeaders: previewProblemHeaders,
           },
           options,
         ),
@@ -628,6 +1017,11 @@ function configure(
         body: body.data,
       });
       return result.data;
+    },
+    async confirmBookingCancellation(orderId, input, options) {
+      const token = bookingCancellationPreviewTokenSchema.safeParse(options.previewToken);
+      if (!token.success) throw new ApiClientError("schema");
+      return submitCancellation(orderId, input, options, token.data);
     },
   };
 }

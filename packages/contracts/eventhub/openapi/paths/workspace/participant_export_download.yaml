@@ -1,0 +1,60 @@
+get:
+  operationId: downloadParticipantCsvExport
+  summary: Download a private participant CSV export
+  tags: [Workspaces]
+  security:
+    - session: []
+  description: |
+    The API streams a fully published CSV only while it is ready and within
+    the retention period. It never exposes a public storage URL. Ownership,
+    current organizational access and the expiry boundary are checked before
+    the file is returned.
+  parameters:
+    - $ref: ../../components/parameters/CatalogEventId.yaml
+    - name: exportId
+      in: path
+      required: true
+      schema:
+        $ref: ../../components/schemas/BookingId.yaml
+  responses:
+    "200":
+      description: Private UTF-8 CSV download.
+      headers:
+        X-Request-ID:
+          $ref: ../../components/headers/RequestId.yaml
+        Cache-Control:
+          $ref: ../../components/headers/NoStore.yaml
+        X-Robots-Tag:
+          $ref: ../../components/headers/NoIndex.yaml
+        Content-Disposition:
+          schema:
+            type: string
+          description: Attachment filename selected by the API.
+      content:
+        text/csv:
+          schema:
+            type: string
+            format: binary
+    "400":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Invalid event or export ID.
+    "401":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: No current authenticated account.
+    "403":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Current account lacks current organizational access.
+    "404":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: The export is not owned by the current account or does not exist.
+    "409":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: The export is not ready or has failed.
+    "410":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: The export retention period has expired.
+    "503":
+      $ref: ../../components/responses/BookingProblem.yaml
+      description: Current CMS assignment could not be verified.
+    default:
+      $ref: ../../components/responses/BookingProblem.yaml
