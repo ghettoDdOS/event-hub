@@ -34,96 +34,109 @@ async function keyboardActivate(page: Page, name: string) {
   await page.keyboard.press("Enter");
 }
 
-test("exports the filter, not the current page, while the participant list stays usable", async ({
-  page,
-  context,
-  baseURL,
-}, { project }) => {
-  await context.addCookies([
-    { name: "eventhub_session", value: `workspace-csv-navigation-${project.name}`, url: baseURL! },
-  ]);
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  const posts: { body: unknown; key: string | undefined; url: string }[] = [];
-  let state: ParticipantCsvExport = { ...ready, status: "preparing", downloadAvailable: false };
-  await page.route(`${apiOrigin}/api/**`, async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const headers = {
-      "Cache-Control": "no-store",
-      "X-Request-ID": "csv-route",
-      "Access-Control-Expose-Headers": "X-Request-ID",
-    };
-    if (url.pathname === "/api/csrf") {
-      await route.fulfill({ json: { token: "synthetic-csv-csrf" }, headers });
-    } else if (request.method() === "POST") {
-      posts.push({
-        body: request.postDataJSON(),
-        key: request.headers()["idempotency-key"],
-        url: request.url(),
-      });
-      await route.fulfill({ status: 202, json: state, headers });
-    } else if (url.pathname.endsWith("/download")) {
-      await route.fulfill({
-        body: csv,
-        contentType: "text/csv; charset=UTF-8",
-        headers: { ...headers, "Cache-Control": "no-store, private" },
-      });
-    } else {
-      await route.fulfill({ json: state, headers });
-    }
-  });
-  await page.goto(`/en${path}?cursor=participants-next`);
-  const m = en.ParticipantCsvExport;
-  await keyboardActivate(page, m.create);
-  const status = page.getByRole("status", { name: m.label });
-  await expect(status).toHaveText("Preparing");
-  await expect(page.getByRole("button", { name: "Preparing", exact: true })).toBeDisabled();
-  expect(posts).toHaveLength(1);
-  expect(posts[0]!.body).toEqual({ status: null });
-  expect(posts[0]!.url).toBe(`${apiOrigin}/api/events/${eventId}/participants/exports`);
-  expect(posts[0]!.key).toBeTruthy();
+for (const locale of ["ru", "en"] as const) {
+  test(`exports the filter, not the current page, while the participant list stays usable in ${locale}`, async ({
+    page,
+    context,
+    baseURL,
+  }, { project }) => {
+    await context.addCookies([
+      {
+        name: "eventhub_session",
+        value: `workspace-csv-navigation-${locale}-${project.name}`,
+        url: baseURL!,
+      },
+    ]);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const posts: { body: unknown; key: string | undefined; url: string }[] = [];
+    let state: ParticipantCsvExport = { ...ready, status: "preparing", downloadAvailable: false };
+    await page.route(`${apiOrigin}/api/**`, async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const headers = {
+        "Cache-Control": "no-store",
+        "X-Request-ID": "csv-route",
+        "Access-Control-Expose-Headers": "X-Request-ID",
+      };
+      if (url.pathname === "/api/csrf") {
+        await route.fulfill({ json: { token: "synthetic-csv-csrf" }, headers });
+      } else if (request.method() === "POST") {
+        posts.push({
+          body: request.postDataJSON(),
+          key: request.headers()["idempotency-key"],
+          url: request.url(),
+        });
+        await route.fulfill({ status: 202, json: state, headers });
+      } else if (url.pathname.endsWith("/download")) {
+        await route.fulfill({
+          body: csv,
+          contentType: "text/csv; charset=UTF-8",
+          headers: { ...headers, "Cache-Control": "no-store, private" },
+        });
+      } else {
+        await route.fulfill({ json: state, headers });
+      }
+    });
+    await page.goto(`/${locale}${path}?cursor=participants-next`);
+    const messages = locale === "ru" ? ru : en;
+    const m = messages.ParticipantCsvExport;
+    await keyboardActivate(page, m.create);
+    const status = page.getByRole("status", { name: m.label });
+    await expect(status).toHaveText(m.preparing);
+    await expect(page.getByRole("button", { name: m.preparing, exact: true })).toBeDisabled();
+    expect(posts).toHaveLength(1);
+    expect(posts[0]!.body).toEqual({ status: null });
+    expect(posts[0]!.url).toBe(`${apiOrigin}/api/events/${eventId}/participants/exports`);
+    expect(posts[0]!.key).toBeTruthy();
 
-  const firstPage = page.getByRole("link", { name: "First page", exact: true });
-  await expect(firstPage).toHaveCSS("display", "flex");
-  await expect(page.getByRole("link", { name: "Confirmed", exact: true })).toHaveCSS(
-    "display",
-    "flex",
-  );
-  const labelBounds = await firstPage.evaluate((element) => {
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    const label = range.getBoundingClientRect();
-    const link = element.getBoundingClientRect();
-    return { top: label.top - link.top, bottom: link.bottom - label.bottom };
+    const firstPage = page.getByRole("link", { name: messages.Workspace.firstPage, exact: true });
+    await expect(firstPage).toHaveCSS("display", "flex");
+    await expect(
+      page.getByRole("link", {
+        name: messages.Workspace.registrationStatus.confirmed,
+        exact: true,
+      }),
+    ).toHaveCSS("display", "flex");
+    const labelBounds = await firstPage.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const label = range.getBoundingClientRect();
+      const link = element.getBoundingClientRect();
+      return { top: label.top - link.top, bottom: link.bottom - label.bottom };
+    });
+    expect(labelBounds.top).toBeGreaterThanOrEqual(0);
+    expect(labelBounds.bottom).toBeGreaterThanOrEqual(0);
+    await firstPage.click();
+    await expect(
+      page.getByRole("rowheader", { name: "Expired private participant" }),
+    ).toBeVisible();
+    await page
+      .getByRole("link", { name: messages.Workspace.registrationStatus.confirmed, exact: true })
+      .click();
+    await expect(page.getByRole("rowheader", { name: "First private participant" })).toBeVisible();
+    await page.getByRole("link", { name: messages.Workspace.nextPage, exact: true }).click();
+    await expect(page.getByRole("rowheader", { name: "Second private participant" })).toBeVisible();
+    await expect(status).toHaveText(m.preparing);
+    await expect(page.getByRole("group", { name: m.label })).toContainText(m.all);
+    expect(posts).toHaveLength(1);
+    state = ready;
+    await expect(status).toHaveText(m.ready);
+    const downloaded = page.waitForEvent("download");
+    await keyboardActivate(page, m.download);
+    const download = await downloaded;
+    expect(download.suggestedFilename()).toBe("participants.csv");
+    expect(await readFile((await download.path())!)).toEqual(csv);
+    await expect(status).toHaveText(m.saved);
+    await page.screenshot({ path: test.info().outputPath("integrated-csv.png"), fullPage: true });
+    expect(await page.content()).not.toContain("synthetic-csv-csrf");
+    expect(await page.content()).not.toContain("synthetic@example.test");
+    expect(
+      await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    expect(errors).toEqual([]);
   });
-  expect(labelBounds.top).toBeGreaterThanOrEqual(0);
-  expect(labelBounds.bottom).toBeGreaterThanOrEqual(0);
-  await firstPage.click();
-  await expect(page.getByRole("rowheader", { name: "Expired private participant" })).toBeVisible();
-  await page.getByRole("link", { name: "Confirmed", exact: true }).click();
-  await expect(page.getByRole("rowheader", { name: "First private participant" })).toBeVisible();
-  await page.getByRole("link", { name: "Next page", exact: true }).click();
-  await expect(page.getByRole("rowheader", { name: "Second private participant" })).toBeVisible();
-  await expect(status).toHaveText("Preparing");
-  await expect(page.getByRole("group", { name: m.label })).toContainText("All statuses");
-  expect(posts).toHaveLength(1);
-  state = ready;
-  await expect(status).toHaveText("Ready");
-  const downloaded = page.waitForEvent("download");
-  await keyboardActivate(page, m.download);
-  const download = await downloaded;
-  expect(download.suggestedFilename()).toBe("participants.csv");
-  expect(await readFile((await download.path())!)).toEqual(csv);
-  await expect(status).toHaveText("Download started");
-  await page.screenshot({ path: test.info().outputPath("integrated-csv.png"), fullPage: true });
-  expect(await page.content()).not.toContain("synthetic-csv-csrf");
-  expect(await page.content()).not.toContain("synthetic@example.test");
-  expect(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
-  expect(errors).toEqual([]);
-});
+}
 
 for (const locale of ["ru", "en"] as const) {
   test(`explains the limit and regenerates an expired export in ${locale}`, async ({
