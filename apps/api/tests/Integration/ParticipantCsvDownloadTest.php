@@ -13,6 +13,7 @@ use App\Module\Operations\OperationsAudit;
 use App\Tests\Support\ParticipantCsvFixture;
 use App\Tests\Support\ParticipantCsvWorkerFixture;
 use Doctrine\DBAL\Connection;
+use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -37,7 +38,7 @@ beforeEach(function (): void {
         'eventId' => ParticipantCsvFixture::EVENT, 'organizerIds' => $this->assigned, 'checkedAt' => '2035-12-04T12:00:00Z',
     ], JSON_THROW_ON_ERROR), ['http_code' => $this->cmsStatus, 'response_headers' => ['content-type: application/json']]));
     $this->access = new ParticipantCsvExportAccess($this->db, $this->accounts,
-        new CurrentOrganizerAssignments($client, 'https://cms.example.test', str_repeat('a', 32), null, null));
+        new CurrentOrganizerAssignments($client, 'https://cms.example.test', str_repeat('a', 32), null, null, new NullLogger()));
 });
 
 afterEach(function (): void {

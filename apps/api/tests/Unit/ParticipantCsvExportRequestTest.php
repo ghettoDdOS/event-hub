@@ -11,6 +11,7 @@ use App\Module\Identity\AccountPrincipal;
 use App\Module\Identity\Service\AccountAccess;
 use App\Module\Operations\OperationsAudit;
 use Doctrine\DBAL\Connection;
+use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\PasswordHasher\Hasher\NativePasswordHasher;
@@ -44,7 +45,7 @@ it('serializes participant export timestamps as UTC instants without filling abs
         return false;
     });
     $access = new ParticipantCsvExportAccess($db, new AccountAccess($db, new NativePasswordHasher()),
-        new CurrentOrganizerAssignments(new MockHttpClient(), 'https://cms.example.test', str_repeat('r', 32), null, null));
+        new CurrentOrganizerAssignments(new MockHttpClient(), 'https://cms.example.test', str_repeat('r', 32), null, null, new NullLogger()));
     $requests = new ParticipantCsvExportRequest($db, new EventConditionsProvider($db), $access,
         new Outbox($db), new OperationsAudit($db), new MockClock('2026-12-04T10:00:00Z'));
 

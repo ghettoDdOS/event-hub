@@ -23,6 +23,7 @@ use App\Tests\Support\BackgroundProbe;
 use App\Tests\Support\ParticipantCsvFixture;
 use App\Tests\Support\ParticipantCsvWorkerFixture;
 use Doctrine\DBAL\Connection;
+use Psr\Log\NullLogger;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -38,7 +39,7 @@ beforeEach(function (): void {
     $client = new MockHttpClient(fn () => new MockResponse(json_encode([
         'eventId' => ParticipantCsvFixture::EVENT, 'organizerIds' => $this->assigned, 'checkedAt' => '2026-12-04T12:00:00Z',
     ], JSON_THROW_ON_ERROR), ['http_code' => $this->cmsStatus, 'response_headers' => ['content-type: application/json']]));
-    $this->assignments = new CurrentOrganizerAssignments($client, 'https://cms.example.test', str_repeat('a', 32), null, null);
+    $this->assignments = new CurrentOrganizerAssignments($client, 'https://cms.example.test', str_repeat('a', 32), null, null, new NullLogger());
     $this->worker = static function (Connection $db, Delivery $delivery, CurrentOrganizerAssignments $assignments, string $directory): ParticipantCsvExportWorker {
         return new ParticipantCsvExportWorker($db, $delivery,
             new ParticipantCsvExportAccess($db, self::getContainer()->get(AccountAccess::class), $assignments),

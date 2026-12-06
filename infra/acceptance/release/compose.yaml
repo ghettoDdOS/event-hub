@@ -1,0 +1,151 @@
+x-api: &api
+  pull_policy: never
+  env_file: ../../../apps/api/.env.example
+  environment: &api-env
+    APP_ENV: prod
+    APP_DEBUG: "0"
+    APP_RUNTIME_OPTIONS: '{"disable_dotenv":true}'
+    APP_SECRET: ${RELEASE_SECRET:?Set isolated secret}
+    DATABASE_URL: postgresql://rehearsal:${RELEASE_SECRET}@postgres:5432/rehearsal?serverVersion=17&connect_timeout=3
+    MESSENGER_TRANSPORT_DSN: amqp://rehearsal:${RELEASE_SECRET}@rabbitmq:5672/%2f/technical
+    WEB_ORIGIN: https://eventhub.release.test
+    SESSION_COOKIE_DOMAIN: eventhub.release.test
+    SESSION_COOKIE_SECURE: "1"
+    CMS_API_URL: https://127.0.0.1:1
+    GATEWAY_API_URL: http://gateway:8080
+    GATEWAY_PUBLIC_URL: https://payments.release.test
+    GATEWAY_SHOP_ID: pair-release
+    GATEWAY_SECRET: ${RELEASE_SECRET}
+    PAYMENT_NOTIFICATION_URL: https://api.eventhub.release.test/webhooks/gateway
+    PAYMENT_WEBHOOK_SECRET: ${RELEASE_SECRET}
+  stop_grace_period: 45s
+
+x-worker: &worker
+  <<: *api
+  profiles: [orders]
+  stop_signal: SIGTERM
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    pull_policy: never
+    environment:
+      POSTGRES_DB: rehearsal
+      POSTGRES_USER: rehearsal
+      POSTGRES_PASSWORD: ${RELEASE_SECRET}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, rehearsal, -d, rehearsal]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    pull_policy: never
+    environment:
+      RABBITMQ_DEFAULT_USER: rehearsal
+      RABBITMQ_DEFAULT_PASS: ${RELEASE_SECRET}
+    volumes: [broker:/var/lib/rabbitmq]
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_running]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+  api-blue:
+    <<: *api
+    image: ${RELEASE_BLUE_API:?Set blue API image ID}
+  api-green:
+    <<: *api
+    image: ${RELEASE_GREEN_API:?Set green API image ID}
+  relay-blue:
+    <<: *worker
+    image: ${RELEASE_BLUE_API}
+    command: [php, bin/console, "app:background:relay-once", --loop, --no-interaction]
+  relay-green:
+    <<: *worker
+    image: ${RELEASE_GREEN_API}
+    command: [php, bin/console, "app:background:relay-once", --loop, --no-interaction]
+  payments-blue:
+    <<: *worker
+    image: ${RELEASE_BLUE_API}
+    command: [php, bin/console, "app:payments:consume", --no-interaction]
+  payments-green:
+    <<: *worker
+    image: ${RELEASE_GREEN_API}
+    command: [php, bin/console, "app:payments:consume", --no-interaction]
+  seed:
+    <<: *api
+    profiles: [orders]
+    image: ${RELEASE_BLUE_API}
+    environment:
+      <<: *api-env
+      RELEASE_SECRET: ${RELEASE_SECRET}
+    volumes:
+      - ./seed.php:/probe/seed.php:ro
+      - ../../../apps/api/tests/Support:/support:ro
+  gateway:
+    profiles: [orders]
+    image: ${RELEASE_GATEWAY:-eventhub-rehearsal-gateway:local}
+    pull_policy: never
+    environment:
+      STATE_FILE: /data/gateway.json
+      GATEWAY_SHOP_ID: pair-release
+      GATEWAY_SECRET: ${RELEASE_SECRET}
+      GATEWAY_PUBLIC_URL: https://payments.release.test
+      GATEWAY_LATENCY_MAX_MS: "0"
+      GATEWAY_ERROR_RATE: "0"
+      GATEWAY_TIMEOUT_RATE: "0"
+      GATEWAY_WEBHOOK_LATE_RATE: "0"
+    volumes: [gateway:/data]
+    healthcheck:
+      test: [CMD, wget, -q, --spider, "http://127.0.0.1:8080/health"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+  probe:
+    profiles: [orders]
+    image: node:22-alpine
+    pull_policy: never
+    user: "${RELEASE_UID:-1000}:${RELEASE_GID:-1000}"
+    environment:
+      NODE_EXTRA_CA_CERTS: /trust/ca.crt
+      RELEASE_SECRET: ${RELEASE_SECRET}
+    volumes:
+      - ./probe.mjs:/probe/probe.mjs:ro
+      - ${RELEASE_DIR}/control/ca.crt:/trust/ca.crt:ro
+      - ${RELEASE_DIR}/state:/state
+  web-blue:
+    image: ${RELEASE_BLUE_WEB:?Set blue Web image ID}
+    pull_policy: never
+    environment:
+      API_INTERNAL_URL: http://edge:8081
+      NEXT_PUBLIC_API_URL: https://api.eventhub.release.test
+  web-green:
+    image: ${RELEASE_GREEN_WEB:?Set green Web image ID}
+    pull_policy: never
+    environment:
+      API_INTERNAL_URL: http://edge:8082
+      NEXT_PUBLIC_API_URL: https://api.eventhub.release.test
+  edge:
+    image: nginx:1.27-alpine
+    pull_policy: never
+    ports:
+      - target: 8443
+        host_ip: 127.0.0.1
+    volumes:
+      - ./edge.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${RELEASE_DIR:?Set isolated control directory}/control:/control:ro
+    networks:
+      default:
+        aliases: [api.eventhub.release.test]
+      ingress:
+
+networks:
+  default:
+    internal: true
+  ingress:
+
+volumes:
+  database:
+  broker:
+  gateway:

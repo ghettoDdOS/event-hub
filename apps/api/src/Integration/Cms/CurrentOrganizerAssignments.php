@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Integration\Cms;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -20,6 +21,7 @@ final readonly class CurrentOrganizerAssignments
         #[Autowire('%env(CMS_READ_KEY)%')] #[\SensitiveParameter] private string $key,
         #[Autowire('%env(default::CMS_ORGANIZER_DIRECTORY_KEY)%')] #[\SensitiveParameter] private ?string $iamKey,
         #[Autowire('%env(default::CMS_ORGANIZER_DIRECTORY_PREVIOUS_KEY)%')] #[\SensitiveParameter] private ?string $previousIamKey,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -29,9 +31,23 @@ final readonly class CurrentOrganizerAssignments
         if (1 !== preg_match(self::UUID, $eventId)) {
             return null;
         }
-        $assignment = $this->fetch('/events/'.$eventId.'/organizers', true);
+        $cmsRequestId = bin2hex(random_bytes(16));
+        $assignment = $this->fetch('/events/'.$eventId.'/organizers', true, $cmsRequestId);
+        $assigned = false === $assignment ? false : self::matches($assignment, $eventId, $organizerId);
+        try {
+            $this->logger->notice('cms_assignment_checked', [
+                'cmsRequestId' => $cmsRequestId,
+                'code' => match ($assigned) {
+                    true => 'assigned',
+                    false => 'not_assigned',
+                    null => 'unavailable',
+                },
+            ]);
+        } catch (\Throwable) {
+            // A journal failure must not change the authorization result.
+        }
 
-        return false === $assignment ? false : self::matches($assignment, $eventId, $organizerId);
+        return $assigned;
     }
 
     /** @return array{eventIds: list<string>, nextCursor: ?string}|null */
@@ -61,7 +77,7 @@ final readonly class CurrentOrganizerAssignments
         return ['eventIds' => $ids, 'nextCursor' => null === $page->nextCursor ? null : $previous];
     }
 
-    private function fetch(string $path, bool $missingAllowed = false): \stdClass|false|null
+    private function fetch(string $path, bool $missingAllowed = false, ?string $cmsRequestId = null): \stdClass|false|null
     {
         if (false === filter_var($this->origin, \FILTER_VALIDATE_URL)
             || 1 !== preg_match('~\Ahttps://[^/\s@?#]+/?\z~', $this->origin)
@@ -71,9 +87,14 @@ final readonly class CurrentOrganizerAssignments
             return null;
         }
 
+        $headers = ['Accept' => 'application/json', 'Authorization' => 'Bearer '.$this->key];
+        if (null !== $cmsRequestId) {
+            $headers['X-Request-ID'] = $cmsRequestId;
+        }
+
         try {
             $response = $this->client->request('GET', rtrim($this->origin, '/').'/internal/content/v1'.$path, [
-                'headers' => ['Accept' => 'application/json', 'Authorization' => 'Bearer '.$this->key],
+                'headers' => $headers,
                 'buffer' => false, 'max_redirects' => 0, 'timeout' => self::DEADLINE, 'max_duration' => self::DEADLINE,
             ]);
             try {

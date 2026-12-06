@@ -9,16 +9,19 @@ final class ServiceApi
     /** @param array<string, mixed> $server
      *  @param array{current: string, previous: string, directory: string} $settings
      *  @param callable(string, array<string, mixed>): (array<string, mixed>|string) $dispatch
+     *  @param (callable(array{requestId: string, status: int}): void)|null $recordAssignment
      *  @return array{status: int, headers: array<string, string>, body: string}
      */
-    public static function handle(array $server, string $body, array $settings, callable $dispatch): array
+    public static function handle(array $server, string $body, array $settings, callable $dispatch, ?callable $recordAssignment = null): array
     {
         $requestId = $server['HTTP_X_REQUEST_ID'] ?? '';
+        $correlatable = is_string($requestId) && preg_match('/\A[0-9a-f]{32}\z/', $requestId) === 1;
         if (!is_string($requestId) || !preg_match('/^[A-Za-z0-9._-]{1,128}$/D', $requestId)) {
             $requestId = bin2hex(random_bytes(16));
         }
         $headers = ['Cache-Control' => 'no-store', 'X-Request-ID' => $requestId, 'Content-Type' => 'application/json; charset=utf-8'];
         $status = 200;
+        $operation = null;
         $started = hrtime(true);
         try {
             $authorization = $server['HTTP_AUTHORIZATION'] ?? '';
@@ -57,6 +60,14 @@ final class ServiceApi
                 'title' => 'CMS content request could not be completed',
                 'status' => $status, 'code' => $code, 'requestId' => $requestId,
             ], JSON_THROW_ON_ERROR);
+        }
+
+        if ($operation === 'assignments' && $correlatable && $recordAssignment !== null) {
+            try {
+                $recordAssignment(['requestId' => $requestId, 'status' => $status]);
+            } catch (\Throwable) {
+                // A journal failure must not change the service response.
+            }
         }
 
         return ['status' => $status, 'headers' => $headers, 'body' => $body];

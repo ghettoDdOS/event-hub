@@ -28,6 +28,10 @@ final readonly class RedactionProcessor
         if (is_int($record->context['status'] ?? null)) {
             $context['status'] = $record->context['status'];
         }
+        $cmsRequestId = $record->context['cmsRequestId'] ?? null;
+        if ('cms_assignment_checked' === $record->message && is_string($cmsRequestId) && 1 === preg_match('/\A[0-9a-f]{32}\z/', $cmsRequestId)) {
+            $context['cmsRequestId'] = $cmsRequestId;
+        }
         foreach (['orderId', 'operationId', 'intentId'] as $key) {
             $value = $record->context[$key] ?? null;
             if (is_string($value) && 1 === preg_match('/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/', $value)) {
@@ -37,7 +41,7 @@ final readonly class RedactionProcessor
         if ($request = $this->requests->getMainRequest()) {
             $context['requestId'] = $request->attributes->getString('requestId');
         }
-        $message = in_array($record->message, ['api_request_failed', 'technical_probe_handled', 'booking_accepted', 'background_delivery_error'], true)
+        $message = in_array($record->message, ['api_request_failed', 'technical_probe_handled', 'booking_accepted', 'background_delivery_error', 'cms_assignment_checked'], true)
             ? $record->message
             : 'application_event';
 
