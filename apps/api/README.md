@@ -657,6 +657,11 @@ bash apps/api/bin/runtime.sh composer tooling:negative
 
 Команды Composer: `test`, `test:unit`, `test:integration`, `test:http`, `analyse`,
 `format`, `format:check`, `tooling:negative`, `cache:prod`, `check`.
+Для `bun run --cwd apps/api test:isolated` при исчерпанном Docker network pool
+предусмотрены три opt-in настройки: `EVENTHUB_TEST_SUBNET` для временных
+dependencies, `API_TEST_PRODUCT_SUBNET` и `API_TEST_EDGE_SUBNET` для временного
+API project. Задаются только вместе, после проверки свободных диапазонов;
+подробности изоляции и cleanup: [тестовая оснастка](../../docs/dependencies.md).
 `test` и `test:http` сначала пересобирают production cache: prod route collection
 не должна проверяться по старому кешу после изменения исходников.
 `analyse` требует предварительно прогретый dev container XML.

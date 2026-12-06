@@ -629,3 +629,147 @@ Request ID первого replay старой версии не сохранён
 цепочку точного текста 3.2. Назначение восстановлено, свой runtime
 и persistent volumes сохранены, Docker-окно освобождено, runner завершены.
 Другие worktrees, master, push, merge и archive не затронуты.
+
+## Повторное Ревью И Gates Перед Публикацией, 6 Декабря 2026
+
+Проверялся объединённый кандидат `096dd5e` с незакоммиченными исправлениями
+в `.cache/csv-local-integration/repo`, ветка
+`integration/csv-workspaces-20261206`. Реальный GitHub `master`
+`507261b44b7913845792c09b3b9071e6a8a7199f` получен через fetch и является
+предком кандидата. Origin исправлен только в этой самостоятельной копии.
+Hooks установлены только в её собственный `.git`, не в исходный worktree.
+
+Три независимых read-only reviewer проверили исправления и не нашли новых
+P1/P2. Устранены замечания:
+
+- Acceptance verifier разбирает весь независимый эталон через
+  `csv-parse/sync`, принимает quoted header стандартного PHP writer,
+  сохраняет полное сравнение байтов и не раскрывает ячейки в ошибке parser.
+  Пакет `csv-parse@6.1.0` добавлен только в devDependencies API;
+  lockfile обновлён Bun без lifecycle scripts.
+- Browser probe больше не отключает TLS verification и входит через
+  поддерживаемый login flow: sign-in, home, participants. Runbook описывает
+  disposable NSS HOME и явно отделяет прежнюю реальную приёмку приватным
+  helper от ещё не выполненного полного повторного tracked probe.
+- Проверка terminal delivery при polling использует уникальный outbox
+  `intent_key`, сохраняя ограничения типа сообщения, consumer и stage.
+- CSV access denial скрывает весь защищённый блок участников, включая
+  таблицу, capacity, фильтры и pager. Page-local client boundary получает
+  серверные слоты; feature передаёт отказ callback, без зависимости от страницы.
+- CMS PHPStan получает явный memory budget 512M вместо падения child process
+  при 128M. Правила анализа и suppressions не ослаблены.
+
+Команды выполнялись через приватный `publish-check.mjs`, который не входит
+в Git и сохраняет stdout/stderr в приватных `runtime/publish-<stage>.log`.
+Все PHP-команды выполнялись только в своих Docker runtime. Обычные проверки
+использовали API tools image `eventhub-csvfull-20261206c-php-tools:diagnostics`,
+без сети API; CMS lint использовал только свой ранее согласованный runtime.
+
+Фактически подтверждено:
+
+- Quoted-header regression: RED, 1 failed / 17 passed; после parser fix
+  **18 passed**. Полный JS unit suite: **26 файлов, 254 passed**.
+- Outbox lookup regression: RED, 1 failed / 3 passed; после fix **4 passed**.
+  Полный API unit в штатном check:push: **74 passed**, CMS unit: **28 passed**.
+- `bun run --cwd apps/web build`: PASS.
+  CSV fixture E2E: **22 passed**, включая create/poll/download 403 в RU/EN
+  desktop/mobile и удаление защищённых строк из текущего main.
+- Полный Web fixture E2E: **94 passed**, без retries/skips:
+  `env WEB_ORIGIN=https://eventhub.example.test bun run --cwd apps/web test:e2e`,
+  отдельные loopback-порты 44961/44962, public/internal API 44962.
+  Это не повтор реальной Symfony/CMS HTTPS-приёмки.
+- Browser/Storybook в штатном check:push: **20 файлов, 70 passed**.
+- Полный `bun run fmt:check`, format-check API/CMS, oxlint, PHPStan API/CMS,
+  scoped typecheck и tooling typecheck, `lint:contracts`, `generate:check`
+  (221 generated file fresh): PASS.
+- Product helper typecheck:
+  `bun x tsc --project apps/api/tests/Product/tsconfig.json --noEmit`: PASS.
+- `bun run test:product:config` и `bun run test:product:preflight`: PASS
+  в чистом env примеров, без подключения CMS volumes.
+- `openspec validate add-eventhub-participant-csv-export --strict` и
+  `git diff --check`: PASS. Apply остаётся `all_done`, **7/7**.
+
+Неуспешные попытки не скрыты: первый root unit остановился на sandbox
+`uv_interface_addresses`; повтор вне sandbox прошёл. Первая полная E2E
+дала 92/94 из-за metadata origin тестового env. После исправления env
+обнаружена гонка assertion единственного alert с промежуточным render:
+ожидание списка alert заменено на retryable `toHaveText([message])`,
+после чего 94/94. Первые config/preflight использовали загрязнённый runtime
+env; чистый env примеров прошёл без изменений product validation.
+
+**Публикация заблокирована, обязательный pre-push НЕ зелёный.**
+Штатный `bun run check:push --stdin origin` прошёл этапы до integration,
+но integration завершился: 7 failed files / 10 passed,
+2 failed / 115 passed / 30 skipped. Docker не смог создать собственные
+тестовые сети: `all predefined address pools have been fully subnetted`.
+Чужие сети не удалялись, daemon network configuration не менялась.
+Результат не считается успешным gate. Проверка выбирала scope из
+коммитов до `096dd5e`, поэтому после будущего коммита с новым lockfile
+нужен свежий штатный pre-push по окончательному диапазону.
+
+Отдельный полный API `test:isolated` не запущен: он удаляет свои временные
+тома при cleanup, а отдельного разрешения на это действие пока нет.
+Его отказ в согласовании не обойдён другим запуском.
+Нужны согласованная Docker-подсеть для тестов и решение о cleanup только
+новых временных ресурсов. Сохранённый product/CMS runtime не менялся.
+
+Новых commit/push/PR/merge не выполнялось. Исходный checkout и его private
+untracked evidence не импортировались автоматически. Change не архивирован,
+ручная приёмка кабинетов 3.2 не закрыта. GitHub protection API возвращает 403
+из-за доступности функции на тарифе; это не подтверждение зелёных gates.
+
+### Изолированные Подсети И Повтор API
+
+После предыдущего отказа пользователь отдельно разрешил test-only настройку
+свободных подсетей и cleanup только новых временных томов соответствующих
+изолированных прогонов. Это не разрешение удалять старые сети или тома,
+менять Docker daemon, сохранённый product/CMS runtime либо системные маршруты.
+
+Добавлены opt-in Compose overlays в `packages/test-support`: переменная
+`EVENTHUB_TEST_SUBNET` для dependency integration; API `test:isolated` требует
+вместе с ней `API_TEST_PRODUCT_SUBNET` и `API_TEST_EDGE_SUBNET`.
+Обычная конфигурация без переменных не меняется. Dependency runner
+отклоняет opt-in для операторского project; helper, `recreate`, тестовые
+Make lifecycle и chaos используют тот же override. Проверки полного набора
+API-переменных выполняются до создания временного каталога.
+
+Три диапазона `10.253.240.0/24`, `10.253.241.0/24` и `10.253.242.0/24`
+проверены непосредственно перед запуском: пересечений с Docker-сетями
+и IPv4-маршрутами хоста не найдено. Это параметры конкретной машины,
+не новые defaults проекта.
+
+Фактически подтверждено:
+
+- Новые Compose/guard tests: RED 4 failed; затем GREEN 8 passed вместе
+  с проверками неизменённой base configuration.
+- Ранняя валидация API: RED 3 failed / 4 passed; затем GREEN 7 passed,
+  с base configuration **11 passed**. Sentinel `mktemp` подтверждает
+  отказ до аллокации ресурсов при отсутствии любой из трёх переменных.
+- Повтор полного JS unit suite: **26 файлов, 254 passed**.
+- Полный API `test:isolated`: **377 passed, 3702 assertions, 6 skipped**.
+  Шесть пропусков относятся к существующим payment-gateway сценариям,
+  которым нужен отдельный opt-in `API_TEST_PAYMENT_GATEWAY`; это не CSV.
+  Пройдены rollback обеих базовых миграций, migrate latest, Composer/platform
+  checks, dev/prod cache, PHPStan, format-check, tooling negative и проверка
+  рабочих envelope после перезапуска собственного RabbitMQ.
+- Приватные snapshots IDs всех контейнеров, сетей и томов до/после API
+  совпали: существовавшие ресурсы сохранены, новые временные убраны.
+- `fmt:check`, lint затронутой оснастки, tooling/test-support typecheck,
+  `bash -n` обоих runner и `git diff --check`: PASS.
+
+Первый полный opt-in integration дал **17 passed files / 1 failed,
+153 passed tests / 1 failed**. Проблема исчерпанного network pool устранена,
+но production fixture обнаружила прежний дефект изоляции `MAILPIT_UI_PORT`:
+regex `MAIL_` не покрывал `MAILPIT_`, и дочерний Compose унаследовал
+занятый порт сохранённого стенда. Независимый reviewer подтвердил P2.
+Посторонние ресурсы не останавливались и не освобождались.
+
+Детерминированная регрессия удерживает собственный случайный loopback-порт,
+подставляет его как внешний `MAILPIT_UI_PORT` и восстанавливает env в `finally`.
+RED: 1 failed на bind этого собственного listener. Минимальный fix добавляет
+`MAILPIT_` только в очистку test child env. GREEN: **1 passed**.
+Полный opt-in integration после fix: **18 файлов, 154 passed**, без skips
+и retries. Пройдены `recreate`, `make reset/up`, chaos, production fixture
+и teardown после удаления временных env/config. Независимый reviewer
+закрыл P2 в коде; новых P1/P2 в оснастке не найдено.
+Публикация и merge по-прежнему требуют зелёных итоговых pre-push/GitHub gates.
