@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
+import { parse } from "csv-parse/sync";
+
 export function verifyCsvBytes(actual: Uint8Array, expected: Uint8Array) {
   const bytes = Buffer.from(actual);
   const reference = Buffer.from(expected);
@@ -8,8 +10,16 @@ export function verifyCsvBytes(actual: Uint8Array, expected: Uint8Array) {
     reference.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf])),
     "Reference lacks BOM",
   );
+  let records: unknown;
+  try {
+    records = parse(reference, { bom: true, record_delimiter: "\r\n" });
+  } catch {
+    throw new Error("Reference CSV is invalid");
+  }
   assert.ok(
-    reference.subarray(3).toString("utf8").startsWith("e-mail,имя,дата записи,статус записи\r\n"),
+    Array.isArray(records) &&
+      JSON.stringify(records[0]) ===
+        JSON.stringify(["e-mail", "имя", "дата записи", "статус записи"]),
     "Reference header is invalid",
   );
   assert.ok(bytes.equals(reference), "CSV bytes differ from the independent reference");

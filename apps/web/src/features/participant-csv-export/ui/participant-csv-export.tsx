@@ -14,6 +14,7 @@ type Props = {
   status: ExportState["filterStatus"];
   messages: typeof en.ParticipantCsvExport;
   client?: EventHubClient;
+  onAccessDenied?: () => void;
 };
 
 function accessDenied(error: unknown) {
@@ -38,7 +39,7 @@ export function ParticipantCsvExport(props: Props) {
   return <ExportControl key={props.eventId} {...props} />;
 }
 
-function ExportControl({ eventId, status, messages, client }: Props) {
+function ExportControl({ eventId, status, messages, client, onAccessDenied }: Props) {
   const api = useMemo(() => client ?? createWebBrowserApi(), [client]);
   const id = useId();
   const active = useRef<AbortController | null>(null);
@@ -151,6 +152,9 @@ function ExportControl({ eventId, status, messages, client }: Props) {
           ? "access"
           : "unavailable"
       : null);
+  useEffect(() => {
+    if (failure === "access") onAccessDenied?.();
+  }, [failure, onAccessDenied]);
   const captured = job?.filterStatus ?? intent?.status;
   const scope =
     job || intent

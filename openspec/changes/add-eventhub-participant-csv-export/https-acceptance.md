@@ -2,24 +2,29 @@
 
 ## Статус
 
-Подготовлено 6 декабря 2026 года. Это сценарий будущей проверки, не отчёт
-об успешном прогоне. Задачи 3.1 и 3.2 остаются открытыми.
-Docker запускается только после отдельного сигнала координатора и появления
-фактически интегрированного checkout. Изолированная копия и fixture E2E
-не заменяют этот checkout или реальную CMS.
+Сценарий подготовлен 6 декабря 2026 года; фактические результаты отдельного
+прогона объединённого кандидата записаны в итоговом разделе `verification.md`.
+В этом кандидате задачи 3.1 и 3.2 закрыты на основании перечисленных там
+проверок и ограничений, а не наличия данного сценария.
+Доработанный tracked probe ниже ещё не проходил полный повтор на реальном
+стенде: прежняя приёмка использовала приватный helper. Unit и fixture E2E
+не заменяют реальную CMS. Каждый новый запуск Docker и изменение тестовых
+данных требуют согласованного окна и собственного runtime.
 
 ## Проверенные Границы
 
 Агент кабинетов подтвердил маршрут
 `/{locale}/workspace/events/{eventId}/participants` и необязательный `status`.
 CSV монтируется только в ready-ветке списка и получает `eventId` и проверенный
-`status`, но не cursor. Незакоммиченные экраны кабинетов не переносятся.
+`status`, но не cursor. Объединённый кандидат содержит зависимость кабинетов;
+при потере доступа в CSV UI скрывает также таблицу, фильтры и capacity.
 
 `apps/web/tests/e2e/workspace.spec.ts` использует fixture API.
 `apps/api/bin/test-product-https.sh` также не является готовым runner для 3.2:
 он не запускает CMS, применяет `seed-https-booking.php` и проверяет отдельный
 транспортный сценарий. Его успешный результат нельзя переименовать в CSV
-Web/API/CMS acceptance. Специального HTTPS-harness кабинетов пока нет.
+Web/API/CMS acceptance. Приёмка кабинетов остаётся отдельной задачей и этим
+CSV-прогоном не закрывается.
 
 ## Собственный Runtime
 
@@ -96,7 +101,7 @@ Web/API/CMS acceptance. Специального HTTPS-harness кабинето�
 
 ## Автоматизируемые Проверки
 
-Будущий browser probe должен работать без `page.route`, mock assignments,
+Browser probe должен работать без `page.route`, mock assignments,
 поддельного CSRF и подложенного download. Разделить его на фазы
 `create/download` и `after-revoke`, сохраняя один приватный browser state.
 Между фазами выполнить настоящий CMS save, а не задержку фиксированной длины.
@@ -120,8 +125,9 @@ Browser probe реализован в `apps/api/tests/Product/browser-participan
 копия полученной выгрузки) и `pii-markers.json` (массив непустых тестовых имён
 и адресов, отсутствие которых проверяется в отказном SSR). Побайтовое
 сравнение проверяет весь эталон, включая BOM, даты и многострочные ячейки;
-probe не выдаёт split по строкам за CSV parser. Эталон перед запуском
-следует независимо разобрать стандартным parser в собственном PHP runtime.
+probe разбирает весь эталон через `csv-parse/sync`, включая quoted header,
+и проверяет четыре колонки до побайтового сравнения. Эталон перед запуском
+следует независимо проверить в собственном runtime.
 
 Задать private env `CSV_ACCEPTANCE_DIRECTORY`, `CSV_ACCEPTANCE_WEB_ORIGIN`,
 `CSV_ACCEPTANCE_API_ORIGIN`, `CSV_ACCEPTANCE_EVENT_ID`,
@@ -130,9 +136,28 @@ probe не выдаёт split по строкам за CSV parser. Эталон 
 `CSV_ACCEPTANCE_STATUS=held|confirmed|cancelled|expired` фиксируют один прогон;
 пустой status означает все записи. Origin должен соответствовать настоящему
 HTTPS edge. Node/browser запускается в согласованной сети с этим DNS;
-изменение системного hosts не требуется. Как и соседние HTTPS probes,
-браузер принимает частный TLS через isolated `ignoreHTTPSErrors`; это
-не заменяет проверку CA в API/CMS/worker.
+изменение системного hosts не требуется. Probe использует
+`ignoreHTTPSErrors: false`: недоверенный сертификат должен прервать навигацию
+до ввода credentials. Не отключать проверку сертификатов аргументами Chromium.
+
+Для частного CA подготовить disposable browser HOME, не системное доверие.
+У используемого Chromium в проверенном browser image NSS находится в
+`$HOME/.local/share/pki/nssdb`; при смене image проверить фактический путь.
+Нужны `certutil`, публичный сертификат CA (не private key) и доверие Node:
+
+```sh
+# HOME указывает на новый приватный временный каталог для этого прогона.
+mkdir -p "$HOME/.local/share/pki/nssdb"
+certutil -N -d "sql:$HOME/.local/share/pki/nssdb" --empty-password
+certutil -A -d "sql:$HOME/.local/share/pki/nssdb" \
+  -n "EventHub isolated CSV CA" -t "C,," -i "$TLS_CA_FILE"
+export NODE_EXTRA_CA_CERTS="$TLS_CA_FILE"
+```
+
+Это доверие браузера не заменяет проверку CA в API/CMS/worker.
+Probe входит через `/{locale}/sign-in`, ждёт домашнюю страницу и только затем
+открывает список участников. Workspace URL не передаётся как `next`:
+текущий login разрешает в нём только поддерживаемые booking-маршруты.
 
 ```sh
 node --experimental-strip-types apps/api/tests/Product/browser-participant-csv.mts create
@@ -170,7 +195,7 @@ actor/event/filter. Дополнительная выдача по отказн�
 Прохождение unit-тестов этого verifier не является проверкой SQL,
 подключения к реальной БД, работы worker или сохранения настоящего аудита.
 
-## Будущий Отчёт
+## Отчёт Повторного Прогона
 
 Зафиксировать точные команды, commit/tree, собственные project names,
 время CMS save и последующего отказа, exit codes, HTTP statuses,

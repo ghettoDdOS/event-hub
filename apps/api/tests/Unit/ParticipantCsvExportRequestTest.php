@@ -37,7 +37,12 @@ it('serializes participant export timestamps as UTC instants without filling abs
         'ready_at' => $readyAt, 'expires_at' => $expiresAt,
         'artifact_key' => null === $readyAt ? null : 'fixture.csv',
     ]);
-    $db->method('fetchOne')->willReturn(false);
+    $db->method('fetchOne')->willReturnCallback(static function (string $sql, array $parameters) use ($exportId): false {
+        expect($sql)->toContain('o.intent_key = ?')
+            ->and($parameters)->toBe(['participant-csv-export:'.$exportId]);
+
+        return false;
+    });
     $access = new ParticipantCsvExportAccess($db, new AccountAccess($db, new NativePasswordHasher()),
         new CurrentOrganizerAssignments(new MockHttpClient(), 'https://cms.example.test', str_repeat('r', 32), null, null));
     $requests = new ParticipantCsvExportRequest($db, new EventConditionsProvider($db), $access,

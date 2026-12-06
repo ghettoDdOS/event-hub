@@ -144,9 +144,9 @@ final readonly class ParticipantCsvExportRequest
         $status = $row['status'];
         if ('preparing' === $status && false !== $this->db->fetchOne(<<<'SQL'
             SELECT 1 FROM public.background_delivery d JOIN public.background_outbox o ON o.id = d.intent_id
-            WHERE o.reference_id = ? AND o.message_type = 'participant.csv_export' AND d.consumer = 'jobs'
+            WHERE o.intent_key = ? AND o.message_type = 'participant.csv_export' AND d.consumer = 'jobs'
                 AND d.stage IN ('failed', 'failure_reported')
-            SQL, [$row['id']])) {
+            SQL, ['participant-csv-export:'.$row['id']])) {
             $status = 'failed';
         }
         $expiresAt = self::instant($row['expires_at'] ?? null);

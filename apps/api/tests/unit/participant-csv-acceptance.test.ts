@@ -18,6 +18,13 @@ test("CSV evidence compares the complete independent reference, including multil
   });
 });
 
+test("CSV evidence accepts the quoted header emitted by the PHP writer", () => {
+  const reference = Buffer.from(
+    '\uFEFFe-mail,имя,"дата записи","статус записи"\r\nperson@example.test,"Имя,\r\nс переносом",,Бронь\r\n',
+  );
+  expect(verifyCsvBytes(reference, reference)).toMatchObject({ bytes: reference.length });
+});
+
 test.each([
   expected.subarray(3),
   Buffer.from(expected.toString().replace("Бронь", "Истекла")),

@@ -10,5 +10,8 @@
     "test:integration": "bash bin/runtime.sh composer test:integration",
     "test:isolated": "bash bin/test-isolated.sh",
     "test:unit": "bash bin/runtime.sh composer test:unit"
+  },
+  "devDependencies": {
+    "csv-parse": "6.1.0"
   }
 }

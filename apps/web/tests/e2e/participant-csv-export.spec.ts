@@ -243,3 +243,71 @@ test("does not offer an export without an authorized valid list read", async ({ 
     await expect(page.getByRole("table")).toHaveCount(0);
   }
 });
+
+for (const locale of ["ru", "en"] as const) {
+  for (const action of ["create", "poll", "download"] as const) {
+    test(`clears participant data after CSV ${action} access is denied in ${locale}`, async ({
+      page,
+      context,
+      baseURL,
+    }, { project }) => {
+      await context.addCookies([
+        {
+          name: "eventhub_session",
+          value: `workspace-csv-denied-${locale}-${action}-${project.name}`,
+          url: baseURL!,
+        },
+      ]);
+      const messages = locale === "ru" ? ru : en;
+      const m = messages.ParticipantCsvExport;
+      await page.route(`${apiOrigin}/api/**`, async (route) => {
+        const request = route.request();
+        const headers = {
+          "Cache-Control": "no-store",
+          "X-Request-ID": "csv-denied",
+          "Access-Control-Expose-Headers": "X-Request-ID",
+        };
+        if (request.url().endsWith("/csrf")) {
+          await route.fulfill({ json: { token: "synthetic-csv-csrf" }, headers });
+        } else if (request.method() === "POST" && action !== "create") {
+          await route.fulfill({
+            status: 202,
+            json:
+              action === "poll"
+                ? { ...ready, status: "preparing", downloadAvailable: false }
+                : ready,
+            headers,
+          });
+        } else {
+          await route.fulfill({
+            status: 403,
+            contentType: "application/problem+json",
+            json: {
+              type: "about:blank",
+              title: "Forbidden",
+              status: 403,
+              code: "ORGANIZATIONAL_ACCESS_REQUIRED",
+              requestId: "csv-denied",
+            },
+            headers,
+          });
+        }
+      });
+      await page.goto(`/${locale}${path}`);
+      await expect(
+        page.getByRole("rowheader", { name: "Expired private participant" }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: m.create, exact: true }).click();
+      if (action === "download") {
+        await page.getByRole("button", { name: m.download, exact: true }).click();
+      }
+      const main = page.getByRole("main");
+      await expect(main.getByRole("alert")).toHaveText([m.access]);
+      await expect(main.getByRole("table")).toHaveCount(0);
+      await expect(main.getByRole("group", { name: m.label })).toHaveCount(0);
+      await expect(main).not.toContainText("Expired private participant");
+      await expect(main).not.toContainText("Expired.private.participant@example.test");
+      await expect(main).not.toContainText(messages.Workspace.overCapacity);
+    });
+  }
+}

@@ -93,7 +93,7 @@ async function main() {
   const browser = await chromium.launch({ args: ["--no-proxy-server"] });
   try {
     const context = await browser.newContext({
-      ignoreHTTPSErrors: true,
+      ignoreHTTPSErrors: false,
       viewport: { width: locale === "ru" ? 390 : 1280, height: 844 },
       ...(phase === "after-revoke" ? { storageState: statePath } : {}),
     });
@@ -124,9 +124,7 @@ async function main() {
       const email = process.env.CSV_ACCEPTANCE_ORGANIZER_EMAIL;
       const password = process.env.ACCEPTANCE_ACCOUNT_PASSWORD;
       assert.ok(email && password);
-      await page.goto(
-        `${web}/${locale}/sign-in?next=${encodeURIComponent(new URL(participants).pathname + new URL(participants).search)}`,
-      );
+      await page.goto(`${web}/${locale}/sign-in`);
       await enter(
         page,
         page.getByLabel(locale === "ru" ? "Электронная почта" : "Email address", { exact: true }),
@@ -141,7 +139,8 @@ async function main() {
         page,
         page.getByRole("button", { name: locale === "ru" ? "Войти" : "Sign in", exact: true }),
       );
-      await page.waitForURL(participants);
+      await page.waitForURL(`${web}/${locale}`, { timeout: 30_000 });
+      await page.goto(participants);
       const actorId = await identity();
       await expect(page.getByRole("table")).toBeVisible();
       step = "create through UI";

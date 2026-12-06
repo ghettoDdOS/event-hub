@@ -13,7 +13,6 @@ import { hasLocale } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
-import { ParticipantCsvExport } from "@/features/participant-csv-export";
 import { readPrivate } from "@/shared/api/private-read";
 import { routing } from "@/shared/i18n";
 import {
@@ -24,6 +23,8 @@ import {
   type WorkspaceSearch,
 } from "@/shared/ui/workspace";
 import { WorkspaceLink } from "@/shared/ui/workspace-link";
+
+import { ParticipantList } from "./ui/participant-list";
 
 export async function WorkspaceParticipantsPage({
   params,
@@ -58,33 +59,40 @@ export async function WorkspaceParticipantsPage({
       {result.kind !== "ready" ? (
         <WorkspaceReadError kind={result.kind} locale={locale} resetHref={path} />
       ) : (
-        <>
-          <p className="text-sm text-muted-foreground">
-            {t("capacityCount", { occupied: result.data.occupied, capacity: result.data.capacity })}
-          </p>
-          {result.data.overCapacity && (
-            <Alert variant="warning">
-              <TriangleAlert aria-hidden="true" />
-              <p>{t("overCapacity")}</p>
-            </Alert>
-          )}
-          <nav aria-label={t("filter")} className="flex flex-wrap gap-2">
-            {[undefined, ...registrationStatusSchema.options].map((status) => (
-              <WorkspaceLink
-                key={status ?? "all"}
-                variant={status === activeStatus ? "secondary" : "outline"}
-                aria-current={status === activeStatus ? "true" : undefined}
-                href={workspaceHref(path, { ...search, status, cursor: undefined })}
-              >
-                {status ? t(`registrationStatus.${status}`) : t("allStatuses")}
-              </WorkspaceLink>
-            ))}
-          </nav>
-          <ParticipantCsvExport
-            eventId={event.data.eventId}
-            status={activeStatus ?? null}
-            messages={messages.ParticipantCsvExport}
-          />
+        <ParticipantList
+          key={event.data.eventId}
+          eventId={event.data.eventId}
+          status={activeStatus ?? null}
+          messages={messages.ParticipantCsvExport}
+          before={
+            <>
+              <p className="text-sm text-muted-foreground">
+                {t("capacityCount", {
+                  occupied: result.data.occupied,
+                  capacity: result.data.capacity,
+                })}
+              </p>
+              {result.data.overCapacity && (
+                <Alert variant="warning">
+                  <TriangleAlert aria-hidden="true" />
+                  <p>{t("overCapacity")}</p>
+                </Alert>
+              )}
+              <nav aria-label={t("filter")} className="flex flex-wrap gap-2">
+                {[undefined, ...registrationStatusSchema.options].map((status) => (
+                  <WorkspaceLink
+                    key={status ?? "all"}
+                    variant={status === activeStatus ? "secondary" : "outline"}
+                    aria-current={status === activeStatus ? "true" : undefined}
+                    href={workspaceHref(path, { ...search, status, cursor: undefined })}
+                  >
+                    {status ? t(`registrationStatus.${status}`) : t("allStatuses")}
+                  </WorkspaceLink>
+                ))}
+              </nav>
+            </>
+          }
+        >
           {result.data.items.length ? (
             <Table label={t("participants")}>
               <thead>
@@ -117,7 +125,7 @@ export async function WorkspaceParticipantsPage({
             search={search}
             nextCursor={result.data.nextCursor}
           />
-        </>
+        </ParticipantList>
       )}
     </WorkspaceFrame>
   );
