@@ -4,6 +4,7 @@
  */
 
 import type { BookingId } from "./BookingId";
+import type { BookingInstant } from "./BookingInstant";
 import type { OperationDiagnosticCodeKey } from "./OperationDiagnosticCode";
 
 export const operationDiagnosticsKindEnum = {
@@ -73,17 +74,19 @@ export type OperationDiagnostics = {
     stage: OperationDiagnosticsHistoryStageEnumKey;
     code: OperationDiagnosticCodeKey | null;
     /**
-     * @description
+     * @description Absolute server instant serialized in UTC with a Z suffix.
+     *
      * Format: `date-time`
      * @type string
      */
-    queuedAt: string;
+    queuedAt: BookingInstant;
     /**
-     * @description
+     * @description Absolute server instant serialized in UTC with a Z suffix.
+     *
      * Format: `date-time`
      * @type string
      */
-    updatedAt: string;
+    updatedAt: BookingInstant;
   }[];
   /**
    * @description True if older deliveries were omitted.

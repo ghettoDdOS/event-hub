@@ -6,6 +6,7 @@
 import * as z from "zod";
 
 import { bookingIdSchema } from "./bookingIdSchema";
+import { bookingInstantSchema } from "./bookingInstantSchema";
 import { operationDiagnosticCodeSchema } from "./operationDiagnosticCodeSchema";
 
 export const operationDiagnosticsSchema = z.strictObject({
@@ -33,8 +34,12 @@ export const operationDiagnosticsSchema = z.strictObject({
           "other",
         ]),
         code: operationDiagnosticCodeSchema.nullable(),
-        queuedAt: z.iso.datetime(),
-        updatedAt: z.iso.datetime(),
+        queuedAt: bookingInstantSchema.describe(
+          "Absolute server instant serialized in UTC with a Z suffix.",
+        ),
+        updatedAt: bookingInstantSchema.describe(
+          "Absolute server instant serialized in UTC with a Z suffix.",
+        ),
       }),
     )
     .max(20),
