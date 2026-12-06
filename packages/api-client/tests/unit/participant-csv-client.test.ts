@@ -11,7 +11,10 @@ const preparing = {
   status: "preparing",
   filterStatus: null,
   createdAt: "2026-12-04T10:00:00Z",
+  readyAt: null,
+  expiresAt: null,
   downloadAvailable: false,
+  failureCode: null,
 };
 const headers = {
   "X-Request-ID": "csv-fixture",
@@ -109,6 +112,32 @@ it("reads state using only the allowed server session and validates resource ide
   expect(requests[0]!.headers.get("Cookie")).toBe("eventhub_session=owner");
   expect(requests[0]!.credentials).toBe("omit");
 });
+
+const ready = {
+  ...preparing,
+  status: "ready",
+  readyAt: "2026-12-04T10:00:01Z",
+  expiresAt: "2026-12-05T10:00:01Z",
+  downloadAvailable: true,
+};
+
+it("accepts ready export timestamps in the same UTC wire format as creation", async () => {
+  const api = createBrowserClient({ baseURL, fetch: async () => json(ready) });
+  await expect(api.getParticipantCsvExport(eventId, exportId)).resolves.toEqual(ready);
+});
+
+it.each(["createdAt", "readyAt", "expiresAt"] as const)(
+  "rejects a CSV state with an offset instead of the contracted UTC Z in %s",
+  async (field) => {
+    const api = createBrowserClient({
+      baseURL,
+      fetch: async () => json({ ...ready, [field]: "2026-12-04T10:00:00+00:00" }),
+    });
+    await expect(api.getParticipantCsvExport(eventId, exportId)).rejects.toMatchObject({
+      kind: "schema",
+    });
+  },
+);
 
 it.each([
   { ...preparing, eventId: exportId },

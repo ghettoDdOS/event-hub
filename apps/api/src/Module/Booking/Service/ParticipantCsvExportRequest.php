@@ -159,7 +159,7 @@ final readonly class ParticipantCsvExportRequest
             'eventId' => $row['event_id'],
             'status' => $status,
             'filterStatus' => $filterStatus,
-            'createdAt' => (new \DateTimeImmutable($row['created_at']))->format(\DateTimeInterface::ATOM),
+            'createdAt' => self::instant($row['created_at']),
             'readyAt' => self::instant($row['ready_at'] ?? null),
             'expiresAt' => self::instant($row['expires_at'] ?? null),
             'downloadAvailable' => 'ready' === $status && null !== $expiresAt && \is_string($row['artifact_key'] ?? null),
@@ -171,6 +171,6 @@ final readonly class ParticipantCsvExportRequest
     {
         return null === $value ? null : (new \DateTimeImmutable(
             \is_string($value) ? $value : throw new \UnexpectedValueException('Invalid participant export timestamp.'),
-        ))->format(\DateTimeInterface::ATOM);
+        ))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
     }
 }
