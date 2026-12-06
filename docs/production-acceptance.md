@@ -33,20 +33,10 @@ EVENTHUB_ENV_FILE=/absolute/path/to/acceptance.env make stack-up
 
 Не вызывайте `up` на стенде, который координатор выдал только для чтения.
 
-Для проверки после запуска укажите `ACCEPTANCE_WEB_ORIGIN` (полный Web origin с
-явным портом), `ACCEPTANCE_CA_FILE` (PEM), `ACCEPTANCE_EVENT_ID` (UUID
-опубликованного синтетического мероприятия CMS), `ACCEPTANCE_TITLE_RU` и
-`ACCEPTANCE_TITLE_EN` (точные заголовки события, без `<`, `>` и `&`).
-
-```sh
-node infra/acceptance/run.mjs ready
-```
-
-Проверяются API liveness/readiness, native Bitrix login и серверный HTML
-карточки Web на обоих языках. Это проверка доступности трёх HTTP-границ, а
-не измерение задержки CMS → API → Web, не browser login и не доказательство
-работы синхронизации: перед прогоном проверьте `content-ready` CMS и поколение
-`app:content:status` согласно [инструкции API](../apps/api/README.md).
+После запуска выполните [проверки готовности 1.1](production-acceptance-windows.md#проверка-готовности-11).
+Они связывают проверенные HTTPS-границы Web/API/CMS с фактическими образами
+стенда и состоянием импорта CMS. Отдельно проверяются вход пользователя,
+изменение контента и время его появления в Web.
 
 ## Нагрузочный Сценарий
 
