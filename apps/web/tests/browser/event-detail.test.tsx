@@ -49,7 +49,7 @@ it("shows the event’s venue date, price, programme and server registration sta
     speakers: [{ id: "speaker", name: "Example speaker", position: "Engineer" }],
   });
   await expect.element(page.getByRole("heading", { name: "Applied AI" })).toBeVisible();
-  await expect.element(page.getByText(/December 13, 2026.*03:30/)).toBeVisible();
+  await expect.element(page.getByText(/December 13, 2026.*03:30, Yekaterinburg/)).toBeVisible();
   await expect.element(page.getByText(/Asia\/Yekaterinburg/)).toBeVisible();
   await expect.element(page.getByText("Free")).toBeVisible();
   await expect.element(page.getByText("Registration not open yet")).toBeVisible();

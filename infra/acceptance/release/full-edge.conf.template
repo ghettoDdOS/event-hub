@@ -1,0 +1,61 @@
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    '' close;
+}
+map $host $active_slot {
+    include /control/slot.conf;
+}
+map "$host:$active_slot" $release_backend {
+    default "";
+    "${WEB_HOST}:blue" web:3000;
+    "${WEB_HOST}:green" web-green:3000;
+    "${API_HOST}:blue" api-http:8080;
+    "${API_HOST}:green" api-http-green:8080;
+    "${CMS_HOST}:blue" cms-web:8080;
+    "${CMS_HOST}:green" cms-web:8080;
+}
+map $active_slot $other_web {
+    blue web-green:3000;
+    green web:3000;
+}
+server {
+    listen ${EDGE_HTTPS_PORT} ssl default_server;
+    ssl_reject_handshake on;
+}
+server {
+    listen ${EDGE_HTTPS_PORT} ssl;
+    server_name ${WEB_HOST} ${API_HOST} ${CMS_HOST};
+    ssl_certificate /etc/nginx/tls/tls.crt;
+    ssl_certificate_key /etc/nginx/tls/tls.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    server_tokens off;
+    resolver 127.0.0.11 valid=5s ipv6=off;
+
+    location ^~ /_next/static/ {
+        if ($host != ${WEB_HOST}) { return 404; }
+        proxy_set_header Host $http_host;
+        proxy_intercept_errors on;
+        error_page 404 = @other_web_static;
+        proxy_pass http://$release_backend;
+    }
+
+    location @other_web_static {
+        proxy_set_header Host $http_host;
+        proxy_pass http://$other_web;
+    }
+
+    location / {
+        proxy_pass http://$release_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+        proxy_hide_header X-Release-Slot;
+        add_header X-Release-Slot $active_slot always;
+    }
+}

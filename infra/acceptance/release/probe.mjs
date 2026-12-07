@@ -1,6 +1,8 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { access, readFile, writeFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+
+import { summarizeTraffic } from "./traffic.mjs";
 
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const ordered = (items) => items.toSorted((a, b) => String(a[0]).localeCompare(String(b[0])));
@@ -69,10 +71,15 @@ async function request(path, status, { slot, session, key, body } = {}) {
     redirect: "error",
     signal: AbortSignal.timeout(6_000),
   });
-  if (response.status !== status || response.headers.get("x-release-slot") !== slot) {
+  const observedSlot = response.headers.get("x-release-slot");
+  if (
+    response.status !== status ||
+    (slot ? observedSlot !== slot : !["blue", "green"].includes(observedSlot))
+  ) {
     throw new Error(`Unexpected API status or slot (status ${response.status}).`);
   }
   return {
+    slot: observedSlot,
     cookie: response.headers
       .getSetCookie()
       .find((value) => value.startsWith("eventhub_session="))
@@ -100,16 +107,17 @@ async function login(index, password) {
   return { cookie, csrf: json.csrf.token, accountId: json.account.accountId };
 }
 
-async function book(index, slot, session) {
+async function submit(index, slot, session) {
   const participants = [{ name: "Release Probe", email: email(index) }];
   if (index === 2)
     participants.push({ name: "Colleague", email: "release-colleague@probe.example.test" });
-  const { json } = await request("/api/orders", 201, {
+  const response = await request("/api/orders", 201, {
     slot,
     session,
     key: `pair-release-${index}`,
     body: { eventId, confirmedPriceMinor: price, participants },
   });
+  const { json } = response;
   if (
     json.eventId !== eventId ||
     json.state?.status !== "held" ||
@@ -119,11 +127,75 @@ async function book(index, slot, session) {
     throw new Error("Booking did not return the expected paid hold.");
   }
   return {
-    index,
-    orderId: json.orderId,
-    places: participants.length,
-    totalMinor: json.price.totalMinor,
+    slot: response.slot,
+    order: {
+      index,
+      orderId: json.orderId,
+      places: participants.length,
+      totalMinor: json.price.totalMinor,
+    },
   };
+}
+
+async function book(index, slot, session) {
+  return (await submit(index, slot, session)).order;
+}
+
+async function traffic() {
+  const [sessions, orders] = await Promise.all([load(sessionPath), load(ordersPath)]);
+  const session = sessions[0];
+  const order = orders[0];
+  const steps = {
+    web: async () => {
+      const response = await fetch(`${origin}:8443/en/events/${eventId}`, {
+        redirect: "error",
+        signal: AbortSignal.timeout(6000),
+      });
+      if (response.status !== 200 || !(await response.text()).includes('<html lang="en"')) {
+        throw new Error("Unexpected event page.");
+      }
+      return response.headers.get("x-release-slot");
+    },
+    session: async () => {
+      const { slot, json } = await request("/api/identity/session", 200, { session });
+      if (json.account?.accountId !== session.accountId) throw new Error("Session owner changed.");
+      return slot;
+    },
+    bookingReplay: async () => {
+      const result = await submit(order.index, undefined, session);
+      if (!same(result.order, order)) throw new Error("Booking replay changed order.");
+      return result.slot;
+    },
+  };
+  const stopped = () =>
+    access("/state/traffic.stop").then(
+      () => true,
+      (error) => {
+        if (error.code !== "ENOENT") throw error;
+        return false;
+      },
+    );
+  const deadline = Date.now() + 180_000;
+  const results = await Promise.all(
+    Object.entries(steps).map(async ([name, step]) => {
+      const samples = [];
+      while (Date.now() < deadline && !(await stopped())) {
+        const startedAt = Date.now();
+        const slot = await step().catch(() => null);
+        samples.push({
+          startedAt,
+          finishedAt: Date.now(),
+          slot,
+          ok: ["blue", "green"].includes(slot),
+        });
+        if (samples.length === 1) await save(`/state/traffic-${name}.started`, true);
+        await sleep(Math.max(0, 250 - (Date.now() - startedAt)));
+      }
+      return [name, samples];
+    }),
+  );
+  await save("/state/traffic.json", Object.fromEntries(results));
+  if (!(await stopped())) throw new Error("Release traffic reached its time limit.");
 }
 
 async function verify(slot, sessions, orders) {
@@ -179,6 +251,22 @@ async function main(mode, argument) {
       console.log(`Slot ${argument} accepted command ${index + 1}.`);
     } else {
       await verify(argument, sessions, orders);
+    }
+  } else if (mode === "traffic") {
+    await traffic();
+  } else if (mode === "traffic-summary") {
+    const [samples, green, blue] = await Promise.all([
+      load("/state/traffic.json"),
+      load("/state/switch-green.json"),
+      load("/state/switch-blue.json"),
+    ]);
+    const summary = Object.fromEntries(
+      Object.entries(samples).map(([name, rows]) => [name, summarizeTraffic(rows, [green, blue])]),
+    );
+    await save("/state/traffic-summary.json", summary);
+    console.log(JSON.stringify(summary));
+    if (Object.values(summary).some(({ passed }) => !passed)) {
+      throw new Error("Release traffic had errors or did not cover both switches.");
     }
   } else if (mode === "await") {
     const orders = await load(ordersPath);

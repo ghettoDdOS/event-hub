@@ -102,6 +102,25 @@ test("schedules the full cohort without waiting for older visits and attempts on
   assert.equal(result.rows[1].dueMs, 35);
   assert.equal(result.rows.at(-1).dueMs, 174_965);
   assert.equal(result.rows.filter(({ places }) => places === 2).length, 50);
+  assert.deepEqual(result.arrivals, {
+    distinctUsers: 5_000,
+    visitsInWindow: 5_000,
+    ordersInWindow: 5_000,
+    offScheduleVisits: 0,
+    invalidJourneys: 0,
+    byMinute: [
+      { planned: 1_715, visits: 1_715, orders: 1_715 },
+      { planned: 1_714, visits: 1_714, orders: 1_714 },
+      { planned: 1_571, visits: 1_571, orders: 1_571 },
+    ],
+  });
+  const rows = result.rows.slice();
+  rows[1] = { ...rows[0] };
+  assert.equal(loadAcceptance({ ...result, rows }).profile, false);
+  rows[1] = { ...result.rows[1], orderStartMs: loadProfile.windowMs };
+  assert.equal(loadAcceptance({ ...result, rows }).profile, false);
+  rows[1] = { ...result.rows[1], orderStartMs: result.rows[1].visitStartMs - 1 };
+  assert.equal(loadAcceptance({ ...result, rows }).profile, false);
 });
 
 test("records failed Web reads and late orders without classifying transport failures as sold out", async () => {
@@ -127,6 +146,8 @@ test("records failed Web reads and late orders without classifying transport fai
   assert.equal(result.unexpectedVisits, 1);
   assert.equal(result.unexpectedOrders, 3);
   assert.equal(loadAcceptance(result, 3).profile, false);
+  assert.equal(result.arrivals.visitsInWindow, 2);
+  assert.equal(result.arrivals.ordersInWindow, 0);
   assert.ok(!JSON.stringify(result).includes("private response"));
 });
 
@@ -144,6 +165,28 @@ test("requires observed closed and open states around the configured opening", a
     0,
   );
   await assert.rejects(checkOpening(sample, opening), /before opening/);
+});
+
+test("rejects an open snapshot that reached the generator outside the opening tolerance", async () => {
+  const opening = Date.parse("2030-01-01T10:00:00Z");
+  let time = -200;
+  await assert.rejects(
+    checkOpening(
+      async () => {
+        const sampled = time;
+        if (sampled >= 0) time += 2_100;
+        return {
+          serverNow: new Date(opening + sampled).toISOString(),
+          registrationOpensAt: new Date(opening).toISOString(),
+          registrationState: sampled < 0 ? "notOpen" : "open",
+          remainingPlaces: 800,
+        };
+      },
+      opening,
+      { now: () => time, pause: async () => (time += 200) },
+    ),
+    /within 2 seconds/,
+  );
 });
 
 test("rejects a two-place group, races two individual attempts, and replays the winner", async () => {

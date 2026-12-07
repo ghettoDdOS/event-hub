@@ -84,7 +84,7 @@ it("groups by venue date, shows price and state, and links to the event", async 
   await expect.element(page.getByRole("heading", { name: /13 декабря/i })).toBeVisible();
   const event = page.getByRole("link", { name: items[0].title });
   await expect.element(event).toHaveAttribute("href", items[0].href);
-  await expect.element(page.getByText("03:30")).toBeVisible();
+  await expect.element(page.getByText("03:30, Екатеринбург", { exact: true })).toBeVisible();
   await expect.element(page.getByText(/1\s250\s₽/)).toBeVisible();
   await expect.element(page.getByText("Есть места")).toBeVisible();
   await page.getByRole("button", { name: "Следующая страница" }).click();

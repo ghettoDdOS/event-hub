@@ -18,6 +18,7 @@ x-api: &api
     GATEWAY_SECRET: ${RELEASE_SECRET}
     PAYMENT_NOTIFICATION_URL: https://api.eventhub.release.test/webhooks/gateway
     PAYMENT_WEBHOOK_SECRET: ${RELEASE_SECRET}
+    API_RATE_LIMIT_PROFILES: '{"booking-account":{"limit":500,"intervalSeconds":60}}'
   stop_grace_period: 45s
 
 x-worker: &worker
@@ -112,6 +113,7 @@ services:
       RELEASE_SECRET: ${RELEASE_SECRET}
     volumes:
       - ./probe.mjs:/probe/probe.mjs:ro
+      - ./traffic.mjs:/probe/traffic.mjs:ro
       - ${RELEASE_DIR}/control/ca.crt:/trust/ca.crt:ro
       - ${RELEASE_DIR}/state:/state
   web-blue:
@@ -137,7 +139,7 @@ services:
       - ${RELEASE_DIR:?Set isolated control directory}/control:/control:ro
     networks:
       default:
-        aliases: [api.eventhub.release.test]
+        aliases: [eventhub.release.test, api.eventhub.release.test]
       ingress:
 
 networks:

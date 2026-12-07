@@ -1,0 +1,5 @@
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${JOURNEY_SUBNET:?Set a free subnet for the isolated journey}

@@ -52,12 +52,17 @@ export async function checkReadiness(client, titles) {
   requireEventPage(en, titles.en);
 }
 
-export async function checkOpening(sample, opening, { pause = () => sleep(200) } = {}) {
-  const start = performance.now();
+export async function checkOpening(
+  sample,
+  opening,
+  { now = () => performance.now(), pause = () => sleep(200) } = {},
+) {
+  const start = now();
   let closedMs;
   do {
-    const sentAt = performance.now();
+    const sentAt = now();
     const snapshot = await sample();
+    const roundTripMs = now() - sentAt;
     const offset = Date.parse(snapshot.serverNow) - opening;
     if (
       !Number.isFinite(offset) ||
@@ -70,13 +75,14 @@ export async function checkOpening(sample, opening, { pause = () => sleep(200) }
       closedMs = offset;
     } else if (offset >= 0 && snapshot.registrationState === "open") {
       if (closedMs === undefined) throw new Error("No closed state observed before opening.");
-      if (offset > 2_000) throw new Error("Opening was not observed within 2 seconds.");
-      return { closedMs, openMs: offset, sentAt };
+      const observedByMs = offset + roundTripMs;
+      if (observedByMs > 2_000) throw new Error("Opening was not observed within 2 seconds.");
+      return { closedMs, openMs: offset, roundTripMs, observedByMs, sentAt };
     } else {
       throw new Error("Registration state did not match the announced opening.");
     }
     await pause();
-  } while (performance.now() - start < 120_000);
+  } while (now() - start < 120_000);
   throw new Error("Opening exceeded the observation deadline.");
 }
 
@@ -95,6 +101,54 @@ async function observe(now, started, send) {
 }
 
 const status = (sample) => sample.result?.status ?? null;
+
+function countArrivals(rows, { users, arrivalMs, windowMs }) {
+  const minuteMs = 60_000;
+  const byMinute = Array.from({ length: Math.ceil(windowMs / minuteMs) }, () => ({
+    planned: 0,
+    visits: 0,
+    orders: 0,
+  }));
+  const inWindow = (ms) => ms >= 0 && ms < windowMs;
+  const dueFor = (index) => (arrivalMs * index) / users;
+  for (let i = 0; i < users; i++) byMinute[Math.floor(dueFor(i) / minuteMs)].planned++;
+
+  const seen = new Set();
+  let visitsInWindow = 0;
+  let ordersInWindow = 0;
+  let offScheduleVisits = 0;
+  let invalidJourneys = 0;
+  for (const { user, dueMs, visitStartMs, orderStartMs } of rows) {
+    if (
+      !Number.isInteger(user) ||
+      user < 1 ||
+      user > users ||
+      seen.has(user) ||
+      dueMs !== dueFor(user - 1) ||
+      !(orderStartMs >= visitStartMs)
+    ) {
+      invalidJourneys++;
+    }
+    seen.add(user);
+    if (!(visitStartMs >= dueMs - 5 && visitStartMs <= dueMs + 1_000)) offScheduleVisits++;
+    if (inWindow(visitStartMs)) {
+      visitsInWindow++;
+      byMinute[Math.floor(visitStartMs / minuteMs)].visits++;
+    }
+    if (inWindow(orderStartMs)) {
+      ordersInWindow++;
+      byMinute[Math.floor(orderStartMs / minuteMs)].orders++;
+    }
+  }
+  return {
+    distinctUsers: seen.size,
+    visitsInWindow,
+    ordersInWindow,
+    offScheduleVisits,
+    invalidJourneys,
+    byMinute,
+  };
+}
 
 export async function runLoad({
   accounts,
@@ -134,11 +188,12 @@ export async function runLoad({
   );
   const accepted = rows.filter((row) => row.orderId);
   const noCapacity = rows.filter((row) => row.noCapacity).length;
+  const arrivals = countArrivals(rows, { users: accounts.length, arrivalMs, windowMs });
   return {
     rows,
+    arrivals,
     attempted: rows.length,
-    attemptedInWindow: rows.filter((row) => row.orderStartMs >= 0 && row.orderStartMs < windowMs)
-      .length,
+    attemptedInWindow: arrivals.ordersInWindow,
     accepted: accepted.map((row) => row.orderId),
     acceptedPlaces: accepted.reduce((sum, row) => sum + row.places, 0),
     noCapacity,
@@ -148,13 +203,15 @@ export async function runLoad({
 }
 
 export function loadAcceptance(result, users = loadProfile.users) {
+  const arrivals = countArrivals(result.rows, { ...loadProfile, users });
   return {
     profile:
       result.rows.length === users &&
-      result.attemptedInWindow === users &&
-      result.rows.every(
-        ({ dueMs, visitStartMs }) => visitStartMs >= dueMs - 5 && visitStartMs - dueMs <= 1_000,
-      ),
+      arrivals.distinctUsers === users &&
+      arrivals.visitsInWindow === users &&
+      arrivals.ordersInWindow === users &&
+      arrivals.offScheduleVisits === 0 &&
+      arrivals.invalidJourneys === 0,
     capacity:
       result.acceptedPlaces === loadProfile.capacity &&
       new Set(result.accepted).size === result.accepted.length &&

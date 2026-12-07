@@ -25,11 +25,12 @@ export function respondWorkspace(request: IncomingMessage, response: ServerRespo
     url.pathname !== `/api/events/${eventId}/participants`
   )
     return false;
-  response.setHeader("X-Request-ID", "workspace-fixture");
-  response.setHeader("X-Robots-Tag", "noindex");
   const session = request.headers.cookie?.match(/^eventhub_session=(workspace-[\w-]+)$/)?.[1];
   const authorized = session && (!isOperation || session.startsWith("workspace-admin-"));
   const status = (session && denied.get(session)) || (authorized ? 200 : 403);
+  const requestId = status === 503 ? "0123456789abcdef0123456789abcdef" : "workspace-fixture";
+  response.setHeader("X-Request-ID", requestId);
+  response.setHeader("X-Robots-Tag", "noindex");
   if (status !== 200) {
     response.writeHead(status, { "Content-Type": "application/problem+json" });
     response.end(
@@ -38,7 +39,7 @@ export function respondWorkspace(request: IncomingMessage, response: ServerRespo
         title: "internal workspace detail",
         status,
         code: status === 403 ? "ACCESS_DENIED" : "UNAVAILABLE",
-        requestId: "workspace-fixture",
+        requestId,
       }),
     );
     return true;

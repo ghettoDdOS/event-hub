@@ -70,6 +70,8 @@ function Facts({
           <time dateTime={detail.startsAt}>
             {date}, {venueTime(detail.startsAt, detail.timeZone, locale)}
           </time>
+          {", "}
+          {detail.city}
           <small>
             {t.venueTime} ({detail.timeZone})
           </small>

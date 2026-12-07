@@ -1,6 +1,18 @@
+x-product-logging: &product-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   web:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    logging: *product-logging
+  cms-php:
+    logging: *product-logging
+  cms-web:
+    logging: *product-logging
   edge:
     security_opt: [no-new-privileges:true]
+    logging: *product-logging

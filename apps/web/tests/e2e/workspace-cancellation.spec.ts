@@ -75,11 +75,12 @@ test("re-previews stale terms and releases only the colleague's place before the
   await page.goto("/en/workspace/registrations");
   await page.getByRole("button", { name: "Cancel registration" }).click();
   const dialog = page.getByRole("dialog", { name: "Review cancellation" });
-  await expect(dialog.getByText("Places to release: 1")).toBeVisible();
+  await expect(dialog.getByRole("status")).toContainText("Places to release: 1");
+  await expect(dialog.getByRole("status")).toContainText("Refund processing");
   await expect(dialog.getByRole("button", { name: "Keep reservation" })).toBeFocused();
   expect(confirmations).toHaveLength(0);
   await dialog.getByRole("button", { name: "Confirm cancellation" }).click();
-  await expect(dialog.getByText("Conditions changed. Review the new preview.")).toBeVisible();
+  await expect(dialog.getByRole("alert")).toHaveText("Conditions changed. Review the new preview.");
   await expect(dialog.getByRole("button", { name: "Confirm cancellation" })).toBeEnabled();
   expect(confirmations).toHaveLength(1);
   expect(previews).toBe(2);
@@ -87,6 +88,9 @@ test("re-previews stale terms and releases only the colleague's place before the
   await expect(dialog.getByText("Could not verify the result.", { exact: false })).toBeVisible();
   await dialog.getByRole("button", { name: "Confirm cancellation" }).click();
   await expect(page.getByText("Place released.")).toBeVisible();
+  const receipt = page.getByRole("status").filter({ hasText: "Place released." });
+  await expect(receipt).toBeFocused();
+  await expect(receipt).toContainText("Refund processing");
   await expect(page.getByText("Refund processing", { exact: true })).toBeVisible();
   await expect(page.getByText("Confirmed", { exact: true })).toHaveCount(0);
   expect(confirmations).toEqual([
@@ -138,15 +142,36 @@ test("cancels the whole unpaid order on the existing order page", async ({
   const trigger = page.getByRole("button", { name: "Cancel order" });
   await expect(trigger).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancel registration" })).toHaveCount(0);
-  await trigger.click();
+  for (
+    let step = 0;
+    step < 20 && !(await trigger.evaluate((node) => node === document.activeElement));
+    step++
+  ) {
+    await page.keyboard.press("Tab");
+  }
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Review cancellation" });
-  await expect(dialog.getByText("No refund is needed.")).toBeVisible();
+  await expect(dialog).toHaveAccessibleDescription(
+    "Check which places will be released and what happens to the payment.",
+  );
+  await expect(dialog.getByRole("status")).toContainText("No refund is needed.");
+  const keep = dialog.getByRole("button", { name: "Keep reservation" });
+  const confirm = dialog.getByRole("button", { name: "Confirm cancellation" });
+  await expect(keep).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(keep).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
   expect(confirmed).toBe(0);
-  await trigger.click();
-  await dialog.getByRole("button", { name: "Confirm cancellation" }).click();
+  await page.keyboard.press("Enter");
+  await expect(confirm).toBeEnabled();
+  await page.keyboard.press("Tab");
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByText("The order has been cancelled.")).toBeVisible();
   await expect(trigger).toHaveCount(0);
   expect(confirmed).toBe(1);

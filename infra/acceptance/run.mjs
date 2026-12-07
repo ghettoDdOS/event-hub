@@ -283,6 +283,7 @@ async function main(mode) {
       JSON.stringify({
         event,
         raceEvent,
+        prices: { load: price, race: racePrice },
         profile: loadProfile,
         opening: { announced: new Date(opening).toISOString(), ...observedOpening },
         checks,

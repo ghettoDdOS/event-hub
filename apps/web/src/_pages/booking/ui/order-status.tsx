@@ -156,9 +156,15 @@ export function OrderStatus({
         <p>
           {t.deadline}:{" "}
           <time dateTime={order.state.holdExpiresAt}>
-            {new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(
-              new Date(order.state.holdExpiresAt),
-            )}
+            {new Intl.DateTimeFormat(locale, {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+              timeZone: "UTC",
+              timeZoneName: "short",
+            }).format(new Date(order.state.holdExpiresAt))}
           </time>
         </p>
       )}

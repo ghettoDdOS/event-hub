@@ -36,8 +36,12 @@ for (const outcome of [403, 503]) {
     await page.goto(participants);
     await expect(page.getByRole("group", { name: "Participant CSV", exact: true })).toBeVisible();
     await expect(page.getByText("Capacity exceeded", { exact: true })).toBeVisible();
+    const table = page.getByRole("table", { name: "Participants" });
+    for (const name of ["Name", "Email", "Status"]) {
+      await expect(table.getByRole("columnheader", { name, exact: true })).toBeVisible();
+    }
     await expect(
-      page.getByRole("rowheader", { name: "Expired private participant" }),
+      table.getByRole("rowheader", { name: "Expired private participant" }),
     ).toBeVisible();
     await page.getByRole("link", { name: "Confirmed" }).click();
     await expect(page.getByRole("rowheader", { name: "First private participant" })).toBeVisible();
@@ -54,9 +58,8 @@ for (const outcome of [403, 503]) {
         response.request().headers()["rsc"] === "1",
     );
     await page.getByRole("link", { name: "First page" }).click();
-    await expect(
-      page.getByText(outcome === 403 ? "Access denied." : "Temporarily unavailable."),
-    ).toBeVisible();
+    const message = outcome === 403 ? "Access denied." : "Temporarily unavailable.";
+    await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
     await expect(page.getByRole("table")).toHaveCount(0);
     await expect(page.getByText("Capacity exceeded", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("group", { name: "Participant CSV", exact: true })).toHaveCount(0);
@@ -64,9 +67,9 @@ for (const outcome of [403, 503]) {
       /private participant|internal workspace detail|@example\.test/,
     );
     const rsc = await deniedNavigation;
-    expect(await rsc.text()).not.toMatch(
-      /private participant|internal workspace detail|@example\.test/,
-    );
+    const rscBody = await rsc.text();
+    expect(rscBody).not.toMatch(/private participant|internal workspace detail|@example\.test/);
+    expect(rscBody).not.toContain("0123456789abcdef0123456789abcdef");
     const fresh = await request.get(participants, {
       headers: { Cookie: `eventhub_session=${session}` },
     });
@@ -75,6 +78,7 @@ for (const outcome of [403, 503]) {
     expect(html).toContain(outcome === 403 ? "Access denied." : "Temporarily unavailable.");
     expect(html).toContain('content="noindex, nofollow"');
     expect(html).not.toMatch(/private participant|internal workspace detail|@example\.test/);
+    expect(html).not.toContain("0123456789abcdef0123456789abcdef");
   });
 }
 

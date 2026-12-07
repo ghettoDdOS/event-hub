@@ -8,7 +8,6 @@ import {
   ArrowUpRightIcon,
   CalendarDaysIcon,
   CalendarSearchIcon,
-  MapPinIcon,
   RotateCcwIcon,
 } from "lucide-react";
 import { useRef } from "react";
@@ -43,9 +42,10 @@ function EventRow({
 }) {
   return (
     <li className={styles.row}>
-      <time className={styles.rowTime} dateTime={item.startsAt}>
-        {venueTime(item.startsAt, item.timeZone, locale)}
-      </time>
+      <div className={styles.rowTime}>
+        <time dateTime={item.startsAt}>{venueTime(item.startsAt, item.timeZone, locale)}</time>,{" "}
+        {item.city}
+      </div>
       <div className={styles.eventName}>
         <h4>
           <a href={item.href} id={`event-${item.id}`}>
@@ -53,10 +53,6 @@ function EventRow({
           </a>
         </h4>
         <div className={styles.rowMeta}>
-          <span>
-            <MapPinIcon aria-hidden="true" />
-            {item.city}
-          </span>
           {item.topics.map((topic, index) => (
             <span key={`${topic}-${index}`}>{topic}</span>
           ))}

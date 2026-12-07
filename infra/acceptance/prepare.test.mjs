@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { checkEvents, checkTarget, cohort } from "./prepare.mjs";
 
 const project = "eventhub-acceptance-fixture";
-const origin = "https://eventhub.fixture.test:8443";
+const origin = "https://eventhub.fixture.test:18443";
 const network = `${project}_product`;
 const container = (service, config = {}) => ({
   Config: {
@@ -22,9 +22,10 @@ const edge = container("edge", {
     "WEB_HOST=eventhub.fixture.test",
     "API_HOST=api.eventhub.fixture.test",
     "CMS_HOST=cms.fixture.test",
+    "EDGE_HTTPS_PORT=18443",
   ],
 });
-edge.NetworkSettings.Ports = { "8443/tcp": [{ HostIp: "127.0.0.1", HostPort: "8443" }] };
+edge.NetworkSettings.Ports = { "18443/tcp": [{ HostIp: "127.0.0.1", HostPort: "18443" }] };
 const api = container("api", { env: [`WEB_ORIGIN=${origin}`] });
 const postgres = container("postgres", { ip: "172.20.0.3" });
 
@@ -32,7 +33,7 @@ test("targets only the confirmed Compose project, loopback HTTPS and same projec
   assert.equal(checkTarget(project, origin, { edge, api, postgres }), "172.20.0.3");
   assert.throws(() => checkTarget(`${project}-other`, origin, { edge, api, postgres }), /project/i);
   assert.throws(
-    () => checkTarget(project, origin.replace("8443", "8444"), { edge, api, postgres }),
+    () => checkTarget(project, origin.replace("18443", "18444"), { edge, api, postgres }),
     /target/i,
   );
   assert.throws(
@@ -40,7 +41,19 @@ test("targets only the confirmed Compose project, loopback HTTPS and same projec
       checkTarget(project, origin, {
         edge: {
           ...edge,
-          NetworkSettings: { Ports: { "8443/tcp": [{ HostIp: "0.0.0.0", HostPort: "8443" }] } },
+          NetworkSettings: { Ports: { "18443/tcp": [{ HostIp: "0.0.0.0", HostPort: "18443" }] } },
+        },
+        api,
+        postgres,
+      }),
+    /target/i,
+  );
+  assert.throws(
+    () =>
+      checkTarget(project, origin, {
+        edge: {
+          ...edge,
+          NetworkSettings: { Ports: { "8443/tcp": [{ HostIp: "127.0.0.1", HostPort: "18443" }] } },
         },
         api,
         postgres,

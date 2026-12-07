@@ -22,6 +22,10 @@ final class BusinessJourney
     private const string ORIGIN = 'https://eventhub.example.test';
     private const string API = 'https://api.eventhub.example.test';
     private const string TOXIC = 'http://toxiproxy:8474/proxies/smtp/toxics';
+    private const array LATE_EVENTS = [
+        'ru' => '00000000-0000-4000-8000-000000000004',
+        'en' => '00000000-0000-4000-8000-000000000005',
+    ];
     private Connection $db;
     private KernelBrowser $browser;
     private HttpClientInterface $http;
@@ -41,6 +45,7 @@ final class BusinessJourney
             match ($phase) {
                 'admit' => $this->admit(),
                 'settle' => $this->settle(),
+                'late' => $this->late(),
                 default => throw new RuntimeException('Unknown journey phase.'),
             };
             $kernel->shutdown();
@@ -58,6 +63,9 @@ final class BusinessJourney
         $items = Fixture::items();
         $items[2]['startsAt'] = gmdate('Y-m-d\TH:i:s\Z', time() + 172800);
         $items[2]['registrationOpensAt'] = gmdate('Y-m-d\TH:i:s\Z', time() - 7200);
+        foreach (self::LATE_EVENTS as $id) {
+            $items[] = array_replace($items[2], ['id' => $id, 'capacity' => 2]);
+        }
         $consumer = new SnapshotConsumer(Fixture::client(Fixture::snapshot($items)), new SnapshotSchema('https://cms.example.test'), 'journey-test-read-key');
         self::check('applied' === (new ContentSynchronizer($this->db, $consumer, new SnapshotStore($this->db)))->once());
         $this->cmsUnavailable();
@@ -137,6 +145,10 @@ final class BusinessJourney
         $events = [];
         foreach ($payments as $locale => $payment) {
             $events[$locale] = $this->capture('payment.succeeded', $payment);
+        }
+        self::check(0 === $this->db->fetchOne('SELECT count(*) FROM public.payment_gateway_inbox'));
+        foreach ($orders as $order) {
+            $this->assertPlaces($order['order_id'], 'held');
         }
         foreach (array_reverse($events) as $event) {
             $this->deliver($event);
@@ -234,6 +246,122 @@ final class BusinessJourney
         }
     }
 
+    private function late(): void
+    {
+        $this->step = 'admit two independent paid groups and create pending provider payments';
+        $orders = [];
+        foreach (self::LATE_EVENTS as $locale => $event) {
+            $orders[$locale] = $this->placeLateGroup($locale, $event, "journey-late-$locale");
+            $this->assertPlaces($orders[$locale], 'held', 2);
+        }
+        $this->drainPayments(static fn (Connection $db): bool => 4 === $db->fetchOne(
+            'SELECT count(*) FROM public.payment_creation WHERE provider_id IS NOT NULL'));
+        $ledger = $this->assertLedger(4, 2);
+        $payments = [];
+        foreach ($orders as $locale => $order) {
+            $payments[$locale] = self::providerId($ledger['payments'], 'order_id', $order);
+        }
+
+        $this->step = 'release both groups through the production expiry scheduler and worker';
+        foreach ($orders as $order) {
+            // Age only the isolated test holds; the worker, gateway and system clock stay real.
+            self::check(1 === $this->db->executeStatement(<<<'SQL'
+                UPDATE public.booking_order SET created_at = statement_timestamp() - INTERVAL '901 seconds',
+                    hold_expires_at = statement_timestamp() - INTERVAL '1 second'
+                WHERE id = ? AND status = 'held'
+                SQL, [$order]));
+        }
+        $this->command('app:booking:schedule-expiry');
+        $this->command('app:background:relay-once');
+        foreach ($orders as $_) {
+            $this->command('app:booking:consume-expiry', '--once');
+        }
+        foreach ($orders as $order) {
+            $this->assertPlaces($order, 'expired', 2);
+        }
+        $competitor = $this->placeLateGroup('en', self::LATE_EVENTS['ru'], 'journey-competing-group');
+        $this->assertPlaces($competitor, 'held', 2);
+
+        $this->step = 'capture both late payments and replay the original signed webhooks';
+        foreach ($payments as $payment) {
+            $this->gateway('POST', "/v1/test/payments/$payment/succeed");
+            $event = $this->capture('payment.succeeded', $payment);
+            $this->deliver($event);
+            $this->deliver($event);
+        }
+        $this->drainPayments(static fn (Connection $db): bool => 6 === self::completedWebhooks($db));
+        $this->assertPlaces($orders['en'], 'confirmed', 2);
+        $this->assertPlaces($orders['ru'], 'expired', 2);
+        $this->assertPlaces($competitor, 'held', 2);
+        self::check(6 === $this->db->fetchOne('SELECT count(*) FROM public.payment_gateway_inbox'));
+        self::check([['reason' => 'compensation', 'amount_minor' => 39800]] === $this->db->fetchAllAssociative(
+            'SELECT reason, amount_minor FROM public.payment_refund WHERE provider_payment_id = ?', [$payments['ru']]));
+        self::check(0 === $this->db->fetchOne('SELECT count(*) FROM public.payment_refund WHERE provider_payment_id = ?', [$payments['en']]));
+
+        $this->step = 'settle the full compensation and verify the single provider refund';
+        $this->drainPayments(static fn (Connection $db): bool => 1 === $db->fetchOne(
+            "SELECT count(*) FROM public.payment_refund WHERE reason = 'compensation' AND provider_refund_id IS NOT NULL"));
+        $refundId = self::providerId($this->assertLedger(5, 3)['refunds'], 'payment_id', $payments['ru']);
+        $this->deliver($this->capture('refund.succeeded', $refundId));
+        $this->drainPayments(static fn (Connection $db): bool => 7 === self::completedWebhooks($db));
+        $refund = $this->gateway('GET', '/v1/refunds/'.$refundId);
+        self::check($refund['payment_id'] === $payments['ru'] && 'succeeded' === $refund['status']
+            && ['value' => '398.00', 'currency' => 'RUB'] === $refund['amount']);
+        self::check('succeeded' === $this->db->fetchOne('SELECT stage FROM public.payment_refund WHERE provider_refund_id = ?', [$refundId]));
+        $this->verifyLateMailAfterSmtpRecovery($orders['ru']);
+        $this->assertPlaces($orders['en'], 'confirmed', 2);
+        $this->assertPlaces($orders['ru'], 'expired', 2);
+        $this->assertLedger(5, 3);
+    }
+
+    private function verifyLateMailAfterSmtpRecovery(string $orderId): void
+    {
+        $this->step = 'SMTP unavailable keeps the exact compensation notice queued';
+        $recipient = self::email('ru');
+        $subject = 'Место уже занято — деньги вернутся';
+        $intent = $this->db->fetchFirstColumn(<<<'SQL'
+            SELECT o.id FROM public.notification_delivery n JOIN public.background_outbox o ON o.reference_id = n.id
+            WHERE n.cause = ? AND n.subject = ? AND n.recipient = ? AND o.delivery_intent_id IS NULL
+            SQL, ['booking-late-unavailable:'.$orderId, $subject, $recipient]);
+        self::check(1 === \count($intent));
+        $id = $intent[0];
+        $stage = fn (): mixed => $this->db->fetchOne(
+            "SELECT stage FROM public.background_delivery WHERE consumer = 'notification' AND intent_id = ?", [$id]);
+        $hasMail = fn (): bool => \in_array($subject, array_column($this->mail($recipient), 'Subject'), true);
+        $consume = function () use ($stage): mixed {
+            $this->command('app:background:relay-once');
+            $this->command('app:notifications:consume', '--once');
+
+            return $stage();
+        };
+        $proxy = 'http://toxiproxy:8474/proxies/smtp';
+        try {
+            $this->http->request('POST', $proxy, ['json' => ['enabled' => false]])->getContent();
+            $this->waitFor(static fn (): bool => 'retry_wait' === $consume());
+            self::check(!$hasMail());
+        } finally {
+            $this->http->request('POST', $proxy, ['json' => ['enabled' => true]])->getContent();
+        }
+        $this->step = 'SMTP restored delivers the original notice through the normal retry';
+        $this->waitFor(static fn (): bool => 'completed' === $consume());
+        $this->waitFor($hasMail);
+        self::check(1 === \count(array_filter(array_column($this->mail($recipient), 'Subject'),
+            static fn (string $value): bool => $subject === $value)));
+    }
+
+    private function placeLateGroup(string $locale, string $event, string $key): string
+    {
+        $headers = $this->login($locale) + ['HTTP_IDEMPOTENCY_KEY' => $key];
+        $order = $this->request('POST', '/api/orders', 201, ['eventId' => $event, 'confirmedPriceMinor' => 19900,
+            'participants' => [
+                ['name' => 'Journey guest one', 'email' => "$key-one@example.test"],
+                ['name' => 'Journey guest two', 'email' => "$key-two@example.test"],
+            ],
+        ], $headers);
+
+        return $order['orderId'];
+    }
+
     private function cmsUnavailable(): void
     {
         $command = self::console('app:content:sync');
@@ -241,10 +369,10 @@ final class BusinessJourney
         self::check(1 === $this->db->fetchOne('SELECT generation FROM public.content_sync_state WHERE id = 1'));
     }
 
-    private function assertPlaces(string $orderId, string $status): void
+    private function assertPlaces(string $orderId, string $status, int $count = 1): void
     {
         self::check($status === $this->db->fetchOne('SELECT status FROM public.booking_order WHERE id = ?', [$orderId]));
-        self::check([$status] === $this->db->fetchFirstColumn('SELECT status FROM public.booking_registration WHERE order_id = ?', [$orderId]));
+        self::check(array_fill(0, $count, $status) === $this->db->fetchFirstColumn('SELECT status FROM public.booking_registration WHERE order_id = ?', [$orderId]));
     }
 
     private function assertUnknown(string $type, string $id): void

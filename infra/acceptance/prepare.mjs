@@ -25,7 +25,9 @@ export function checkTarget(project, origin, containers) {
     }
   }
   const { edge, api, postgres } = containers;
-  const bindings = edge.NetworkSettings.Ports?.["8443/tcp"];
+  const listener = edge.Config.Env.find((value) => value.startsWith("EDGE_HTTPS_PORT="));
+  const port = /^EDGE_HTTPS_PORT=([1-9]\d{0,4})$/.exec(listener ?? "")?.[1];
+  const bindings = port && edge.NetworkSettings.Ports?.[`${port}/tcp`];
   const target = new URL(origin);
   if (
     bindings?.length !== 1 ||

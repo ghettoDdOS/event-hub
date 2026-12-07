@@ -154,21 +154,24 @@ export function CancellationAction({
           <DialogTitle>{t.title}</DialogTitle>
           <DialogDescription>{t.description}</DialogDescription>
         </DialogHeader>
-        {preview && (
-          <div className="space-y-2">
-            <p>{t.places.replace("{count}", String(preview.registrationIds.length))}</p>
-            <p>{t.refund[preview.refund.status]}</p>
-            {showAmount && preview.refund.amountMinor !== undefined && (
-              <p>
-                {t.amount}{" "}
-                {new Intl.NumberFormat(locale, { style: "currency", currency: "RUB" }).format(
-                  preview.refund.amountMinor / 100,
-                )}
-              </p>
-            )}
-          </div>
-        )}
-        {busy && <p role="status">{t.pending}</p>}
+        <div role="status" aria-atomic="true" className="space-y-2">
+          {busy ? (
+            <p>{t.pending}</p>
+          ) : preview ? (
+            <>
+              <p>{t.places.replace("{count}", String(preview.registrationIds.length))}</p>
+              <p>{t.refund[preview.refund.status]}</p>
+              {showAmount && preview.refund.amountMinor !== undefined && (
+                <p>
+                  {t.amount}{" "}
+                  {new Intl.NumberFormat(locale, { style: "currency", currency: "RUB" }).format(
+                    preview.refund.amountMinor / 100,
+                  )}
+                </p>
+              )}
+            </>
+          ) : null}
+        </div>
         {notice && <p role="alert">{t[notice]}</p>}
         <DialogFooter>
           <DialogClose render={<Button ref={keep} variant="outline" aria-disabled={busy} />}>

@@ -131,6 +131,28 @@ test("does not mistake a payment return for success and shows expiry without a p
   await expect(page.getByRole("link", { name: /^Оплатить/ })).toHaveCount(0);
 });
 
+test.describe("reservation deadline on a browser in another time zone", () => {
+  test.use({ timezoneId: "Asia/Tokyo" });
+
+  test("hydrates the expired order with the same labelled timestamp as the server", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await context.addCookies([
+      { name: "eventhub_session", value: "booking-account", url: baseURL! },
+    ]);
+    await page.goto(`/en/orders/${expiredId}`);
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("status")).toContainText("The reservation has expired.");
+    expect(errors).toEqual([]);
+    await expect(page.locator("time")).toHaveAttribute("datetime", "2026-12-01T10:15:00Z");
+    await expect(page.locator("time")).toHaveText(/10:15 AM (?:UTC|GMT)/);
+  });
+});
+
 test("protects the order from another account and retains its destination for a guest", async ({
   page,
   context,

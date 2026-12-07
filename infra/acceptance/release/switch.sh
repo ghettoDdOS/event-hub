@@ -13,10 +13,11 @@ if (($# != 1)) || [[ "$slot" != blue && "$slot" != green ]]; then
   echo "Usage: bash switch.sh [--check] blue|green" >&2
   exit 2
 fi
-[[ "${RELEASE_DIR:-}" =~ ^/tmp/eventhub-pair-release-[a-zA-Z0-9]{8}$ &&
+[[ "${RELEASE_DIR:-}" =~ ^(/tmp|/var/tmp)/eventhub-pair-release-[a-zA-Z0-9]{8}$ &&
    ! -L "$RELEASE_DIR" && -O "$RELEASE_DIR" && -f "$RELEASE_DIR/control/slot.conf" ]]
 project="${RELEASE_DIR##*/}"
 dc=(docker compose --env-file /dev/null --project-name "${project,,}" -f compose.yaml)
+if [[ -f "$RELEASE_DIR/ipam.yaml" ]]; then dc+=(-f "$RELEASE_DIR/ipam.yaml"); fi
 control="$RELEASE_DIR/control"
 exec 9>"$control/switch.lock"
 flock -x 9
